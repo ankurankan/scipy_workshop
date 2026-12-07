@@ -1,0 +1,349 @@
+\documentclass[aspectratio=169]{beamer}
+
+\usepackage[utf8]{inputenc}
+\usecolortheme{beaver}
+\usepackage{mathtools}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{cancel}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{positioning,calc,arrows.meta,fit,backgrounds}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{pgfplots}
+\usepackage{pgfplotstable}  % create col/linear regression for fitted lines
+\pgfplotsset{compat=1.18}
+\usepackage{appendixnumberbeamer}
+\usepackage{qrcode}     % setup slide: QR code of the repository
+
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+
+% palette for the conceptual diagrams
+\definecolor{mred}{RGB}{200,40,40}
+\definecolor{mblue}{RGB}{35,75,200}
+\definecolor{mpurp}{RGB}{130,60,170}
+\definecolor{posgreen}{RGB}{20,140,60}
+
+\lstdefinestyle{mystyle}{
+    backgroundcolor=\color{backcolour},
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{magenta},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,
+    breaklines=true,
+    captionpos=b,
+    keepspaces=true,
+    columns=fullflexible,
+    numbers=none,
+    showspaces=false,
+    showstringspaces=false,
+    showtabs=false,
+    tabsize=2,
+    language=Python,
+    literate={~}{{$\sim$}}1
+}
+\lstset{style=mystyle}
+% shell commands (not run by check_snippets.py)
+\lstdefinestyle{shell}{
+    style=mystyle,
+    language=bash,
+    keywordstyle=\color{black},
+    commentstyle=\color{black!50}
+}
+% printed output under a code listing (checked by check_snippets.py)
+\lstdefinestyle{output}{
+    style=mystyle,
+    backgroundcolor=\color{white},
+    frame=single,
+    rulecolor=\color{black!25},
+    keywordstyle=\color{black},
+    commentstyle=\color{black},
+    stringstyle=\color{black}
+}
+
+\def\ci{\perp\!\!\!\!\!\perp}
+\newcommand{\cdo}{\mathit{do}}
+\newcommand{\dsep}{\ci_{d}}
+
+\setbeamertemplate{navigation symbols}{}
+\usetheme{Boadilla}
+% plain numbered outline (set after the theme, which would override it)
+\setbeamertemplate{section in toc}{\inserttocsectionnumber.~\inserttocsection}
+\makeatletter
+\setbeamertemplate{footline}{%
+    \leavevmode%
+    \hbox{%
+        \begin{beamercolorbox}[wd=.3\paperwidth,ht=2.25ex,dp=1ex,center]{author in head/foot}%
+            \usebeamerfont{author in head/foot}\insertshortauthor\expandafter\beamer@ifempty\expandafter{\beamer@shortinstitute}{}{~~(\insertshortinstitute)}
+        \end{beamercolorbox}%
+        \begin{beamercolorbox}[wd=.55\paperwidth,ht=2.25ex,dp=1ex,center]{title in head/foot}%
+            \usebeamerfont{title in head/foot}\insertshorttitle
+        \end{beamercolorbox}%
+        \begin{beamercolorbox}[wd=.15\paperwidth,ht=2.25ex,dp=1ex,right]{date in head/foot}%
+            \usebeamerfont{date in head/foot}\insertshortdate{}\hspace*{2em} \insertframenumber{} / \inserttotalframenumber\hspace*{2ex}
+        \end{beamercolorbox}}%
+        \vskip0pt%
+    }
+\makeatother
+
+% section dividers: the workshop schedule with the current section highlighted
+% (replaces the table of contents; the schedule rows are the sections)
+\AtBeginSection[]{%
+  \begin{frame}{Workshop Schedule}
+    \centering
+    \workshopschedule{\number\value{section}}
+    \ifnum\value{section}=1
+    \note{
+      \begin{itemize}
+        \item Three hours with a 15-minute break. Each section is a few
+              slides and a notebook; the first sections have short
+              exercises, the later ones longer ones.
+        \item Notebooks marked take-home are not run in the session; their
+              solutions are in the repository.
+      \end{itemize}
+    }
+    \fi
+  \end{frame}
+}
+
+% subsection dividers: the section's subsections, the current one highlighted
+\setbeamertemplate{subsection in toc}{\leavevmode{\large\inserttocsubsectionnumber.~\inserttocsubsection}\par\vspace{0.8em}}
+\AtBeginSubsection[]{%
+  \begin{frame}{\insertsection}
+    \vfill
+    \tableofcontents[sectionstyle=hide/hide,subsectionstyle=show/shaded/hide]
+    \vfill
+  \end{frame}
+}
+
+% ---- helpers ----------------------------------------------------------------
+\tikzset{
+  >=Stealth,
+  var/.style={draw=black!50,fill=black!4,rounded corners=3pt,
+              minimum height=0.58cm,minimum width=1.55cm,inner sep=2pt,
+              inner xsep=4pt,font=\footnotesize},
+  obsvar/.style={var,fill=black!22,draw=black!70},
+  intvar/.style={var,draw=mred,very thick,fill=mred!8},
+  latvar/.style={var,dashed,draw=mpurp,fill=mpurp!6,text=mpurp},
+  cause/.style={->,thick,black!65},
+  latcause/.style={->,thick,dashed,mpurp},
+  ann/.style={font=\scriptsize,black!60,align=center},
+  stage/.style={draw=mblue!70,fill=mblue!7,rounded corners=3pt,thick,
+                minimum height=1.45cm,text width=2.9cm,align=center,
+                font=\footnotesize},
+  panel/.style={rounded corners=8pt,fill=black!3,draw=black!25},
+}
+
+% valve icons for d-separation (P&ID convention): \pic at (x,y) {valve=open};
+% hollow green = open (association flows), filled red = shut (blocked)
+\tikzset{
+  valve open/.style={draw=posgreen,fill=white},
+  valve shut/.style={draw=mred,fill=mred},
+  pics/valve/.style={code={%
+    \path[valve #1,line width=1pt,line join=round]
+      (-0.2,0.13) -- (0.2,-0.13) -- (0.2,0.13) -- (-0.2,-0.13) -- cycle;}},
+}
+
+% beamer overlays inside TikZ/pgfplots: \node[visible on=<2->] ...
+\tikzset{
+  invisible/.style={opacity=0},
+  visible on/.style={alt={#1{}{invisible}}},
+  alt/.code args={<#1>#2#3}{\alt<#1>{\pgfkeysalso{#2}}{\pgfkeysalso{#3}}},
+}
+
+% takeaway banner for the bottom of a slide
+\newcommand{\takeaway}[1]{%
+  \begin{beamercolorbox}[wd=\dimexpr\textwidth-8pt\relax,sep=4pt,rounded=true]{block title}
+    \small #1
+  \end{beamercolorbox}}
+
+% citation line at the bottom-left of a frame
+\newcommand{\source}[1]{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=south west,font=\tiny,text=black!55,inner sep=0pt]
+      at ([xshift=0.35cm,yshift=0.62cm]current page.south west) {#1};
+  \end{tikzpicture}}
+
+% gray placeholder box for figures/plots to be produced later.
+% #1 = width (cm), #2 = label. Replace with \includegraphics{figs/...}.
+\newcommand{\figplaceholder}[2]{%
+  \begin{tikzpicture}
+    \draw[fill=black!6,draw=black!30,rounded corners,dashed] (0,0) rectangle (#1,0.55*#1);
+    \node[align=center,black!55,font=\small,text width=0.9*#1 cm] at (0.5*#1,0.275*#1) {#2};
+  \end{tikzpicture}}
+
+% outline-stage marker: what is planned for this slide. Remove once filled in.
+% #1 = width (cm), #2 = \item list
+\newcommand{\plan}[2]{%
+  \begin{tikzpicture}
+    \node[draw=black!30,dashed,rounded corners,fill=black!3,text width=#1cm,
+          font=\scriptsize,align=left,inner sep=5pt,text=black!70] {%
+      \textbf{Planned content}
+      \begin{itemize}\setlength{\itemsep}{1pt}
+        #2
+      \end{itemize}};
+  \end{tikzpicture}}
+
+% "what a predictive model says": model -> prediction -> decision, then
+% (overlay 2) the causal evidence and a verdict mark on the decision.
+% \predictive[verdict]{model}{prediction}{decision}{causal evidence}
+\newcommand{\predictive}[5][$\times$]{%
+  \begin{tikzpicture}[
+      pbox/.style={draw=black!45,fill=black!4,rounded corners=4pt,thick,
+                   text width=3.7cm,minimum height=2.3cm,align=flush center,inner sep=5pt},
+      dbox/.style={pbox,draw=mred!70,fill=mred!6},
+      cbox/.style={pbox,draw=posgreen!80,fill=posgreen!8,text width=12.7cm,
+                   minimum height=1.3cm},
+      lab/.style={font=\footnotesize\bfseries,anchor=south,inner sep=2pt}]
+    \node[pbox] (m) at (0,0) {#2};
+    \node[pbox] (p) at (4.6,0) {#3};
+    \node[dbox] (d) at (9.2,0) {#4};
+    \node[lab,black!55] at (m.north) {Predictive model};
+    \node[lab,black!55] at (p.north) {Prediction};
+    \node[lab,mred] at (d.north) {Decision};
+    \draw[->,very thick,black!45] (m) -- (p);
+    \draw[->,very thick,mred!70] (p) -- (d);
+    \begin{scope}[visible on=<2->]
+      \node[cbox] (c) at (4.6,-2.75) {#5};
+      \node[lab,posgreen] at (c.north) {Causal evidence};
+      \node[circle,fill=mred,text=white,font=\large\bfseries,inner sep=0pt,
+            minimum size=0.65cm] at (d.north east) {#1};
+    \end{scope}
+  \end{tikzpicture}}
+
+% vertical prediction -> decision flow, for slides that show the model as code.
+% Overlay 2 marks the decision. \predictflow[mark]{prediction}{decision}
+\newcommand{\predictflow}[3][$\times$]{%
+  \begin{tikzpicture}[
+      pbox/.style={draw=black!45,fill=black!4,rounded corners=4pt,thick,
+                   text width=3.4cm,minimum height=1.5cm,align=flush center,inner sep=5pt},
+      dbox/.style={pbox,draw=mred!70,fill=mred!6},
+      lab/.style={font=\footnotesize\bfseries,anchor=south,inner sep=2pt}]
+    \node[pbox] (p) at (0,0) {#2};
+    \node[dbox] (d) at (0,-2.7) {#3};
+    \node[lab,black!55] at (p.north) {Prediction};
+    \node[lab,mred] at (d.north) {Decision};
+    \draw[->,very thick,mred!70] (p.south) -- ([yshift=0.42cm]d.north);
+    \node[visible on=<2->,circle,fill=mred,text=white,font=\large\bfseries,
+          inner sep=0pt,minimum size=0.65cm] at (d.north east) {#1};
+  \end{tikzpicture}}
+% green "causal evidence" box across the slide, shown from overlay 2
+\newcommand{\evidence}[1]{%
+  \visible<2->{\centering\begin{tikzpicture}
+    \node[draw=posgreen!80,fill=posgreen!8,rounded corners=4pt,thick,
+          text width=12.7cm,align=flush center,inner sep=5pt] (c) {#1};
+    \node[font=\footnotesize\bfseries,anchor=south,inner sep=2pt,text=posgreen]
+      at (c.north) {Causal evidence};
+  \end{tikzpicture}\par}}
+
+% the three-step workflow as a strip; #1 = step to highlight (1-3), 0 = all
+\newcommand{\workflowstrip}[1]{%
+  \begin{tikzpicture}[node distance=0.9cm,
+      wfon/.style={stage,minimum height=1.2cm},
+      wfoff/.style={stage,minimum height=1.2cm,draw=black!20,fill=black!2,text=black!35}]
+    \ifnum#1=0 \tikzset{wf1/.style=wfon,wf2/.style=wfon,wf3/.style=wfon}%
+    \else \tikzset{wf1/.style=wfoff,wf2/.style=wfoff,wf3/.style=wfoff,
+                   wf#1/.style={wfon,very thick}}\fi
+    \node[wf1] (w1) {\textbf{1. Causal graph}\\[1pt]build, check, discover};
+    \node[wf2,right=of w1] (w2) {\textbf{2. Identification}\\[1pt]can the data answer it?};
+    \node[wf3,right=of w2] (w3) {\textbf{3. Estimation}\\[1pt]a number, and how robust};
+    \draw[->,very thick,black!30] (w1) -- (w2);
+    \draw[->,very thick,black!30] (w2) -- (w3);
+  \end{tikzpicture}}
+
+% compact five-node income graph for recap slides (nodes A, S, E, O, I).
+% The illustrative version of the Causal Graphs section; the revised graph adds
+% \draw[cause] (A) -- (O);
+\newcommand{\incomegraphsmall}{%
+  \node[var,minimum width=1.2cm] (A) at (0,1.7) {Age};
+  \node[var,minimum width=1.2cm] (S) at (3.6,1.7) {Sex};
+  \node[var,minimum width=1.2cm] (E) at (0,0.6) {Education};
+  \node[var,minimum width=1.2cm] (O) at (3.6,0.6) {Occupation};
+  \node[var,minimum width=1.2cm] (I) at (1.8,-0.45) {Income};
+  \draw[cause] (A) -- (E); \draw[cause] (S) -- (O);
+  \draw[cause] (E) -- (O); \draw[cause] (E) -- (I); \draw[cause] (O) -- (I);
+  \draw[cause] (A.west) .. controls (-1.8,1.4) and (-1.8,-0.45) .. (I.west);
+  \draw[cause] (S.east) .. controls (5.4,1.4) and (5.4,-0.45) .. (I.east);}
+
+% the schedule as a minimal Gantt chart: one row per section, bar length = duration.
+% #1 = section to highlight (0: none). Rows must match the \section titles.
+\newcommand{\workshopschedule}[1]{%
+  \begin{tikzpicture}[x=0.045cm,y=0.6cm]
+    \foreach \a/\b/\l/\s [count=\i] in {0/20/{When Prediction Misleads}/1,
+                                        20/40/{Causal Graphs and Interventions}/2,
+                                        40/45/{Three Questions, Three Datasets}/3,
+                                        45/105/{Building and Discovering the Graph}/4,
+                                        105/120/{Break}/-1,
+                                        120/150/{Identification}/5,
+                                        150/170/{Estimation and Sensitivity}/6,
+                                        170/180/{Wrap-up}/0} {
+      \ifnum\s=-1 \def\tc{black!40}\def\bc{black!12}%
+      \else\ifnum#1=0 \def\tc{black}\def\bc{black!45}%
+      \else\ifnum\s=#1 \def\tc{black}\def\bc{black!70}%
+      \else \def\tc{black!40}\def\bc{black!18}\fi\fi\fi
+      \pgfmathsetmacro{\hh}{int(\a/60)}
+      \pgfmathsetmacro{\mm}{int(mod(\a,60))}
+      \node[anchor=east,text=black!55] at (-118,-\i) {\hh:\ifnum\mm<10 0\fi\mm};
+      \node[anchor=west,text=\tc] at (-112,-\i) {\l};
+      \draw[line width=6pt,\bc] (\a,-\i) -- (\b,-\i);
+    }
+    \node[anchor=north,text=black!55] at (180,-8.3) {3:00};
+  \end{tikzpicture}}
+
+% hands-on box; optional #1 = label (Notebooks: for two names, given as
+% {name\\name}, which are stacked)
+\newcommand{\handson}[3][Notebook:]{%
+  \begin{tikzpicture}
+    \node[draw=mblue!70,thick,rounded corners,fill=mblue!5,text width=11cm,
+          align=left,inner sep=8pt] {%
+      {\large\bfseries\color{mblue} #1} {\ttfamily\begin{tabular}[t]{@{}l@{}}#2\end{tabular}}
+      \begin{itemize}\setlength{\itemsep}{2pt}
+        #3
+      \end{itemize}};
+  \end{tikzpicture}}
+
+% ---- workshop repository (setup slide) ---------------------------------------
+% TODO: the participants' repository. \repourl feeds the QR code and the clone
+% command; \reponame is the folder that git clone creates.
+\newcommand{\repourl}{https://github.com/ORG/REPO}
+\newcommand{\reponame}{REPO}
+
+% ---- title ------------------------------------------------------------------
+% title as submitted with the SciPy India 2026 proposal
+\title[Asking ``What If?'': Hands-on Causal Analysis with pgmpy]{Asking ``What If?''}
+\subtitle{Hands-on Causal Analysis with pgmpy}
+\author[Ankur Ankan]{Ankur Ankan}
+\institute[]{}
+\date[]{SciPy India 2026 \\ \small Workshop}
+
+\begin{document}
+
+\input{sections/0_title_and_logistics}
+\input{sections/1_motivating_examples}
+\input{sections/2_unknown_graphs}
+\input{sections/3_causal_graphs}
+\input{sections/4_interventions_confounding}
+\input{sections/5_three_questions}
+\input{sections/6_building_the_graph}
+\input{sections/7_causal_discovery}
+
+% =============================================================== BREAK
+\begin{frame}[plain]
+  \centering
+  \vfill
+  {\Huge\color{black!70} Break}\\[0.8em]
+  {\large\color{black!50} 15 minutes}
+  \vfill
+\end{frame}
+
+\input{sections/8_identification}
+\input{sections/9_estimation_sensitivity}
+\input{sections/10_wrap_up}
+\input{sections/11_backup}
+
+\end{document}

@@ -1,0 +1,9 @@
+treatment,size,success,n
+A,small,1,81
+A,small,0,6
+A,large,1,192
+A,large,0,71
+B,small,1,234
+B,small,0,36
+B,large,1,55
+B,large,0,25

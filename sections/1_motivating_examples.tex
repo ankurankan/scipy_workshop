@@ -1,0 +1,417 @@
+% 1_motivating_examples.tex -- Section 1: When Prediction Misleads, part 1 (0:00-0:20)
+% The section continues in 2_unknown_graphs.tex.
+% Included from main.tex via \input.
+
+\section{When Prediction Misleads}
+
+\begin{frame}{Nicolas Cage and Swimming Pool Drownings}
+\begin{columns}[c]
+\begin{column}{0.6\textwidth}
+  \centering
+  % data: data/cage_drownings.dat (see data/README.md)
+  \begin{tikzpicture}
+    \begin{axis}[width=7.6cm,height=5.8cm,
+        xmin=1998.5,xmax=2009.5,ymin=0,ymax=5,
+        axis y line*=left,axis x line*=bottom,
+        xtick={1999,2001,...,2009},
+        x tick label style={/pgf/number format/1000 sep=},
+        ytick={0,1,...,5},
+        ylabel={Nicolas Cage films},ylabel style={text=black!70},
+        yticklabel style={text=black!70}]
+      \addplot[black!70,very thick,mark=*,mark size=1.8pt]
+        table[x=year,y=films] {data/cage_drownings.dat};
+    \end{axis}
+    \begin{axis}[width=7.6cm,height=5.8cm,
+        xmin=1998.5,xmax=2009.5,ymin=80,ymax=130,
+        axis y line*=right,axis x line=none,ylabel near ticks,
+        ylabel={Pool drownings (US)},ylabel style={text=mblue},
+        yticklabel style={text=mblue}]
+      \addplot[mblue,very thick,mark=square*,mark size=1.8pt]
+        table[x=year,y=drownings] {data/cage_drownings.dat};
+      % drownings predicted from films by OLS (same fit as the code slide)
+      \addplot[visible on=<2->,mred,thick,dashed,mark=none]
+        table[x=year,y={create col/linear regression={x=films,y=drownings}}]
+        {data/cage_drownings.dat};
+    \end{axis}
+  \end{tikzpicture}
+\end{column}
+\begin{column}{0.36\textwidth}
+  \begin{itemize}
+    \item 11 years of data
+    \item Correlation $r = 0.67$
+    \item<2-> \textcolor{mred}{Dashed}: predicted from films
+  \end{itemize}
+  \vspace{1.2em}
+  \visible<2->{\alert{Should Nicolas Cage stop acting?}}
+\end{column}
+\end{columns}
+\source{T. Vigen, \emph{Spurious Correlations}, Hachette 2015; data: CDC WONDER (drownings), IMDb (films).}
+
+\note{
+  \begin{itemize}
+    \item Warm-up. Each year from 1999 to 2009: the number of films Nicolas
+          Cage appeared in, and the number of people who drowned by falling
+          into a pool in the US. $r = 0.666$ over 11 points.
+    \item Dashed: a regression of drownings on films ($R^2 = 0.44$). Read
+          as a recipe for action it says each film Cage skips saves about
+          six lives. Nothing about the fit is wrong; the question is.
+    \item No common cause, no mechanism: pure coincidence. Search through
+          enough pairs of time series and some will line up.
+    \item The next examples are not coincidences, which makes them more
+          dangerous. For each we fit the predictive model and read off the
+          decision it suggests.
+  \end{itemize}
+}
+\end{frame}
+
+
+% Simpson's paradox as a slope plot: success rate by treatment, overall and by stone size.
+% Dot area ~ number of patients (A: 87 small, 263 large; B: 270 small, 80 large).
+\begin{frame}{Which Treatment Would You Choose?}
+\begin{columns}[c]
+\begin{column}{0.58\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=6.6cm,height=6.2cm,
+        xmin=0.55,xmax=2.3,xtick={1,2},xticklabels={Treatment A,Treatment B},
+        ymin=0.62,ymax=1.0,ytick={0.7,0.8,0.9,1.0},
+        yticklabels={70\%,80\%,90\%,100\%},ylabel={success rate},
+        axis lines=left,clip=false,
+        tick label style={font=\footnotesize},label style={font=\footnotesize}]
+      % all patients
+      \addplot[very thick,black,mark=*,mark size=2.2pt] coordinates {(1,0.78) (2,0.83)};
+      \node[anchor=east,font=\footnotesize] at (axis cs:0.95,0.78) {78\%};
+      \node[anchor=west,font=\footnotesize] at (axis cs:2.05,0.83) {83\% all patients};
+      % by stone size; dot area ~ patients
+      \begin{scope}[visible on=<2->]
+        \addplot[thick,black!40] coordinates {(1,0.93) (2,0.87)};
+        \addplot[thick,black!40] coordinates {(1,0.73) (2,0.69)};
+        \fill[black!40] (axis cs:1,0.93) circle (2.3pt);
+        \fill[black!40] (axis cs:2,0.87) circle (4.1pt);
+        \fill[black!40] (axis cs:1,0.73) circle (4.0pt);
+        \fill[black!40] (axis cs:2,0.69) circle (2.2pt);
+        \node[anchor=east,font=\footnotesize,text=black!60] at (axis cs:0.95,0.93) {93\%};
+        \node[anchor=east,font=\footnotesize,text=black!60] at (axis cs:0.93,0.73) {73\%};
+        \node[anchor=west,font=\footnotesize,text=black!60] at (axis cs:2.07,0.87) {87\% small stones};
+        \node[anchor=west,font=\footnotesize,text=black!60] at (axis cs:2.05,0.69) {69\% large stones};
+      \end{scope}
+    \end{axis}
+  \end{tikzpicture}
+\end{column}
+\begin{column}{0.38\textwidth}
+  \only<1>{Which treatment would you give the next patient?}%
+  \only<2->{%
+  \begin{itemize}
+    \item Small stones: A better
+    \item Large stones: A better
+    \item All patients: B better
+  \end{itemize}
+  \vspace{0.6em}
+  {\footnotesize\color{black!55} dot size: number of patients}}
+  \par\vspace{1em}
+  \visible<3->{\alert{Simpson's paradox}}
+\end{column}
+\end{columns}
+\source{C.\,R. Charig et al., BMJ 1986; split by stone size in S.\,A. Julious and M.\,A. Mullee, \emph{Confounding and Simpson's paradox}, BMJ 1994; E.\,H. Simpson, JRSS-B 1951.}
+
+\note{
+  \begin{itemize}
+    \item Real data, 700 patients: A is open surgery, B is percutaneous
+          nephrolithotomy.
+    \item Overlay 1: B's overall success rate is higher, 83\% (289/350)
+          vs.\ 78\% (273/350). Show of hands: which treatment? Most pick B.
+    \item Overlay 2: split by stone size. A wins for small stones (93\%,
+          81/87 vs.\ 87\%, 234/270) and for large stones (73\%, 192/263
+          vs.\ 69\%, 55/80), but loses overall. Ask again.
+    \item The reversal has a name: Simpson's paradox (Simpson 1951). These
+          kidney-stone data are its best-known medical example.
+    \item The dot sizes give the hint: most A patients had large stones
+          (263 of 350), which are harder to treat, so A's overall rate sits
+          near its large-stone rate. Keep the full answer for later: the
+          graph decides which number to trust, and we compute the answer in
+          the Identification block.
+  \end{itemize}
+}
+\end{frame}
+
+% predictive analysis of the example above (output checked by check_snippets.py)
+\begin{frame}[fragile]{A Model Says: Give Everyone Treatment B}
+\begin{columns}[T]
+\begin{column}{0.64\textwidth}
+\begin{lstlisting}[name=pred]
+import pandas as pd
+import statsmodels.formula.api as smf
+
+# patients by treatment, stone size and outcome
+k = pd.read_csv("data/kidney_stones.csv")
+fit = smf.wls("success ~ treatment", data=k,
+              weights=k.n).fit()
+print(fit.params.round(3).to_string())
+\end{lstlisting}
+\begin{lstlisting}[style=output]
+Intercept         0.780
+treatment[T.B]    0.046
+\end{lstlisting}
+\end{column}
+\begin{column}{0.33\textwidth}
+  \centering
+  \predictflow{Treatment B:\\4.6 points higher\\success rate}
+              {Give every patient\\treatment B}
+\end{column}
+\end{columns}
+\vfill
+\evidence{Simpson's paradox: adding stone size to the regression flips the sign (B:~$-0.054$). A is better for small and for large stones.}
+
+\note{
+  \begin{itemize}
+    \item The published table as counts: one row per treatment, stone size
+          and outcome, weighted by the number of patients (700 in all). A
+          linear probability model with \texttt{statsmodels}' formula
+          interface (the same syntax as R's \texttt{lm}): the coefficient is
+          the difference in success rates, 83\% vs.\ 78\%.
+    \item Doctors gave A, the more invasive surgery, mostly to large stones,
+          which are harder to treat. The comparison mixes the treatment with
+          the difficulty of the case.
+    \item Adding stone size fixes it here (B: $-5.4$ points). On the next
+          example, adding a variable does the opposite: which variables to
+          include is a causal question, not a predictive one.
+  \end{itemize}
+}
+\end{frame}
+
+
+% collider: conditioning on birth weight
+\begin{frame}{Does Smoking Protect Low-Birth-Weight Babies?}
+\begin{columns}[c]
+\begin{column}{0.52\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \node[var] (S) at (0,0) {Smoking};
+    \node[var] (L) at (2.4,1.4) {Low weight};
+    \node[obsvar,visible on=<2->] at (2.4,1.4) {Low weight};
+    \node[var] (M) at (4.8,0) {Death};
+    \draw[cause] (S) -- (L);
+    \draw[cause] (S) -- (M);
+    \draw[cause] (L) -- (M);
+    \begin{scope}[visible on=<3->]
+      \node[latvar] (D) at (2.4,2.9) {Birth defects};
+      \draw[latcause] (D) -- (L);
+      \draw[latcause] (D) to[out=0,in=90] (M);
+    \end{scope}
+  \end{tikzpicture}
+\end{column}
+\begin{column}{0.44\textwidth}
+  \begin{itemize}
+    \item Smokers' babies: more deaths
+    \item<2-> Low-weight only: \alert{RR = 0.80}
+    \item<3-> Other causes are deadlier
+  \end{itemize}
+\end{column}
+\end{columns}
+\source{S. Hern\'andez-D\'iaz, E.\,F. Schisterman, M.\,A. Hern\'an, \emph{The birth weight ``paradox'' uncovered?}, AJE 2006; data: NCHS 1991 linked births (via NBER).}
+
+\note{
+  \begin{itemize}
+    \item All US births in 1991 (linked birth and infant death records,
+          public from the National Center for Health Statistics). Babies of
+          smokers are more often born with low birth weight, and more of them
+          die in their first year.
+    \item Yet among low-birth-weight babies, those of smokers die
+          \emph{less} often: relative risk 0.80 (60.1 vs.\ 74.9 deaths per 1000;
+          the paper reports 0.79). Does smoking protect them?
+    \item No. Restricting to low-weight babies conditions on a variable
+          that both smoking and other causes (e.g.\ birth defects) produce.
+          A low-weight baby of a non-smoker is more likely to have one of
+          those other, deadlier causes. Returns as a \emph{collider}.
+  \end{itemize}
+}
+\end{frame}
+
+% predictive analysis of the example above (output checked by check_snippets.py)
+\begin{frame}[fragile]{A Model Says: Smoking Protects Low-Weight Babies}
+\begin{columns}[T]
+\begin{column}{0.64\textwidth}
+\begin{lstlisting}[name=pred]
+# 3.0M US births (1991) as counts
+b = pd.read_csv("data/birthweight_1991.csv")
+low = b[b.low_weight == 1]  # condition on weight
+fit = smf.wls("died ~ smoker", data=low,
+              weights=low.n).fit()
+print((1000 * fit.params).round(1).to_string())
+\end{lstlisting}
+\begin{lstlisting}[style=output]
+Intercept    74.9
+smoker      -14.7
+\end{lstlisting}
+\end{column}
+\begin{column}{0.33\textwidth}
+  \centering
+  \predictflow{Low-weight babies\\of smokers: 14.7\\fewer deaths per 1k}
+              {Smoking protects\\low-weight babies}
+\end{column}
+\end{columns}
+\vfill
+\evidence{Across all babies, smokers' infants die more often (RR $= 1.54$). Conditioning on birth weight, a collider, reverses the sign.}
+
+\note{
+  \begin{itemize}
+    \item All 1991 US births with smoking and birth weight recorded
+          (3{,}001{,}621), aggregated to counts by smoking, low birth weight
+          ($< 2500$\,g) and infant death; \texttt{data/birthweight\_1991.py}.
+          Weighted least squares on the counts gives the difference in death
+          rates.
+    \item Among low-weight babies, smokers' infants die less often: 60.1 vs.\
+          74.9 per 1000 ($74.9 - 14.7$), relative risk 0.80 (Hern\'andez-D\'iaz et al.\
+          report 0.79 with their restrictions). The same regression on all
+          babies gives 1.54.
+    \item Adding birth weight improves prediction of infant death, and
+          creates the bias: birth weight is a collider between smoking and
+          other causes such as birth defects.
+  \end{itemize}
+}
+\end{frame}
+
+
+\begin{frame}{Does Hormone Therapy Protect the Heart?}
+\begin{columns}[c]
+\begin{column}{0.52\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=6.6cm,height=6.0cm,ybar,bar width=1.2cm,bar shift=0pt,
+        ymin=0,ymax=1.55,ytick={0,0.5,1,1.5},axis lines=left,
+        ylabel={Relative risk of heart disease},
+        symbolic x coords={Obs,RCT},xtick={Obs,RCT},enlarge x limits=0.5,
+        xticklabels={Observational\\(1991),Randomized\\trial (2002)},
+        xticklabel style={align=center}]
+      \addplot[fill=black!30,draw=black!55] coordinates {(Obs,0.56)};
+      \addplot[visible on=<2->,fill=posgreen!55,draw=posgreen] coordinates {(RCT,1.29)};
+      \draw[dashed,black!60] ({rel axis cs:0,0} |- {axis cs:Obs,1})
+        -- ({rel axis cs:1,0} |- {axis cs:Obs,1});
+      \node[anchor=south west,font=\footnotesize,black!60] at ({rel axis cs:0,0} |- {axis cs:Obs,1}) {no effect};
+      \node[anchor=south] at (axis cs:Obs,0.56) {0.56};
+      \node[visible on=<2->,anchor=south] at (axis cs:RCT,1.29) {1.29};
+    \end{axis}
+  \end{tikzpicture}
+\end{column}
+\begin{column}{0.44\textwidth}
+  \centering
+  \predictflow{Users: 44\% lower\\heart-disease risk\\(RR $= 0.56$)}
+              {Prescribe hormones\\to prevent\\heart disease}
+  \par\vspace{0.8em}
+  \visible<3->{\alert{Users were healthier anyway}}
+\end{column}
+\end{columns}
+\source{Stampfer et al., NEJM 1991 (Nurses' Health Study); Rossouw et al., JAMA 2002 (Women's Health Initiative).}
+
+\note{
+  \begin{itemize}
+    \item Hormone therapy after menopause. The Nurses' Health Study
+          (48k women) found current users had RR 0.56 for major coronary
+          disease. Not a naive model: it adjusted for age and the usual
+          cardiovascular risk factors.
+    \item The decision it supported was taken: hormone therapy was widely
+          prescribed, partly for heart protection, until 2002.
+    \item The Women's Health Initiative randomized it: hazard ratio 1.29
+          for coronary heart disease (estrogen + progestin arm), and the
+          trial was stopped early in 2002.
+    \item Women who chose hormone therapy were wealthier and healthier to
+          begin with, and what made them choose it was not measured. A
+          predictive model fits the observational data well and still gives
+          the wrong answer to ``what if we prescribe it?'' No code here: the
+          patient-level data are not public.
+  \end{itemize}
+}
+\end{frame}
+
+
+\begin{frame}{Does Winning the Toss Win the Match?}
+\centering
+\begin{tikzpicture}
+  % left: the toss is randomized
+  \draw[panel] (0,0) rectangle (6.6,4.2);
+  \node[font=\bfseries] at (3.3,3.8) {Winning the toss};
+  \node[var] (Ts) at (1.3,1.9) {Toss won};
+  \node[var] (Mw) at (5.3,1.9) {Match won};
+  \node[var] (St) at (3.3,3.0) {Team strength};
+  \draw[cause] (St) -- (Mw);
+  \draw[cause] (Ts) -- node[above,font=\large\bfseries,mred]{?} (Mw);
+  \node[ann,font=\footnotesize] at (1.3,1.25) {coin flip};
+  \node[font=\small] at (3.3,0.75) {toss winners won \textbf{51.6\%}};
+  \node[font=\small\bfseries,text=posgreen] at (3.3,0.3) {a causal comparison};
+  % right: the decision is chosen
+  \begin{scope}[visible on=<2->]
+    \draw[panel] (7.2,0) rectangle (13.8,4.2);
+    \node[font=\bfseries] at (10.5,3.8) {Choosing to bat first};
+    \node[var] (Bf) at (8.5,1.9) {Bat first};
+    \node[var] (Mw2) at (12.5,1.9) {Match won};
+    \node[latvar] (Dw) at (10.5,3.0) {Dew \& pitch};
+    \draw[latcause] (Dw) -- (Bf);
+    \draw[latcause] (Dw) -- (Mw2);
+    \draw[cause] (Bf) -- node[below,font=\large\bfseries,mred]{?} (Mw2);
+    \node[font=\small] at (10.5,0.75) {\textbf{66.5\%} chose to field};
+    \node[font=\small\bfseries,text=mred] at (10.5,0.3) {bat vs.\ field: confounded};
+  \end{scope}
+\end{tikzpicture}
+
+\vspace{0.8em}
+\visible<3->{\takeaway{Randomization removes every arrow into the treatment}}
+
+\source{Cricsheet IPL match data (cricsheet.org): 1,218 matches with a result, 2008--2026; computed in \texttt{data/ipl\_toss.py}.}
+\note{
+  \begin{itemize}
+    \item The toss is decided by a coin, so nothing else influences who wins
+          it. Comparing toss winners and losers is a fair, causal
+          comparison: a natural randomized experiment.
+    \item IPL 2008--2026 (Cricsheet): toss winners won 628 of 1,218
+          matches with a result, 51.6\%. The standard error is about 1.4
+          points, so the toss barely matters.
+    \item The captain's choice to bat or field is not random: 66.5\% chose
+          to field, rising from under half in 2009--2013 to over 80\% in
+          recent seasons. Captains cite the pitch and the evening dew,
+          which also affect who wins. Comparing bat-first and field-first teams mixes the effect
+          of the choice with the conditions.
+    \item Preview of two datasets we use later: the marketing emails were
+          randomized, like the toss; education, in the income data, was
+          chosen, like the decision to field.
+  \end{itemize}
+}
+\end{frame}
+
+% predictive analysis of the example above (output checked by check_snippets.py)
+\begin{frame}[fragile]{A Model Says: Always Field First}
+\begin{columns}[T]
+\begin{column}{0.64\textwidth}
+\begin{lstlisting}[name=pred]
+# IPL 2008-2026; won: did the toss winner win?
+t = pd.read_csv("data/ipl_matches.csv")
+fit = smf.ols("won ~ decision", data=t).fit()
+print(fit.params.round(3).to_string())
+print(f"p = {fit.pvalues['decision[T.field]']:.3f}")
+\end{lstlisting}
+\begin{lstlisting}[style=output]
+Intercept            0.453
+decision[T.field]    0.093
+p = 0.002
+\end{lstlisting}
+\end{column}
+\begin{column}{0.33\textwidth}
+  \centering
+  \predictflow[?]{Fielding first:\\win rate 9.3 points\\higher}
+              {Always choose\\to field}
+\end{column}
+\end{columns}
+\vfill
+\evidence{Captains field when conditions (dew, pitch) favour chasing, and the same conditions affect the result. The data cannot separate the choice from the conditions.}
+
+\note{
+  \begin{itemize}
+    \item Cricsheet, 2008--2026: toss winners who fielded won 443 of 810
+          (54.7\%); those who batted won 185 of 408 (45.3\%). Significant at
+          $p = 0.002$.
+    \item A predictive model would recommend fielding. It may even be right,
+          but these data cannot tell: the choice was not randomized.
+    \item Contrast with the toss itself, which \emph{was} randomized: that
+          comparison (51.6\%) is causal.
+  \end{itemize}
+}
+\end{frame}

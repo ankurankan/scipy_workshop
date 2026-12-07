@@ -1,0 +1,732 @@
+% 8_identification.tex -- Section 5: Identification (block 2:00-2:30)
+% Included from main.tex via \input.
+% Why identification is needed (seeing data, doing question), what it is, the
+% adjustment idea on the kidney stones; with everything observed it is easy,
+% hidden variables make it a question; then the rules, the two datasets, and
+% the hands-on; after it, what to do when no adjustment set exists (front
+% door, ID), which leads into estimation and sensitivity. Identification from
+% a learned graph is a backup slide (11_backup.tex).
+% Numbers for marketing and income come from notebooks/src/08_identification.py.
+
+\section{Identification}
+
+% ============================================================ why identification
+
+% bridge: step 2 of the workflow; the effect runs along every causal path
+\begin{frame}{We Have a Graph. How Big Is the Effect?}
+\centering
+\workflowstrip{2}
+
+\vspace{0.8em}
+\begin{tikzpicture}[hl/.style={line width=4pt,line cap=round,posgreen,opacity=0.35}]
+  \incomegraphsmall
+  \draw[cause] (A) -- (O);
+  \begin{scope}[on background layer]
+    \draw[hl,visible on=<2->] (E.center) -- (I.center);
+    \draw[hl,visible on=<2->] (E.center) -- (O.center) -- (I.center);
+  \end{scope}
+  \node[anchor=west,font=\footnotesize,align=left,visible on=<2->] at (5.5,0.6)
+    {effect of education on income:\\[1pt]
+     \textcolor{posgreen}{every causal path}, not one arrow};
+\end{tikzpicture}
+
+\vspace{1em}
+\visible<3->{\takeaway{How much would income change if we changed education?}}
+
+\note{
+  \begin{itemize}
+    \item Welcome back. Before the break we built graphs and learned them from
+          data. Step 2 uses the graph to answer a causal question.
+    \item The question is about an effect: how much would income change if
+          we changed someone's education? The answer travels along every
+          causal path, the direct arrow and the path through occupation, not
+          along one arrow. The strength of the direct arrow alone is a
+          different question (the direct effect).
+    \item Identification asks whether the data, together with the graph, can
+          answer that question at all.
+  \end{itemize}
+}
+\end{frame}
+
+
+% the experiment answers doing directly (Hillstrom: a coin chose who got an email)
+\begin{frame}{Experiments Measure Doing Directly}
+\begin{columns}[c]
+\begin{column}{0.5\textwidth}
+  \centering
+  \begin{tikzpicture}[var/.append style={minimum width=1.6cm}]
+    \node[var,draw=posgreen,fill=posgreen!8,text=posgreen] (C) at (0,1.6) {Coin};
+    \node[var] (E) at (0,0) {Email};
+    \node[var] (V) at (3.6,0) {Visit};
+    \node[var] (H) at (3.6,1.6) {Past spending};
+    \draw[->,thick,posgreen] (C) -- (E);
+    \draw[cause] (E) -- (V);
+    \draw[cause] (H) -- (V);
+    \draw[thick,dashed,black!25] (H) -- node[text=mred,font=\Large\bfseries]{$\times$} (E);
+  \end{tikzpicture}
+  \par\vspace{1em}
+  \begin{itemize}
+    \item A coin decides who gets an email
+    \item<2-> No back door into Email
+    \item<3-> Difference in means: the effect
+  \end{itemize}
+\end{column}
+\begin{column}{0.48\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[ybar,width=5.6cm,height=4.8cm,bar width=1.0cm,bar shift=0pt,
+        ymin=0,ymax=20,ylabel={visited the website (\%)},clip=false,
+        xmin=0.4,xmax=2.6,xtick={1,2},xticklabels={no email,email},
+        axis lines=left,
+        tick label style={font=\footnotesize},label style={font=\footnotesize}]
+      \addplot[fill=posgreen!20,draw=posgreen] coordinates {(1,10.6)};
+      \addplot[fill=posgreen!55,draw=posgreen] coordinates {(2,16.7)};
+      \node[anchor=south,font=\footnotesize] at (axis cs:1,10.6) {10.6};
+      \node[anchor=south,font=\footnotesize] at (axis cs:2,16.7) {16.7};
+    \end{axis}
+  \end{tikzpicture}
+  \par\visible<3->{\footnotesize effect of an email: \alert{+6.1 points}}
+\end{column}
+\end{columns}
+
+\vspace{0.3em}
+\visible<4->{\takeaway{Most questions cannot be randomized: schooling, smoking, last year's campaign}}
+\source{K. Hillstrom, \emph{MineThatData E-Mail Analytics and Data Mining Challenge}, 2008 (64,000 customers).}
+
+\note{
+  \begin{itemize}
+    \item The easy case. In the e-mail data a coin decided who got an email,
+          so nothing about the customer (past spending, how recently they
+          bought) can point into Email: there is no back door.
+    \item Then seeing equals doing: the difference in visit rates between the
+          two groups, 16.7\% vs.\ 10.6\%, is the causal effect, +6.1 points.
+    \item This is the toss from the motivating examples, and the coin in the
+          graph-surgery slide. We will use this number as the truth later.
+    \item But the experiment is the exception. We cannot assign years of
+          schooling at random, we may not make people smoke, and last year's
+          targeted campaign has already happened. The realistic situation is
+          observational data plus a graph that encodes what we know.
+  \end{itemize}
+}
+\end{frame}
+
+
+\begin{frame}{Identification: From Seeing to Doing}
+\centering
+\begin{tikzpicture}[st/.style={stage,text width=2.7cm},
+                    lab/.style={font=\footnotesize\bfseries,text=mblue,above}]
+  \node[st] (q) at (0,0.95) {Causal question\\$P(R \mid \cdo(T))$};
+  \node[st] (g) at (0,-0.95) {Causal graph\\(assumptions)};
+  \node[st,draw=mred!70,fill=mred!6,visible on=<2->] (f) at (4.9,0) {Formula in observed\\probabilities only};
+  \node[st,visible on=<3->] (n) at (9.8,0) {A number\\$0.83$};
+  \draw[->,very thick,mblue!60,visible on=<2->] (q.east) -- (f.west);
+  \draw[->,very thick,mblue!60,visible on=<2->] (g.east) -- (f.west);
+  \node[lab,visible on=<2->] at (2.55,0.95) {identification};
+  \draw[->,very thick,mblue!60,visible on=<3->] (f) -- node[lab]{estimation} node[below,font=\footnotesize,text=black!60]{+ data} (n);
+\end{tikzpicture}
+
+\vspace{1.2em}
+\begin{block}<4->{Identifiability (Pearl 2009, Def.\ 3.2.4)}
+  $P(y \mid \cdo(x))$ is \alert{identifiable} in $\mathcal{G}$ if it is the same in every
+  causal model with graph $\mathcal{G}$ that produces the same observed distribution $P(V) > 0$.
+  Then $P(y \mid \cdo(x))$ is a function of $P(V)$ alone.
+\end{block}
+
+\note{
+  \begin{itemize}
+    \item The kidney stones again. The records show seeing: patients who
+          \emph{got} A recovered 78\% of the time. The simulator of the
+          graph-surgery slides gave doing, 0.83, but only because we wrote
+          the simulator ourselves. In real life we get the 700 records, not
+          the program. Can the records, with the graph, still give 0.83?
+    \item That is identification, step 2 of the workflow. It takes the causal
+          question and the graph and asks: can I rewrite the question as a
+          formula that uses only probabilities of observed variables?
+    \item No data are involved yet: this is reasoning about the graph. If the
+          answer is yes, estimation (step 3) plugs in the data.
+    \item The definition says why it works: if two different worlds with the
+          same graph produce exactly the same data but different answers, no
+          amount of data can decide between them. Identifiable means that
+          cannot happen.
+    \item If the answer is no, collecting more of the same data will not help;
+          we need more assumptions, an experiment, or a sensitivity analysis.
+  \end{itemize}
+}
+\end{frame}
+
+% the adjustment formula on the kidney numbers: same strata, different weights
+\begin{frame}{Compare Like with Like}
+\begin{columns}[c]
+\begin{column}{0.44\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[ybar,width=6.0cm,height=5.0cm,bar width=0.55cm,bar shift=0pt,
+        ymin=0.5,ymax=1.0,ylabel={recovered},clip=false,
+        xmin=0.45,xmax=2.55,xtick={1,2},xticklabels={small stones,large stones},
+        axis lines=left,
+        legend style={font=\footnotesize,draw=none,at={(0.98,0.98)},anchor=north east},
+        legend cell align=left,area legend,
+        tick label style={font=\footnotesize},label style={font=\footnotesize}]
+      \addplot[fill=black!45,draw=black!60] coordinates {(0.82,0.93) (1.82,0.73)};
+      \addplot[fill=black!12,draw=black!60] coordinates {(1.18,0.87) (2.18,0.69)};
+      \legend{A,B}
+      \node[anchor=south,font=\footnotesize] at (axis cs:0.82,0.93) {.93};
+      \node[anchor=south,font=\footnotesize] at (axis cs:1.18,0.87) {.87};
+      \node[anchor=south,font=\footnotesize] at (axis cs:1.82,0.73) {.73};
+      \node[anchor=south,font=\footnotesize] at (axis cs:2.18,0.69) {.69};
+    \end{axis}
+  \end{tikzpicture}
+\end{column}
+\begin{column}{0.54\textwidth}
+  \begin{itemize}
+    \item Same stone size: A wins both times
+    \item<2-> Then weight by stone size
+  \end{itemize}
+  \vspace{0.4em}
+  \visible<2->{%
+  \begin{tabular}{@{}lll@{}}
+    seeing: & $.25 \times .93 + .75 \times .73$ & $= .78$ \\
+    \alert{doing}: & $.51 \times .93 + .49 \times .73$ & $= \alert{.83}$
+  \end{tabular}}
+  \begin{block}<3->{Adjustment formula}
+    \[ P(r \mid \cdo(t)) = \sum_{s} P(r \mid t, s)\, P(s) \]
+  \end{block}
+\end{column}
+\end{columns}
+
+\note{
+  \begin{itemize}
+    \item The idea fits in one phrase: compare like with like. Within small
+          stones A beats B (93\% vs.\ 87\%), and within large stones too
+          (73\% vs.\ 69\%). Stone size no longer differs between the patients
+          we compare.
+    \item Then combine the two comparisons. Seeing weights them by the stone
+          mix of the A patients: only 25\% of them had small stones, so 0.78.
+          Doing weights them by everyone's mix, 51\% small: 0.83, exactly the
+          simulator's answer, now computed from the records alone.
+    \item That is the adjustment formula: average the stratum-specific
+          recovery rates over the population distribution of the adjustment
+          variable. Same data, different weights.
+    \item It worked because stone size was the only back door. Which variables
+          make it work in general is the next question.
+  \end{itemize}
+}
+\end{frame}
+
+% ============================================================ easy vs hidden
+
+% Pearl 2009, Theorem 3.2.2 (adjustment for direct causes)
+\begin{frame}{With Everything Observed, Adjust for the Parents}
+\begin{columns}[c]
+\begin{column}{0.5\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \node[var,minimum width=1.3cm,alt=<2->{obsvar}{}] (St) at (1.8,4.5) {Stone size};
+    \node[var,minimum width=1.3cm] (T) at (0.2,3.4) {Treatment};
+    \node[var,minimum width=1.3cm] (R) at (3.4,3.4) {Recovery};
+    \draw[cause] (St) -- (T); \draw[cause] (St) -- (R); \draw[cause] (T) -- (R);
+    \incomegraphsmall
+    \draw[cause] (A) -- (O);
+    \node[obsvar,minimum width=1.2cm,visible on=<3->] at (A) {Age};
+  \end{tikzpicture}
+\end{column}
+\begin{column}{0.48\textwidth}
+  \begin{itemize}
+    \item<2-> Treatment's parent: stone size
+    \item<3-> Education's parent: age
+  \end{itemize}
+  \begin{block}<4->{Adjustment for the parents}
+    If every parent $\mathrm{Pa}_X$ of $X$ is observed, then
+    \[ P(y \mid \cdo(x)) = \sum_{\mathrm{pa}} P(y \mid x, \mathrm{pa})\, P(\mathrm{pa}). \]
+  \end{block}
+\end{column}
+\end{columns}
+\source{J. Pearl, \emph{Causality}, 2nd ed., 2009, Theorem 3.2.2 (adjustment for direct causes).}
+
+\note{
+  \begin{itemize}
+    \item The easy case first. If every variable in the graph is recorded,
+          identification is always possible: adjust for the parents of the
+          treatment.
+    \item Kidney stones: the treatment has one parent, stone size; that is
+          exactly what we adjusted for. Income: education's parent is age,
+          and \{Age\} is one of the sets pgmpy will return.
+    \item Why it works: the parents carry every back door into $X$, and they
+          cannot be mediators or colliders, because they come before $X$.
+    \item So with everything observed there is nothing left to identify. The
+          question gets hard when some parents are never recorded.
+  \end{itemize}
+}
+\end{frame}
+
+% latent DAGs; Adjustment(variant="all") on pgmpy dev: [['Test score']] and found = False
+\begin{frame}{Hidden Parents Make It a Question}
+\centering
+\begin{tikzpicture}[var/.append style={minimum width=1.4cm}]
+  \draw[panel] (0,-1.0) rectangle (5.8,3.2);
+  \node[font=\small\bfseries] at (2.9,2.85) {Ability acts through a test};
+  \node[latvar] (U1) at (2.9,2.1) {Ability};
+  \node[var,alt=<2->{obsvar}{}] (Z1) at (0.9,1.2) {Test score};
+  \node[var] (X1) at (0.9,0.0) {Education};
+  \node[var] (Y1) at (4.9,0.0) {Income};
+  \draw[latcause] (U1) -- (Z1); \draw[latcause] (U1) -- (Y1);
+  \draw[cause] (Z1) -- (X1); \draw[cause] (X1) -- (Y1);
+  \node[visible on=<2->,font=\small\bfseries,text=posgreen] at (2.9,-0.65) {adjust for test score};
+  \draw[panel] (6.4,-1.0) rectangle (12.2,3.2);
+  \node[font=\small\bfseries] at (9.3,2.85) {Ability acts directly};
+  \node[latvar] (U2) at (9.3,2.1) {Ability};
+  \node[var] (X2) at (7.3,0.0) {Education};
+  \node[var] (Y2) at (11.3,0.0) {Income};
+  \draw[latcause] (U2) -- (X2); \draw[latcause] (U2) -- (Y2);
+  \draw[cause] (X2) -- (Y2);
+  \node[visible on=<3->,font=\small\bfseries,text=mred] at (9.3,-0.65) {no adjustment set};
+\end{tikzpicture}
+
+\vspace{1em}
+\visible<4->{\takeaway{Which recorded variables can stand in for the hidden ones?}}
+
+\note{
+  \begin{itemize}
+    \item Ability is never recorded (dashed, purple). Two illustrative
+          graphs for the same story; where the hidden variable sits is the
+          point.
+    \item Left: suppose admission depends on a test score, and ability
+          affects education only through that score. Education's only
+          parent, the test score, is recorded, so the rule of the previous
+          slide still works: adjusting for it shuts the back door
+          Education $\leftarrow$ Test score $\leftarrow$ Ability
+          $\rightarrow$ Income. pgmpy, with Ability marked latent, returns
+          \{Test score\}.
+    \item Right: ability is a hidden parent of education. The parents rule
+          cannot be applied, and no other recorded variable lies on the back
+          door: no adjustment set exists; pgmpy returns
+          \texttt{found = False}.
+    \item Same hidden variable, different graphs, different answers. That is
+          why identification needs the graph. In between lie the cases that
+          need a rule: which recorded variables may we use, and which not?
+  \end{itemize}
+}
+\end{frame}
+
+% ============================================================ the rules
+
+\begin{frame}{Which Variables Should We Adjust For?}
+\centering
+\begin{tikzpicture}[var/.append style={minimum width=1.0cm}]
+  \foreach \x/\t/\c/\v in {0/Confounder/posgreen/Adjust,
+                           4.8/Mediator/mred/Do not adjust,
+                           9.6/Collider/mred/Do not adjust} {
+    \draw[panel] (\x,0) rectangle ++(4.2,3.4);
+    \node[font=\bfseries] at (\x+2.1,3.0) {\t};
+    \node[font=\small\bfseries,text=\c] at (\x+2.1,0.35) {\v};
+  }
+  % confounder
+  \node[var] (X1) at (0.8,1.15) {$X$}; \node[var] (Y1) at (3.4,1.15) {$Y$};
+  \node[var] (Z1) at (2.1,2.25) {$Z$};
+  \draw[cause] (X1) -- (Y1); \draw[cause] (Z1) -- (X1); \draw[cause] (Z1) -- (Y1);
+  % mediator
+  \node[var] (X2) at (5.6,1.15) {$X$}; \node[var] (Y2) at (8.2,1.15) {$Y$};
+  \node[var] (Z2) at (6.9,2.25) {$Z$};
+  \draw[cause] (X2) -- (Y2); \draw[cause] (X2) -- (Z2); \draw[cause] (Z2) -- (Y2);
+  % collider
+  \node[var] (X3) at (10.4,1.15) {$X$}; \node[var] (Y3) at (13.0,1.15) {$Y$};
+  \node[var] (Z3) at (11.7,2.25) {$Z$};
+  \draw[cause] (X3) -- (Y3); \draw[cause] (X3) -- (Z3); \draw[cause] (Y3) -- (Z3);
+\end{tikzpicture}
+
+\vspace{1em}
+\begin{columns}[T]
+\begin{column}{0.31\textwidth}\centering\visible<2->{\footnotesize shuts the back door\\(stone size)}\end{column}
+\begin{column}{0.31\textwidth}\centering\visible<3->{\footnotesize removes part of the effect\\(occupation)}\end{column}
+\begin{column}{0.31\textwidth}\centering\visible<4->{\footnotesize opens a new path\\(a common effect)}\end{column}
+\end{columns}
+
+\note{
+  \begin{itemize}
+    \item So which recorded variables should we compare like with like on?
+          The three valve patterns (chain, fork, collider) give the answer.
+    \item Confounder (a common cause, like stone size): adjust. It is the
+          back door; comparing within its levels shuts it.
+    \item Mediator (on the causal path, like occupation for education):
+          do not adjust. Comparing people in the same job removes the part of
+          education's effect that works through the job.
+    \item Collider (a common effect of treatment and outcome): do not
+          adjust. Conditioning on it opens a path that was shut, as with the
+          low-birth-weight babies.
+    \item So ``control for everything'' is not the careful choice; it is
+          often the wrong one.
+  \end{itemize}
+}
+\end{frame}
+
+\begin{frame}{The Back-Door Criterion}
+\begin{columns}[c]
+\begin{column}{0.54\textwidth}
+  \begin{block}{Back-door adjustment}
+    If $Z$ blocks every back-door path from $X$ to $Y$ and contains no
+    descendant of $X$, then
+    \[ P(y \mid \cdo(x)) = \sum_{z} P(y \mid x, z)\, P(z). \]
+  \end{block}
+  \begin{itemize}
+    \item<3-> Shut every back door
+    \item<3-> Touch nothing downstream of $X$
+  \end{itemize}
+\end{column}
+\begin{column}{0.42\textwidth}
+  \centering
+  \begin{tikzpicture}[hl/.style={line width=4pt,line cap=round,opacity=0.35}]
+    \node[var,alt=<2->{obsvar}{}] (S) at (0,1.5) {Stone size};
+    \node[var] (T) at (-1.8,0) {Treatment};
+    \node[var] (R) at (1.8,0) {Recovery};
+    \begin{scope}[on background layer]
+      \draw[hl,posgreen] (T.center) -- (R.center);
+      \draw[hl,mred] (T.center) -- (S.center) -- (R.center);
+    \end{scope}
+    \draw[cause] (S) -- (T); \draw[cause] (S) -- (R); \draw[cause] (T) -- (R);
+    \pic[visible on=<1>] at ([yshift=0.45cm]S.north) {valve=open};
+    \pic[visible on=<2->] at ([yshift=0.45cm]S.north) {valve=shut};
+  \end{tikzpicture}
+\end{column}
+\end{columns}
+\source{J. Pearl, \emph{Causality}, 2nd ed., 2009, Theorem 3.3.2.}
+
+\note{
+  \begin{itemize}
+    \item The general rule behind the three panels. A back-door path starts
+          with an arrow \emph{into} the treatment; it carries association that
+          is not effect.
+    \item A set $Z$ is valid if it blocks every back-door path (shuts every
+          red valve) and contains no descendant of the treatment (no
+          mediators, no colliders downstream). Then the adjustment formula from
+          the kidney stones gives the doing quantity.
+    \item In the kidney graph the only back door runs through stone size;
+          conditioning on it shuts the valve, so $Z = \{\text{size}\}$.
+    \item Adjustment covers most practical cases, so we stay with it for
+          the two datasets and the exercise. What to do when no such set
+          exists (the front door, the general ID algorithm) comes after the
+          exercise.
+  \end{itemize}
+}
+\end{frame}
+
+% income graph as revised in the Building section (Age -> Occupation); output checked by check_snippets.py
+\begin{frame}[fragile]{pgmpy Finds Adjustment Sets}
+\begin{columns}[T]
+\begin{column}{0.64\textwidth}
+\begin{lstlisting}[name=ident]
+from pgmpy.base import DAG
+from pgmpy.identification import Adjustment
+income = DAG(
+    [("Age", "Education"), ("Age", "Income"),
+     ("Age", "Occupation"), ("Sex", "Income"),
+     ("Sex", "Occupation"), ("Education", "Income"),
+     ("Education", "Occupation"),
+     ("Occupation", "Income")],
+    roles={"exposures": "Education",
+           "outcomes": "Income"})
+sets, _ = Adjustment(variant="all").identify(income)
+print([s.get_role("adjustment") for s in sets])
+\end{lstlisting}
+\begin{lstlisting}[style=output]
+[['Age'], ['Age', 'Sex']]
+\end{lstlisting}
+\end{column}
+\begin{column}{0.33\textwidth}
+  \begin{itemize}
+    \item Input: graph and roles
+    \item Output: every valid set
+    \item<2-> Age shuts the back doors
+    \item<2-> Occupation: excluded
+  \end{itemize}
+\end{column}
+\end{columns}
+
+\note{
+  \begin{itemize}
+    \item The rule is mechanical, so the computer applies it. We give pgmpy
+          the graph (here the income graph as revised in the Building and
+          Checking block, with Age $\rightarrow$ Occupation) and say which
+          variable is the exposure and which the outcome.
+    \item It returns every valid adjustment set: \{Age\} or \{Age, Sex\}. Age
+          shuts the back doors through age; adding Sex is allowed but not
+          needed.
+    \item Occupation never appears: it is a descendant of education. The
+          census graph learned by causal discovery before the break agrees: it
+          adds race and country of birth to the set, and likewise keeps out
+          everything downstream of education.
+    \item Caveat for experts: pgmpy's \texttt{Adjustment().validate}
+          currently accepts sets with descendants of the exposure; use
+          \texttt{identify}, as here (see \texttt{pgmpy\_issues.md}).
+  \end{itemize}
+}
+\end{frame}
+
+% ============================================================ the two datasets
+% numbers: notebooks/src/08_identification.py (targeted subsample, seed 3; effect on visits)
+
+\begin{frame}{Marketing: Identification With and Without Randomization}
+\begin{columns}[c]
+\begin{column}{0.5\textwidth}
+  \centering
+  \begin{tikzpicture}[var/.append style={minimum width=1.6cm}]
+    \node[var] (E) at (0,0) {Email};
+    \node[var] (V) at (3.8,0) {Visit};
+    \node[var,alt=<4->{obsvar}{}] (H) at (0.6,1.7) {Past spending};
+    \node[var,alt=<4->{obsvar}{}] (R) at (3.2,1.7) {Recency};
+    \draw[cause] (E) -- (V);
+    \draw[cause] (H) -- (V); \draw[cause] (R) -- (V);
+    \draw[->,thick,mred,visible on=<2->] (H) -- (E);
+    \draw[->,thick,mred,visible on=<2->] (R) -- (E);
+  \end{tikzpicture}
+  \par\vspace{1em}
+  \begin{itemize}
+    \item Experiment: adjust for nothing
+    \item<2-> Campaign: best customers emailed
+    \item<4-> Adjust for past spending, recency
+  \end{itemize}
+\end{column}
+\begin{column}{0.48\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[ybar,width=5.8cm,height=4.8cm,bar width=0.8cm,bar shift=0pt,
+        ymin=0,ymax=0.13,ylabel={effect of an email on visits},clip=false,
+        xmin=0.4,xmax=3.6,xtick={1,2,3},
+        xticklabels={experiment,naive,adjusted},
+        yticklabel style={/pgf/number format/fixed},scaled y ticks=false,
+        axis lines=left,
+        tick label style={font=\footnotesize},label style={font=\footnotesize}]
+      \addplot[fill=posgreen!55,draw=posgreen] coordinates {(1,0.061)};
+      \addplot[visible on=<3->,fill=black!30,draw=black!55] coordinates {(2,0.106)};
+      \addplot[visible on=<4->,fill=posgreen!25,draw=posgreen] coordinates {(3,0.060)};
+      \node[anchor=south,font=\footnotesize] at (axis cs:1,0.061) {0.061};
+      \node[visible on=<3->,anchor=south,font=\footnotesize] at (axis cs:2,0.106) {0.106};
+      \node[visible on=<4->,anchor=south,font=\footnotesize] at (axis cs:3,0.060) {0.060};
+    \end{axis}
+  \end{tikzpicture}
+\end{column}
+\end{columns}
+\source{Targeted campaign: a subsample of the Hillstrom experiment (32,034 customers) in which emailed customers are mostly high spenders with recent purchases.}
+
+\note{
+  \begin{itemize}
+    \item The experiment: a coin chose who got an email, nothing points into
+          Email, and the valid adjustment set is empty. The effect on visits
+          is $+0.061$.
+    \item To mimic a real campaign we keep a subsample in which the emailed
+          customers are mostly the best ones: high past spending, recent
+          purchase (average past spending \$356 vs.\ \$131). Now past
+          spending and recency point into Email: two back doors.
+    \item The naive comparison gives $+0.106$, 75\% too high: emailed
+          customers would have visited more anyway.
+    \item pgmpy finds the minimal set \{past spending, recency\} (columns
+          \texttt{history} and \texttt{recency}); it blocks all 13
+          back-door paths of the full graph (including those through
+          \emph{newbie}). Adjusting gives $+0.060$, the experiment's answer
+          from targeted data.
+  \end{itemize}
+}
+\end{frame}
+
+% numbers: notebooks/src/08_identification.py, linear probability model of P(income > 50K)
+\begin{frame}{Income: Good and Bad Controls}
+\begin{columns}[c]
+\begin{column}{0.58\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=5.3cm,height=5.2cm,xmin=0.025,xmax=0.062,
+        ymin=0.5,ymax=6.5,ytick={1,...,6},
+        yticklabels={everything,{Age, Sex, Occupation},{Age, Sex, Hours},{Age, Sex},Age,none},
+        xlabel={effect of one education level on $P(\text{income} > \$50\text{K})$},
+        xticklabel style={/pgf/number format/fixed,/pgf/number format/precision=2},
+        scaled x ticks=false,axis x line=bottom,axis y line=left,
+        tick label style={font=\footnotesize},label style={font=\footnotesize},
+        clip=false]
+      \draw[black!20] (axis cs:0.0541,0.5) -- (axis cs:0.0541,6.5);
+      \addplot[only marks,mark=*,mark size=3pt,black!40] coordinates {(0.0557,6)};
+      \addplot[only marks,mark=*,mark size=3pt,posgreen] coordinates {(0.0544,5) (0.0541,4)};
+      \addplot[visible on=<2->,only marks,mark=*,mark size=3pt,mred] coordinates {(0.0509,3) (0.0380,2) (0.0337,1)};
+    \end{axis}
+  \end{tikzpicture}
+\end{column}
+\begin{column}{0.4\textwidth}
+  \begin{itemize}
+    \item {\color{posgreen}Valid sets}: 0.054 per level
+    \item<2-> + Occupation: 30\% smaller
+    \item<2-> ``Everything'': 38\% smaller
+  \end{itemize}
+  \vspace{0.6em}
+  \visible<3->{\takeaway{More controls is not more careful}}
+\end{column}
+\end{columns}
+\source{Data: UCI Adult census extract, 1994 (32,561 people), loaded with \texttt{pgmpy.datasets}.}
+
+\note{
+  \begin{itemize}
+    \item The effect of one more education level on the probability of
+          earning over \$50K, from a linear probability model under different
+          adjustment sets.
+    \item The two valid sets from pgmpy, \{Age\} and \{Age, Sex\}, give
+          0.054 (unadjusted: 0.056; age is a weak confounder here).
+    \item Adding occupation gives 0.038, 30\% less: much of what education
+          does for income works through the job it leads to, and comparing
+          people in the same job removes that part. Hours worked (0.051) is
+          also downstream of education. Adjusting for everything available
+          gives 0.034, 38\% below the valid estimate.
+    \item None of these estimates is the truth: they rest on the graph, and
+          ability is still a hidden common cause. We come back to that
+          after the exercise, and in the sensitivity analysis.
+  \end{itemize}
+}
+\end{frame}
+
+
+\begin{frame}{Hands-On: Identification}
+\centering
+\handson{08\_identification.ipynb}{
+  \item List back-door paths; find adjustment sets with \texttt{Adjustment}
+  \item Targeted campaign: adjust for past spending and recency
+  \item Bad controls: website visit, occupation
+  \item Take-home: hidden variables, the front door and \texttt{ID}
+}
+
+\note{
+  \begin{itemize}
+    \item Live (about 15 minutes). Targeted subsample: naive 0.106,
+          adjusted for \{past spending, recency\} 0.060, experiment 0.061.
+    \item Purchases: adjusted 0.0036, adding the mediator \emph{visit}
+          gives $-0.0003$ (experiment 0.0050).
+    \item Education $\to$ income: valid sets \{Age\}, \{Age, Sex\} give
+          0.054; adding occupation 0.038; ``everything'' 0.034.
+  \end{itemize}
+}
+\end{frame}
+
+% ============================================================ beyond adjustment (after the hands-on; skip first if time is short)
+
+% what is left when adjustment fails; leads into the front door, ID and sensitivity analysis
+\begin{frame}{When No Adjustment Set Exists}
+\centering
+\begin{tikzpicture}[opt/.style={stage,text width=4.6cm,minimum height=1.25cm}]
+  % the problem: the right-hand graph of "Hidden Parents Make It a Question"
+  \draw[panel] (-0.4,-1.0) rectangle (4.6,2.4);
+  \node[var,minimum width=1.3cm] (E) at (0.7,0) {Education};
+  \node[var,minimum width=1.3cm] (I) at (3.5,0) {Income};
+  \node[latvar] (A) at (2.1,1.5) {Ability};
+  \draw[cause] (E) -- (I);
+  \draw[latcause] (A) -- (E); \draw[latcause] (A) -- (I);
+  \pic at ([yshift=0.42cm]A.north) {valve=open};
+  \node[font=\small\bfseries,text=mred] at (2.1,-0.65) {no adjustment set};
+  % the options
+  \node[opt,visible on=<2->] (o1) at (9.2,2.3) {\textbf{A different formula}\\[1pt]front door, ID algorithm};
+  \node[opt,visible on=<3->] (o2) at (9.2,0.7) {\textbf{An instrument}\\[1pt]shifts education, nothing else};
+  \node[opt,visible on=<4->,draw=mpurp!70,fill=mpurp!6] (o3) at (9.2,-0.9) {\textbf{Sensitivity analysis}\\[1pt]how strong must ability be?};
+  \draw[->,very thick,black!35,visible on=<2->] (4.6,0.7) -- (o1.west);
+  \draw[->,very thick,black!35,visible on=<3->] (4.6,0.7) -- (o2.west);
+  \draw[->,very thick,black!35,visible on=<4->] (4.6,0.7) -- (o3.west);
+\end{tikzpicture}
+\source{Instrument example: D. Card, \emph{Using geographic variation in college proximity to estimate the return to schooling}, 1995.}
+
+\note{
+  \begin{itemize}
+    \item Back from the notebook, and back to the hidden parent: if ability
+          raises both education and income and nobody recorded it, no
+          adjustment set exists. That is not yet the end. Three ways on.
+    \item A different formula: adjustment is only one way of rewriting the
+          doing question. The front door and the general ID algorithm are the
+          next two slides.
+    \item An instrument: something that shifts education but affects income
+          in no other way. Card used growing up near a college. This needs
+          extra assumptions and a different estimator; we do not cover it
+          today.
+    \item Or we estimate anyway, under the graph we believe, and ask how
+          strong the hidden common cause would have to be to change the
+          conclusion: the sensitivity analysis of the next section.
+  \end{itemize}
+}
+\end{frame}
+
+% Pearl 2009, Sec. 3.3.2 (hypothetical example); pgmpy Frontdoor on the latent DAG returns ['Tar']
+\begin{frame}{The Front Door: Identification Without Adjustment}
+\begin{columns}[c]
+\begin{column}{0.44\textwidth}
+  \centering
+  \begin{tikzpicture}[var/.append style={minimum width=1.4cm}]
+    \node[latvar] (G) at (1.9,1.5) {Genotype};
+    \node[var] (S) at (0,0) {Smoking};
+    \node[var,alt=<2->{obsvar}{}] (T) at (1.9,-1.2) {Tar};
+    \node[var] (C) at (3.8,0) {Cancer};
+    \draw[latcause] (G) -- (S); \draw[latcause] (G) -- (C);
+    \draw[cause] (S) -- (T); \draw[cause] (T) -- (C);
+  \end{tikzpicture}
+\end{column}
+\begin{column}{0.54\textwidth}
+  \begin{itemize}
+    \item No set shuts Smoking $\leftarrow$ Genotype $\rightarrow$ Cancer
+    \item<2-> But the effect passes only through tar
+    \item<2-> And nothing hidden touches tar
+  \end{itemize}
+  \begin{block}<3->{Front-door adjustment}
+    \[ P(c \mid \cdo(s)) = \sum_{t} P(t \mid s) \sum_{s'} P(c \mid t, s')\, P(s') \]
+  \end{block}
+\end{column}
+\end{columns}
+\source{J. Pearl, \emph{Causality}, 2nd ed., 2009, Sec.\ 3.3.2 (Fisher's genotype, a hypothetical example).}
+
+\note{
+  \begin{itemize}
+    \item Fisher's objection again: a genotype that causes both smoking and
+          cancer, never measured. Every back door runs through it, so no
+          adjustment set exists.
+    \item Pearl's front door: suppose smoking affects cancer only through tar
+          deposits, and the genotype does not affect tar directly. Then chain
+          two identified pieces: the effect of smoking on tar (no back door),
+          and the effect of tar on cancer (its back door through smoking is
+          shut by adjusting for smoking).
+    \item The formula multiplies the two. pgmpy's \texttt{Frontdoor} finds
+          \{Tar\} from the graph with Genotype marked latent.
+    \item Caveat: the assumptions are strong and rarely hold exactly; the
+          example is Pearl's illustration, not a real analysis.
+  \end{itemize}
+}
+\end{frame}
+
+% pgmpy dev: ID algorithm on an ADMG (<> = hidden common cause); output checked by check_snippets.py
+\begin{frame}[fragile]{The ID Algorithm: A Formula, or Proof There Is None}
+\begin{lstlisting}[name=idalg]
+from pgmpy.base import ADMG
+from pgmpy.identification import ID
+
+smoking = ADMG(edge_list=[("Smoking", "Tar", "->"),
+                          ("Tar", "Cancer", "->"),
+                          ("Smoking", "Cancer", "<>")],
+               exposures={"Smoking"}, outcomes={"Cancer"})
+print(ID().identify(smoking).to_latex())
+
+ability = ADMG(edge_list=[("Education", "Income", "->"),
+                          ("Education", "Income", "<>")],
+               exposures={"Education"}, outcomes={"Income"})
+print(ID().identify(ability))
+\end{lstlisting}
+\begin{lstlisting}[style=output]
+\sum_{Tar} P(Tar \mid Smoking) \left[ \sum_{Smoking} P(Smoking) P(Cancer \mid Smoking, Tar) \right]
+False
+\end{lstlisting}
+
+\note{
+  \begin{itemize}
+    \item Adjustment and the front door are special cases. The ID algorithm
+          (Shpitser and Pearl 2006, built on the do-calculus) is complete:
+          whenever the effect can be computed from observed data, it returns
+          the formula; otherwise it proves that it cannot.
+    \item The graph is written with \texttt{<>} for ``hidden common cause''
+          instead of drawing the hidden node.
+    \item Smoking: it returns the front-door formula of the previous slide.
+          Education with ability acting directly: \texttt{False}, no formula
+          exists, whatever data we collect on these variables.
+    \item \texttt{ID} is in pgmpy's development branch; it ships with the
+          next release.
+    \item Either way, identification ends with a formula. Turning a formula
+          into a number is the next section.
+  \end{itemize}
+}
+\end{frame}

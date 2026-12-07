@@ -1,0 +1,171 @@
+% 11_backup.tex -- Backup slides (after \appendix; not part of the 3-hour plan).
+% Included from main.tex via \input. Moved here on 2026-12-06 to shorten the deck.
+
+\appendix
+
+\begin{frame}{Resources}
+\plan{13}{
+  \item Links: notebooks, documentation, further reading
+}
+\end{frame}
+
+% backup (item 6 of the 2026-12-06 cut list)
+% candidate: faithfulness (no dataset; a published thought experiment)
+\begin{frame}{No Correlation Does Not Mean No Arrow}
+\begin{columns}[c]
+\begin{column}{0.52\textwidth}
+  \centering
+  \begin{tikzpicture}[var/.append style={minimum width=1.7cm}]
+    \node[var] (P) at (0,0) {Pill};
+    \node[var] (G) at (2.3,1.5) {Pregnancy};
+    \node[var] (T) at (4.6,0) {Thrombosis};
+    \draw[cause] (P) -- node[font=\large\bfseries,above left=-2pt]{$-$} (G);
+    \draw[cause] (G) -- node[font=\large\bfseries,above right=-2pt]{$+$} (T);
+    \draw[cause] (P) -- node[font=\large\bfseries,below]{$+$} (T);
+  \end{tikzpicture}
+  \par\vspace{1em}
+  \visible<2->{effects cancel $\Rightarrow$ $P \ci T$, yet $P \rightarrow T$}
+\end{column}
+\begin{column}{0.46\textwidth}
+  \begin{itemize}
+    \item Pill raises thrombosis risk
+    \item It also prevents pregnancy
+    \item Pregnancy raises the risk too
+  \end{itemize}
+  \begin{block}<3->{Faithfulness}
+    Every independence in $P$ comes from $d$-separation in $\mathcal{G}$.
+  \end{block}
+\end{column}
+\end{columns}
+\source{G. Hesslow, \emph{Two notes on the probabilistic approach to causality}, Philosophy of Science 43(2), 1976.}
+
+\note{
+  \begin{itemize}
+    \item The converse of the last slide. Can a real arrow hide from the
+          data? Hesslow's example: birth-control pills raise the risk of
+          thrombosis directly, but they also prevent pregnancy, which
+          itself raises the risk.
+    \item If the two paths happen to cancel exactly, pill use and
+          thrombosis are uncorrelated even though the pill causes
+          thrombosis.
+    \item Faithfulness assumes away such exact cancellations: every
+          independence we see is explained by the graph's structure, not by
+          a coincidence of numbers. Causal discovery relies
+          on it.
+    \item Candidate slide: a published thought experiment without a
+          dataset; cut if faithfulness is not needed here.
+  \end{itemize}
+}
+\end{frame}
+
+% backup (item 10 of the 2026-12-06 cut list)
+% candidate: potential outcomes via the uplift quadrants
+\begin{frame}{Would They Have Bought Anyway?}
+\begin{columns}[c]
+\begin{column}{0.54\textwidth}
+  \centering
+  \begin{tikzpicture}[cell/.style={draw=black!40,minimum width=2.5cm,minimum height=1.3cm,align=center}]
+    \node[cell,fill=black!5]      at (0,1.3) {Sure things};
+    \node[cell,fill=posgreen!18]  at (2.5,1.3) {\textbf{Persuadables}};
+    \node[cell,fill=mred!12]      at (0,0) {Sleeping dogs};
+    \node[cell,fill=black!5]      at (2.5,0) {Lost causes};
+    \node[font=\footnotesize] at (0,2.25) {$Y(0) = 1$};
+    \node[font=\footnotesize] at (2.5,2.25) {$Y(0) = 0$};
+    \node[font=\footnotesize,anchor=east] at (-1.35,1.3) {$Y(1) = 1$};
+    \node[font=\footnotesize,anchor=east] at (-1.35,0) {$Y(1) = 0$};
+    \node[ann,font=\footnotesize] at (1.25,2.7) {buys without email};
+    \node[ann,font=\footnotesize,rotate=90] at (-3.15,0.65) {buys with email};
+  \end{tikzpicture}
+\end{column}
+\begin{column}{0.44\textwidth}
+  \begin{block}<2->{Potential outcomes}
+    $Y_i(1), Y_i(0)$: customer $i$'s purchase with and without the email.
+    Individual effect: $Y_i(1) - Y_i(0)$.
+  \end{block}
+  \begin{itemize}
+    \item<3-> Only one is ever observed
+  \end{itemize}
+\end{column}
+\end{columns}
+\source{N.\,J. Radcliffe and P.\,D. Surry, \emph{Real-world uplift modelling with significance-based uplift trees}, Stochastic Solutions TR-2011-1, 2011.}
+
+\note{
+  \begin{itemize}
+    \item Every customer has two potential purchases: one if emailed, one
+          if not. That splits customers into four groups (terminology from
+          uplift modelling).
+    \item Only persuadables are worth emailing; sleeping dogs buy
+          \emph{less} when contacted. A model that predicts who buys
+          targets the sure things, who would have bought anyway.
+    \item For each customer we observe only one of the two outcomes, so
+          individual effects are never seen. Randomization lets us
+          estimate the average effect $E[Y(1) - Y(0)]$.
+  \end{itemize}
+}
+\end{frame}
+
+% backup (item 14 of the 2026-12-06 cut list)
+\begin{frame}{Discovery Inside a scikit-learn Pipeline}
+\begin{columns}[c]
+\begin{column}{0.48\textwidth}
+  \plan{6.3}{
+    \item Discovery estimators are scikit-learn estimators
+    \item Pipeline: log transform $\to$ PC
+    \item \texttt{GridSearchCV} tunes the significance level
+    \item Picks the sparsest graph; SHD barely moves (16--19)
+  }
+\end{column}
+\begin{column}{0.48\textwidth}
+  \centering
+  \figplaceholder{6}{Code: \texttt{Pipeline} + \texttt{GridSearchCV}\\with a held-out metric}
+\end{column}
+\end{columns}
+\end{frame}
+
+% backup (item 17 of the 2026-12-06 cut list)
+% generalized adjustment for CPDAGs/PAGs is not in pgmpy yet (pgmpy_issues.md #20)
+\begin{frame}{Identification From a Learned Graph}
+\centering
+\begin{tikzpicture}[var/.append style={minimum width=1.4cm}]
+  \draw[panel] (0,-1.0) rectangle (5.8,2.9);
+  \node[font=\small\bfseries] at (2.9,2.55) {Direction known};
+  \node[var] (A1) at (0.9,1.6) {Age};
+  \node[var] (E1) at (0.9,0.2) {Education};
+  \node[var] (I1) at (4.9,0.2) {Income};
+  \draw[cause] (A1) -- (E1); \draw[cause] (A1) -- (I1); \draw[cause] (E1) -- (I1);
+  \node[visible on=<2->,font=\small\bfseries,text=posgreen] at (2.9,-0.6) {adjust for age};
+  \draw[panel] (6.4,-1.0) rectangle (12.2,2.9);
+  \node[font=\small\bfseries] at (9.3,2.55) {Direction unknown};
+  \node[var] (A2) at (7.3,1.6) {Age};
+  \node[var] (E2) at (7.3,0.2) {Education};
+  \node[var] (I2) at (11.3,0.2) {Income};
+  \draw[thick,black!65] (A2) -- (E2); \draw[cause] (A2) -- (I2); \draw[cause] (E2) -- (I2);
+  \node[visible on=<3->,font=\small\bfseries,text=mred] at (9.3,-0.6) {age: confounder or mediator?};
+\end{tikzpicture}
+
+\vspace{1em}
+\begin{itemize}
+  \item<3-> An undirected edge at the treatment: no answer from this class
+  \item<4-> Same logic with hidden causes (FCI): planned in pgmpy
+\end{itemize}
+
+\note{
+  \begin{itemize}
+    \item Discovery returns a class of graphs, not one graph. Identification
+          from a class asks for an answer that holds in every member.
+    \item Left: with time tiers (age comes before education) the edge
+          Age $\to$ Education is directed and age is a confounder in every
+          graph of the class: adjust for age.
+    \item Right: suppose discovery knows only that income comes last. The
+          arrows into income are fixed, but the edge Age -- Education may
+          point either way. If Education $\to$ Age were possible, age would
+          be a mediator and adjusting for it would be wrong. No single set
+          works for every graph: the effect is not identified from this class
+          (the graph is not \emph{amenable}; Perkovi\'c et al., \emph{JMLR}
+          2018).
+    \item The same reasoning applies to FCI's output with hidden causes. In
+          pgmpy, identification from learned graphs is planned
+          (\texttt{pgmpy\_issues.md} \#20); the code goes here once it lands.
+  \end{itemize}
+}
+\end{frame}

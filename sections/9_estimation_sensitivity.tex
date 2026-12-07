@@ -1,0 +1,157 @@
+% 9_estimation_sensitivity.tex -- Section 6: Estimation and Sensitivity (block 2:30-2:50)
+% Included from main.tex via \input.
+
+\section{Estimation and Sensitivity}
+
+% bridge: identification gives a formula; estimation fills it in from data
+\begin{frame}{From a Formula to a Number}
+\centering
+\workflowstrip{3}
+
+\vspace{1.4em}
+\begin{tikzpicture}[lab/.style={font=\footnotesize,align=center,anchor=north},
+                    t/.style={font=\Large,inner sep=2pt,anchor=base}]
+  \node[t] (l) at (0,0) {$P(y \mid \cdo(x)) = \displaystyle\sum_{z}$};
+  \node[t,anchor=base west] (a) at ([xshift=0.1cm]l.base east) {$P(y \mid x, z)$};
+  \node[t,anchor=base west] (b) at ([xshift=0.1cm]a.base east) {$P(z)$};
+  \node[lab,text=mblue,visible on=<2->] at ([yshift=-0.75cm]a.south) {fit a model:\\regression, ML};
+  \node[lab,text=mblue,visible on=<3->] at ([yshift=-0.75cm,xshift=0.9cm]b.south) {average over\\the population};
+  \node[lab,text=mred,visible on=<4->] at ([yshift=-0.75cm,xshift=-0.6cm]l.south) {and if $z$ misses\\a hidden cause?};
+  \draw[->,thick,mblue!70,visible on=<2->] ([yshift=-0.7cm]a.south) -- (a.south);
+  \draw[->,thick,mblue!70,visible on=<3->] ([yshift=-0.7cm,xshift=0.5cm]b.south) -- (b.south);
+\end{tikzpicture}
+
+\vspace{1.2em}
+\visible<5->{\takeaway{Estimate the formula from data, then ask how robust the number is}}
+
+\note{
+  \begin{itemize}
+    \item Step 3. Identification handed us a formula, for example the
+          adjustment formula. It contains probabilities we have to learn from
+          data.
+    \item $P(y \mid x, z)$ is a prediction problem: any model from linear
+          regression to gradient boosting can fit it. Then average over the
+          distribution of $z$ in the population.
+    \item The formula is only as good as the graph: if a hidden common cause
+          is missing from $z$, the number is biased. The second half of this
+          section asks how strong such a cause would have to be.
+  \end{itemize}
+}
+\end{frame}
+
+
+\begin{frame}{Estimators}
+\begin{columns}[c]
+\begin{column}{0.48\textwidth}
+  \plan{6.3}{
+    \item Regression adjustment
+    \item Inverse propensity weighting
+    \item ML-based: g-computation with boosting, double ML
+    \item Same adjustment set, different estimators
+  }
+\end{column}
+\begin{column}{0.48\textwidth}
+  \centering
+  \figplaceholder{6}{Estimator code snippet}
+\end{column}
+\end{columns}
+\end{frame}
+
+% merged with "Income: Estimating the Effect of Education" (cut_for_length.tex)
+\begin{frame}{Estimates With and Without a Ground Truth}
+\centering
+\figplaceholder{7.2}{Forest plot. Marketing: naive, regression, IPW, boosting, double ML vs.\ the experiment (vertical line). Income: the same estimators, no line.}
+
+\vspace{0.6em}
+\plan{11}{
+  \item Marketing: naive 0.106 is biased; the adjusted estimates (0.051--0.061) cover the experiment's 0.061
+  \item Income: 0.054 per education level (double ML 0.050); no ground truth, the estimates rest on the graph
+  \item That motivates sensitivity analysis
+}
+\end{frame}
+
+
+% Cornfield's argument: the intuition for sensitivity analysis (moved here from section 4)
+\begin{frame}{How Strong Would the Gene Have to Be?}
+\begin{columns}[c]
+\begin{column}{0.44\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \node[var] (Sm) at (0,0) {Smoking};
+    \node[var] (C) at (3.4,0) {Lung cancer};
+    \node[latvar] (G) at (1.7,1.5) {Gene};
+    \draw[latcause] (G) -- (Sm);
+    \draw[latcause] (G) -- (C);
+    \draw[cause,black!35,dashed] (Sm) -- node[below,font=\footnotesize,black]{$\mathit{RR} \approx 9$} (C);
+    \node[ann,font=\footnotesize,text=mpurp] at (1.7,-1.1) {gene must be $\geq 9\times$ more\\common in smokers};
+  \end{tikzpicture}
+\end{column}
+\begin{column}{0.52\textwidth}
+  \begin{block}<2->{Cornfield condition}
+    If a binary hidden factor $U$ fully explains the observed relative
+    risk $\mathit{RR}$ of $X$ on $Y$, then
+    \[ \frac{P(U{=}1 \mid X{=}1)}{P(U{=}1 \mid X{=}0)} \;\geq\; \mathit{RR}. \]
+  \end{block}
+\end{column}
+\end{columns}
+
+\vspace{0.6em}
+\visible<3->{\takeaway{The first sensitivity analysis: how strong must a hidden cause be to explain the data away?}}
+\source{J. Cornfield et al., \emph{Smoking and lung cancer: recent evidence and a discussion of some questions}, JNCI 1959.}
+
+\note{
+  \begin{itemize}
+    \item Every estimate so far rests on the graph. What if a common cause
+          is missing from it? Back to Fisher's gene from the first
+          block: Cornfield and colleagues answered Fisher without measuring
+          any gene. Smokers had about nine times the lung-cancer risk of
+          non-smokers.
+    \item For a hidden factor to explain all of that, it would have to be
+          at least nine times more common among smokers than non-smokers
+          (and itself strongly linked to cancer). No known factor came close.
+    \item This argument moved the debate from ``there could be a confounder''
+          to ``how strong would it have to be?''. The modern version is the
+          next slide.
+  \end{itemize}
+}
+\end{frame}
+
+\begin{frame}{Sensitivity Analysis}
+\begin{columns}[c]
+\begin{column}{0.48\textwidth}
+  \centering
+  \figplaceholder{6}{Sensitivity contour plot}
+\end{column}
+\begin{column}{0.48\textwidth}
+  \plan{6.3}{
+    \item How strong must an unmeasured confounder be to overturn the conclusion?
+    \item Strength relative to observed covariates (benchmarking)
+    \item Marketing: hide recency and see whether the analysis warns us; income: how robust?
+    \item Robustness value and benchmarks (Cinelli and Hazlett, \emph{JRSS-B} 2020)
+  }
+\end{column}
+\end{columns}
+\end{frame}
+
+% notebook: notebooks/src/09_estimation_sensitivity.py
+\begin{frame}{Hands-On: Estimation and Sensitivity}
+\centering
+\handson{09\_estimation\_sensitivity.ipynb}{
+  \item Targeted campaign: four estimators vs.\ the experiment
+  \item Education $\to$ income: the same estimators, no ground truth
+  \item Sensitivity: robustness value and benchmarks for both
+}
+
+\note{
+  \begin{itemize}
+    \item Live (about 12 minutes). Experiment 0.061 (95\% CI 0.055--0.066);
+          naive 0.106, regression 0.060, IPW 0.058, g-computation with
+          boosting 0.051, double ML 0.061.
+    \item Hiding recency: estimate 0.085, robustness value 0.09; a
+          confounder as strong as past spending gives 0.043, recency's actual
+          strength gives 0.060.
+    \item Education: 0.054 per level (double ML 0.050), robustness value
+          0.30; every observed covariate explains under 1\% of education.
+  \end{itemize}
+}
+\end{frame}

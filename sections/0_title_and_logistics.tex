@@ -1,0 +1,51 @@
+% 0_title_and_logistics.tex -- Title, setup (the schedule follows as the first section divider)
+% Included from main.tex via \input.
+
+\begin{frame}[plain]
+  \titlepage
+\end{frame}
+
+% The schedule is the section divider (\AtBeginSection in main.tex); it first
+% appears right after Setup, with section 1 highlighted.
+
+% repository: \repourl and \reponame in main.tex; requirements: notebooks/requirements.txt
+\begin{frame}[fragile]{Setup}
+\begin{columns}[T]
+\begin{column}{0.62\textwidth}
+\begin{lstlisting}[style=shell,escapeinside={(*}{*)}]
+git clone (*\repourl*)
+cd (*\reponame*)
+python -m venv .venv   # Python 3.10 or newer
+source .venv/bin/activate
+pip install -r notebooks/requirements.txt
+jupyter lab notebooks/
+\end{lstlisting}
+  \vspace{1.2em}
+  \begin{tabular}{@{}l@{\hspace{1.2em}}l@{}}
+    \multicolumn{2}{@{}l}{\ttfamily \reponame/} \\
+    \ttfamily\hspace{1em}notebooks/ & 01--09, each with a \texttt{\_solutions} copy \\
+    \ttfamily\hspace{1em}data/      & datasets; sources in \texttt{README.md}
+  \end{tabular}
+\end{column}
+\begin{column}{0.34\textwidth}
+  \centering
+  \qrcode[height=3.4cm]{\repourl}
+  \par\vspace{0.6em}
+  {\footnotesize\ttfamily\repourl}
+\end{column}
+\end{columns}
+
+\note{
+  \begin{itemize}
+    \item Setup instructions went out before the workshop; this slide is for
+          anyone who has not done it yet. Scan the code or type the address.
+    \item Windows: activate with \texttt{.venv\textbackslash Scripts\textbackslash activate}.
+          pgmpy is installed from its development branch, so \texttt{git} must
+          be on the path (it already is, for the clone).
+    \item The first cell of notebook 01 checks the environment.
+    \item The datasets of the session are in \texttt{data/}. pgmpy downloads
+          the census and the Sachs data on first use, so the first run needs
+          a network connection.
+  \end{itemize}
+}
+\end{frame}

@@ -1,0 +1,692 @@
+# pgmpy issues found while building the SciPy India 2026 workshop
+
+Found while writing the workshop notebooks (`notebooks/src/`). Every repro below
+was run on 2026-12-06 against:
+
+- **1.1.2**: pgmpy 1.1.2 from PyPI in a clean venv (what participants will install;
+  Python 3.14, pandas 3.1, scikit-learn 1.9);
+- **dev**: the local checkout `~/work/pgmpy/pgmpy`, branch `dev`
+  (`v1.1.2-119-gb0e37495`).
+
+**Release plan (decided 2026-12-06).**
+- A release goes out just before the workshop.
+- Until then the focus is complete features and a complete API, not performance.
+- The workshop notebooks, the slide code and the pgmpy_notebook tutorial use the
+  **dev API** already.
+- The maintainer builds the items below one at a time. This file is the backlog,
+  and the suggested order is at the end.
+
+| # | Issue | Kind | 1.1.2 | dev | Workshop workaround |
+|---|---|---|---|---|---|
+| 1 | `Adjustment.validate` accepts mediators and colliders | bug, wrong result | yes | yes | use `identify(variant="all")` |
+| 2 | `TabularCPD.to_dataframe()` fails without parents | bug, crash | yes | yes | `print(cpd)` for root nodes |
+| 3 | `import pgmpy.inference` emits pgmpy's own FutureWarning | bug, noise | yes | fixed | none (harmless) |
+| 4 | `Adjustment(variant="all")` is not all sets; ignores extra exposures | inconsistency | yes | yes | none needed |
+| 5 | `sachs_mixed` indicator columns are `category` dtype | rough edge | yes | yes | `.astype(int)` |
+| 6 | `causalbench_k562` loader not released | release | missing | present | `data/k562_genes.csv` extract (19 genes) |
+| 7 | No sensitivity analysis | missing feature | | | by hand: E-values (04), Cinelli-Hazlett (09) |
+| 8 | No interventional causal discovery | missing feature | | | JCI via `ExpertKnowledge` tiers (07) |
+| 9 | No Hillstrom dataset | missing dataset | | | `data/hillstrom.csv` (licence unconfirmed) |
+| 10 | `DAG.from_dagitty` mis-parses three-member groups | bug, wrong result | yes | yes | not used in the workshop |
+| 11 | Discovery `score()` rejects PDAGs, PC's default output | bug, crash | yes | partly fixed | `return_type="dag"` |
+| 12 | `score(true_graph=)` requires identical node sets | rough edge | yes | yes | drop context variables first |
+| 13 | `metric` is lost in `Pipeline.score` / `GridSearchCV` | sklearn integration | yes | yes | custom scorer callable (07) |
+| 14 | `CorrelationScore` cannot tell graphs apart | metric design | yes | yes | prefer Fisher's C, BIC (07) |
+| 15 | `sachs_mixed.expert_knowledge` is unusable | dataset bug | yes | yes | tiers built by hand (07) |
+| 16 | `ExpertKnowledge` docstring uses the old API | docs | yes | fixed | none needed |
+| 17 | `Adjustment` on ADMGs: crashes (1.1.2), wrong sets (dev) | bug, wrong result | crash | wrong | DAG with `latents=` |
+| 18 | `Adjustment` on PDAGs: crashes (1.1.2), wrong sets (dev) | bug, wrong result | crash | wrong | not used |
+| 19 | Latent-variable discovery: FCI and a `PAG` class | new algorithm | missing | missing | none yet (see 19) |
+| 20 | Identification from CPDAGs, MAGs, PAGs (generalized adjustment) | new algorithm | missing | missing | none yet |
+| 21 | ID algorithm (do-calculus) not released | new algorithm | missing | present | front door only (1.1.2) |
+| 22 | Efficient adjustment set (`variant="minimal_variance"`) | new algorithm | missing | missing | none needed |
+| 23 | No front-door estimator | new estimator | missing | missing | by hand (if used) |
+| 24 | Instruments are not part of `pgmpy.identification` | API gap | yes | yes | not used |
+| 25 | Old `PDAG`/`MAG`/`ADMG` constructors removed without a shim | API, breaking change | | yes | notebooks use the dev API |
+| 26 | `Pearsonr(data=)` fails if any column is non-numeric | bug, crash (regression) | no | yes | pass numeric columns only (03, 07) |
+| 27 | PC resolves conflicting v-structures silently | new feature | yes | yes | shown on the slides as a hidden-cause example |
+| 28 | Discovery results and BIC values changed between 1.1.2 and dev | behaviour change, to confirm | | yes | numbers updated to dev |
+
+Items 1-9 were found while writing notebooks 01-04; items 10-16 while writing
+05-09 (discovery, metrics, sklearn pipelines) and the Identification slides;
+items 17-24 while planning identification with hidden variables; items 26-28
+while moving the notebooks to the dev API. Notebook numbers follow the current
+split: 06 building and checking graphs, 07 causal discovery, 08 identification,
+09 estimation and sensitivity.
+
+**Rough priority.**
+- Regression on dev that would ship in the release: 26.
+- Silently wrong answers: 1, 10, 13, 14, and 17-18 on dev; confirm 28.
+- Break the obvious first attempt: 11, 15, and 17-18 in 1.1.2.
+- Feature work the workshop needs: 19 (latent discovery) and 20 (identification
+  from its output), then 21. Items 7 and 8 are also feature work.
+
+---
+
+## Bugs
+
+### 1. `Adjustment.validate` accepts sets that contain descendants of the exposure
+
+Silently returns a wrong answer. This is the most important issue: it gets the
+"bad controls" lesson wrong.
+
+```python
+from pgmpy.base import DAG
+from pgmpy.identification import Adjustment
+
+# adjusting for a mediator
+m = DAG([("X", "M"), ("M", "Y")],
+        roles={"exposures": "X", "outcomes": "Y", "adjustment": ["M"]})
+Adjustment().validate(m)          # True, expected False
+
+# adjusting for a collider of exposure and outcome
+c = DAG([("X", "Y"), ("X", "C"), ("Y", "C")],
+        roles={"exposures": "X", "outcomes": "Y", "adjustment": ["C"]})
+Adjustment().validate(c)          # True, expected False
+
+# the workshop's income graph: Occupation is a mediator of Education -> Income
+edges = [("Age", "Education"), ("Age", "Income"), ("Education", "Occupation"),
+         ("Education", "Income"), ("Sex", "Occupation"), ("Sex", "Income"),
+         ("Occupation", "Income")]
+g = DAG(edges, roles={"exposures": "Education", "outcomes": "Income",
+                      "adjustment": ["Age", "Occupation"]})
+Adjustment().validate(g)          # True, expected False
+```
+
+**Expected.** Under both the back-door criterion (Pearl 2009, Def. 3.3.1) and
+the generalized adjustment criterion (Perković et al., JMLR 2018), a set that
+contains a descendant of the exposure on a proper causal path (the *forbidden*
+set) is invalid. Here that covers mediators and anything downstream of the
+outcome.
+
+**Cause.** `_validate` checks only one thing: that every parent of the exposure
+is d-separated from the outcome given exposure ∪ adjustment set. It never checks
+the forbidden set:
+
+- 1.1.2: `pgmpy/identification/adjustment.py:183-218`;
+- dev: `:178-218`, rewritten, same logic.
+
+When the exposure has no parents, the check is `all([])`, which is True for
+*any* adjustment set. Randomized treatments are exactly this case.
+
+`identify(variant="all")` returns the correct sets ({Age} and {Age, Sex} for the
+income graph). It does so only because it never offers `validate` a descendant
+of the exposure: its candidates are ancestors of the exposure and outcome, minus
+the nodes on causal paths (1.1.2 lines 169-173). That masks the bug.
+
+**Suggested fix.**
+1. Compute `forb(X, Y)`: the descendants of every node on a proper causal path,
+   excluding X itself (Perković et al. 2018).
+2. Return False if the adjustment set meets `forb`.
+3. Otherwise, test whether X and Y are d-separated given the set in the proper
+   back-door graph. `_get_proper_backdoor_graph` already exists.
+
+Add tests for the three cases above (mediator, collider, root exposure).
+
+### 2. `TabularCPD.to_dataframe()` fails for a CPD without parents
+
+```python
+from pgmpy.factors.discrete import TabularCPD
+
+cpd = TabularCPD("size", 2, [[0.49], [0.51]], state_names={"size": ["large", "small"]})
+cpd.to_dataframe()
+# 1.1.2: IndexError: list index out of range        (inside pandas unstack)
+# dev:   ValueError: max() iterable argument is empty
+```
+
+**Expected.** A one-row DataFrame of state probabilities. Every fitted network
+has root nodes, so the natural `for node in model.nodes(): print(cpd.to_dataframe())`
+loop crashes on the first root.
+
+**Cause.** The CPD is unstacked over its evidence levels, and there are none:
+
+- 1.1.2: `pgmpy/factors/discrete/CPD.py:376` (in `to_dataframe`, which starts at `:305`);
+- dev: `:390` (method starts at `:319`).
+
+**Suggested fix.** When `self.get_evidence()` is empty, return
+`pd.DataFrame([self.values], columns=self.state_names[self.variable])`.
+
+### 3. Importing `pgmpy.inference` emits pgmpy's own deprecation warning (1.1.2)
+
+```bash
+python -W default -c "from pgmpy.inference import VariableElimination"
+# FutureWarning: `pgmpy.estimators.StructureScore` is deprecated and will be removed
+# in v1.3.0. Use `pgmpy.structure_score` instead.
+```
+
+**Import chain in 1.1.2:**
+1. `inference/__init__.py:2`
+2. `inference/CausalInference.py:12` (`from pgmpy.estimators.LinearModel import LinearEstimator`)
+3. `estimators/__init__.py:4`
+4. `estimators/StructureScore.py:15`
+
+Users who never touch structure scores see the warning anyway.
+
+**Status.** No warning on dev. Make sure the fix is in the next release.
+Participants on 1.1.2 will see it in notebooks 03 and 04.
+
+---
+
+## Inconsistencies and rough edges
+
+### 4. `Adjustment(variant="all")` does not return all adjustment sets
+
+```python
+g = DAG([("Z", "X"), ("Z", "Y"), ("X", "Y"), ("Z", "W")],
+        roles={"exposures": "X", "outcomes": "Y"})
+sets, ok = Adjustment(variant="all").identify(g)
+[d.get_role_dict()["adjustment"] for d in sets]    # [['Z']]
+# but {Z, W} is valid, and validate() agrees
+```
+
+- **Only ancestors are searched.** Candidates come from the ancestors of the
+  exposure and outcome, so valid sets that include other covariates are missing.
+  The docstring says "Returns all adjustment sets that satisfy the backdoor
+  criterion". Either document the restriction or search all non-forbidden nodes.
+- **Extra exposures are silently ignored.** With several exposures or outcomes,
+  `variant="all"` uses only the first (`get_role(...)[0]`), while
+  `variant="minimal"` raises `NotImplementedError`. They should behave the same.
+- **The search is exponential.** It tries the whole power set of candidates,
+  which is worth a note in the docstring.
+
+### 5. Intervention indicators in `load_dataset("sachs_mixed")` are categorical
+
+The 9 indicator columns (`cd3_cd28`, `u0126`, ...) are `category` dtype with
+categories `[0, 1]`. Counting the cells per condition fails:
+
+```python
+d = load_dataset("sachs_mixed").data
+d["u0126"].sum()   # TypeError: 'Categorical' with dtype category does not support operation 'sum'
+```
+
+**Dev.** The indicators moved out of `.data` (now the 11 proteins only) into a
+separate `.interventions` frame, still `category`:
+`load_dataset("sachs_mixed").interventions["u0126"].sum()` raises the same
+`TypeError`.
+
+**Suggested fix.** Defensible for a mixed dataset, but surprising for binary
+indicators. Either document it in the dataset docstring or load the indicators
+as `int`/`bool`. Workshop workaround: `.interventions.astype(int)`.
+
+---
+
+## Gaps the workshop works around
+
+### 6. `causalbench_k562` is not in a release
+
+The loader exists on dev (`pgmpy/datasets/causalbench_k562.py`) but not in
+1.1.2. The workshop ships `data/k562_genes.csv` (19 genes, 15,204 cells, written
+by `data/k562_extract.py`). If a release happens before the workshop, the
+notebooks can use `load_dataset("causalbench_k562")` instead.
+
+### 7. No sensitivity analysis for unobserved confounding
+
+Nothing in pgmpy answers "how strong would a hidden confounder have to be?" The
+workshop implements it by hand:
+
+- E-values (VanderWeele and Ding 2017) in notebook 04;
+- partial-R² sensitivity analysis (Cinelli and Hazlett, JRSS-B 2020) in
+  notebook 09: robustness value, benchmarks against observed covariates and a
+  contour plot, written with statsmodels (about 40 lines).
+
+**Candidates:** a robustness value with benchmarking against observed
+covariates, for `NaiveAdjustmentRegressor` and `DoubleMLRegressor` estimates.
+
+### 8. No causal discovery from interventional data
+
+Interventional datasets can be loaded (`sachs_mixed`, `causalbench_*`, and the
+`is_interventional` tag), but no discovery algorithm takes intervention
+targets. Notebook 07 uses the Joint Causal Inference construction (Mooij,
+Magliacane and Claassen, JMLR 2020):
+
+1. pool observational and interventional samples (all 7,466 Sachs cells);
+2. add the intervention indicators as context variables with no parents,
+   enforced with `ExpertKnowledge(temporal_order=[drugs, proteins])`;
+3. drop indicators that are deterministic functions of the others
+   (`cd3_cd28 = 1 - pma - b2camp`), or the CI tests degenerate;
+4. run PC (about 17 s on Sachs; 186 s on the K562 extract).
+
+**Candidates:** an `interventions=` / `context_variables=` argument for the
+discovery estimators, or a wrapper that applies the JCI constraints.
+
+### 9. No Hillstrom (MineThatData) e-mail dataset
+
+The workshop's randomized marketing benchmark is downloaded from
+minethatdata.com and shipped as `data/hillstrom.csv` (written by
+`data/hillstrom.py`; used in notebooks 05, 08 and 09). Its redistribution terms
+are unclear, so check the licence before adding it to `pgmpy/datasets` or
+publishing the workshop repository. With its randomized treatment, it would be
+a natural pgmpy dataset for testing estimators against an RCT benchmark.
+
+---
+
+## Found while writing notebooks 05-09 and the Identification slides
+
+All repros below: `scratchpad/probe_cpd/fork_issues.py`, `dagitty_repro.py`,
+`corr_score.py`, run on 1.1.2 and dev on 2026-12-06.
+
+### 10. `DAG.from_dagitty` mis-parses a group of exactly three nodes
+
+Silently returns a wrong graph. Groups of two or four and more are fine.
+
+```python
+from pgmpy.base import DAG
+DAG.from_dagitty("dag { a -> {b c d} }").edges()     # [('a','b'), ('a','d'), ('b','d')]
+DAG.from_dagitty("dag { a -> {b c} }").edges()       # [('a','b'), ('a','c')]      correct
+DAG.from_dagitty("dag { a -> {b c d e} }").edges()   # a -> b, c, d, e             correct
+DAG.from_dagitty("dag { {b c d} -> a }").edges()     # [('b','a'), ('b','d'), ('d','a')]
+```
+
+Node `c` disappears and an edge `b -> d` appears. The workshop's income graph
+written as `Age -> {Education Occupation Income}` loses `Age -> Occupation`, so
+it would also change the adjustment sets.
+
+**Cause.** `parse_dagitty.handle_edge_stat` (`pgmpy/utils/parser.py`, same lines
+in 1.1.2 and dev). Groups longer than 3 are split at `:71`; a group of 3 falls
+through to the edge path at `:107`, which reads it as `left token right` with
+`c` as the arrow. The unknown token then hits the "graceful fallback" at `:172`
+and adds `(b, d)`.
+
+**Suggested fix.** Take the edge path only when `edge_stat[1]` is an edge
+token; otherwise treat the group as a node list. Replace the fallback at `:172`
+with a `ValueError` naming the token. Add tests for groups of 1-4 on either
+side of an arrow.
+
+### 11. Discovery estimators cannot score their own default output
+
+```python
+from pgmpy.causal_discovery import PC
+est = PC(ci_test="pearsonr").fit(X)        # default return_type="pdag"
+est.score(X)                  # ValueError: The causal_graph must be one of the following
+                              # types: (<class 'pgmpy.base.DAG.DAG'>,), but got ... PDAG
+est.score(true_graph=truth)   # 1.1.2: same ValueError (est_causal_graph); dev: works (SHD)
+```
+
+So `GridSearchCV(PC())` fails with default settings. Only
+`AdjacencyConfusionMatrix` accepts a PDAG in 1.1.2.
+
+**Suggested fix.** Data metrics that need a DAG could score a consistent
+extension of the PDAG (`PDAG.to_dag()`), or the error could say "use
+`return_type='dag'`". Either way the default estimator should score.
+
+### 12. `score(true_graph=...)` requires exactly the same nodes
+
+```python
+est = PC(ci_test="pearsonr", return_type="dag").fit(X)    # nodes a, b, c
+est.score(true_graph=DAG([("a", "b"), ("b", "c"), ("d", "c")]))
+# ValueError: The `true_causal_graph` and `est_causal_graph` must be on the same nodes.
+```
+
+With JCI the learned graph contains the intervention indicators and the
+reference graph does not, so users must strip them by hand
+(`metrics/_base.py:38` in 1.1.2, `:52` on dev).
+
+**Suggested fix.** An option to compare on the intersection (or on the true
+graph's nodes), with a warning listing the nodes dropped.
+
+### 13. The scoring metric is lost in sklearn pipelines and grid search
+
+`metric` is an argument of `score()`, not of the estimator. sklearn does not
+forward extra `score()` arguments without metadata routing, so it drops it
+silently:
+
+```python
+pipe = Pipeline([("pc", PC(ci_test="pearsonr", return_type="dag"))]).fit(X)
+pipe[-1].score(X, metric="structure_score")   # -8515.4  (same fitted PC)
+pipe.score(X, metric="structure_score")       # 0.0    (the default CorrelationScore)
+```
+
+`GridSearchCV` likewise always uses the default metric. String metrics are
+built with default settings (including progress bars), so even a direct call
+cannot pass, e.g., `ci_test="pearsonr"`.
+
+**Suggested fix.** Follow the sklearn convention: a `scoring` parameter on the
+estimator (`PC(..., scoring=FisherC(ci_test="pearsonr"))`), used by `score()`
+when no metric is passed. Also export ready-made scorers for `GridSearchCV`.
+Notebook 07 works around it with a custom scorer.
+
+### 14. `CorrelationScore` (the default data metric) cannot tell graphs apart
+
+```python
+# a -> b -> c, 2000 samples: every pair is marginally correlated
+CorrelationScore(ci_test="pearsonr").evaluate(X, chain)      # 0.000
+CorrelationScore(ci_test="pearsonr").evaluate(X, complete)   # 0.000
+CorrelationScore(ci_test="pearsonr").evaluate(X, empty)      # 0.000
+```
+
+**Cause** (`metrics/correlation_score.py`):
+- **Marginal tests only.** Every pair is tested with `Z=[]` (`:121` in 1.1.2,
+  `:123` on dev), so conditional independencies, which are what distinguishes a
+  chain from a complete graph, are never checked.
+- **F1 on the wrong class.** It computes F1 with "independent" as the positive
+  class (`:141`/`:143`). When the data show no marginal independence, there are
+  no positives, and every graph scores 0.
+- **Misleading name.** The column `d_connected` holds `not is_dconnected(...)`,
+  i.e. d-*separation* (`:124`/`:126`).
+
+On the K562 held-out cells this makes the empty graph (0.38) beat hill
+climbing (0.05 in 1.1.2, 0.00 on dev). It is the default for `score(X)`, so it is the number most
+users will see.
+
+**Suggested fix.** Test the graph's implied conditional independencies (as
+`ImpliedCIs`/`FisherC` do), report a measure that is defined when either
+class is empty, and reconsider it as the default.
+
+### 15. `load_dataset("sachs_mixed").expert_knowledge` is unusable
+
+- `required_edges` is exactly the ground-truth graph, so using it reproduces
+  the answer.
+- `temporal_order` is `[[], [], []]`. Passing the object to PC raises
+  `ValueError: Missing nodes in temporal order - {...}`.
+
+**Suggested fix.** Encode what is actually known: the intervention indicators
+in the first tier, proteins in the second (the JCI construction of item 8).
+Keep the consensus graph only as `ground_truth`.
+
+### 16. `ExpertKnowledge` docstring uses the old API (1.1.2)
+
+The 1.1.2 example imports from `pgmpy.estimators` and calls
+`PC(data).estimate(...)`. Fixed on dev; make sure it is in the next release.
+
+---
+
+## Identification with hidden variables
+
+Repros: `scratchpad/probe_cpd/latent_ident.py`, `latent112.py`, `admg112b.py`
+(1.1.2) and `latentdev.py` (dev, new graph API), run on 2026-12-06. What works
+in both versions: a `DAG` with `latents=` gives correct answers from
+`Adjustment` (`variant="all"` and `"minimal"`) and `Frontdoor` on all cases
+tried (latent confounder: no set; latent confounder with an observed proxy:
+`[['Z']]`; smoking-tar-cancer: front door `['M']`, no adjustment set). The
+workshop therefore writes hidden variables as latent DAG nodes.
+
+### 17. `Adjustment` on ADMGs crashes (1.1.2) or returns wrong sets (dev)
+
+**1.1.2: crashes on every ADMG with roles.**
+
+```python
+from pgmpy.base import ADMG
+from pgmpy.identification import Adjustment
+g = ADMG(directed_ebunch=[("Z", "X"), ("X", "Y")], bidirected_ebunch=[("Z", "Y")],
+         roles={"exposures": "X", "outcomes": "Y"})
+Adjustment().identify(g)                 # TypeError: ADMG.add_edge() takes 3 positional
+Adjustment(variant="all").identify(g)    # arguments but 4 were given
+```
+
+Cause: `ADMG` subclasses `networkx.MultiDiGraph` but overrides
+`add_edge(self, u, v, **kwargs)` (`base/ADMG.py:131`). `MultiDiGraph.copy()`
+calls `add_edge(u, v, key, data)`, so every copy fails: `with_role`
+(`base/_mixin_roles.py:89`) and `_get_proper_backdoor_graph`
+(`identification/adjustment.py:110`). `Adjustment` lists `ADMG` as supported,
+but it never works.
+
+**dev: silently wrong sets** (new constructor
+`ADMG(edge_list=[(u, v, "->"), (u, v, "<>")], exposures=..., outcomes=...)`):
+
+| Graph | `Adjustment(variant="all")` | Correct | dev `ID()` |
+|---|---|---|---|
+| `X -> Y`, `X <-> Y` | `(True, [[]])` | not identifiable | `False` (correct) |
+| `X -> M -> Y`, `X <-> Y` (front door) | `(True, [[]])` | no adjustment set | front-door formula (correct) |
+| `Z -> X -> Y`, `Z <-> Y` | `(False, [])` | `[['Z']]` | `sum_Z P(Z) P(Y given X, Z)` (correct) |
+
+The first two answer "adjust for nothing" when the effect is confounded, the
+worst possible error. The back-door check apparently ignores bidirected edges
+into the exposure.
+
+**Also.** The constructor change (`directed_ebunch`/`bidirected_ebunch` →
+`edge_list` with edge types) breaks 1.1.2 code without a deprecation path. The
+same applies to `PDAG`.
+
+**Suggested fix.** Validate with the generalized adjustment criterion (item
+20), which handles bidirected edges. Use `ID()` as a test oracle: on random
+ADMGs, `Adjustment` may say "no set" only when it is right, and every set it
+returns must give the same formula as ID. Add the three cases above as tests.
+
+### 18. `Adjustment` on PDAGs crashes (1.1.2) or returns wrong sets (dev)
+
+- **1.1.2:** `variant="all"` raises `AttributeError: 'PDAG' object has no
+  attribute 'get_ancestors'`; `"minimal"` raises `... no attribute
+  'minimal_dseparator'`, even for a fully directed PDAG.
+- **dev:**
+  - fully directed `A -> X <- B`, `X -> Y`, `A -> Y` gives `(False, [])`;
+    correct is `[['A'], ['A', 'B']]`;
+  - the complete undirected triangle `X -- Z -- Y -- X` gives `(True, [[]])`;
+    correct is not identifiable (not *amenable*: an undirected edge at `X`
+    could point either way);
+  - `variant="minimal"` on it raises `ValueError: edge_type must be one of
+    frozenset({'--', '<-', '->'}). Got ('X', 'Z', 0)`.
+
+PC returns a PDAG by default, so this is the first thing a user tries after
+discovery.
+
+**Suggested fix.** Check amenability first (Perković et al. 2017, UAI; 2018
+JMLR), then apply the generalized adjustment criterion. Item 20 covers both.
+
+---
+
+## Features to develop
+
+### 19. Latent-variable causal discovery: FCI and a `PAG` class
+
+**Need.** PC and GES assume every common cause is measured. Without latent
+discovery, identification looks trivial: in a fully observed DAG the parents of
+the exposure are always a valid adjustment set (Pearl 2009, Theorem 3.2.2). The
+workshop wants to show discovery when common causes may be missing, and then
+identification from its output.
+
+**Status.** Neither 1.1.2 nor dev has FCI or a PAG class. Groundwork exists:
+`MAG` and `AncestralBase` in `pgmpy.base`; the dagitty parser maps circle marks
+for PAGs (`utils/parser.py`); dev's edge-typed graph API could carry `o` marks.
+
+**Proposal.**
+- `pgmpy.base.PAG`: edge marks `-`, `>`, `o`; `is_dconnected` (m-separation) for
+  its MAGs; `to_mag()` (one member of the class); plotting with circle marks.
+- `pgmpy.causal_discovery.FCI`: sklearn-style like `PC`. Skeleton and
+  possible-d-sep stage, then the complete orientation rules R1-R10 (Zhang,
+  *Artificial Intelligence* 2008). Same `ci_test`, `significance_level`,
+  `max_cond_vars`, `expert_knowledge` and `show_progress` parameters. Later
+  variants: RFCI (Colombo et al., *Ann. Stat.* 2012) for speed, GFCI.
+- **Metrics:** SHD and adjacency/orientation confusion matrices on PAG marks;
+  `ImpliedCIs`/`FisherC` via m-separation.
+- **Tests:** recover known PAGs from oracle CI tests (e.g. the examples in
+  Zhang 2008); agree with causal-learn's FCI on random graphs.
+
+### 20. Identification from CPDAGs, MAGs and PAGs (generalized adjustment)
+
+**Need.** Discovery returns an equivalence class (a CPDAG from PC, a PAG from
+FCI). The workshop's story is "learn a class, then ask whether the effect is
+identified anyway". The `Adjustment` docstring already cites the right method:
+Perković, Textor, Kalisch and Maathuis, *JMLR* 2018.
+
+**Proposal.**
+- An `is_amenable(graph, X, Y)` check: every proper possibly-causal path starts
+  with a visible directed edge out of `X`.
+- Validation with the generalized adjustment criterion: amenability, no forbidden
+  node, every proper definite-status non-causal path blocked. This also fixes
+  items 1, 17 and 18.
+- Construction of the canonical set `Adjust(X, Y, G)`.
+- One code path for DAG, CPDAG, MAG and PAG.
+- When it fails, the result says why (not amenable vs. no set exists).
+
+**Tests:** the examples in Perković et al. 2018; agreement with dagitty's
+`adjustmentSets` and R `pcalg::adjustment` on random graphs.
+
+### 21. ID algorithm (complete identification) in a release
+
+**Need.** The answer to "no adjustment set exists, but is the effect
+identifiable some other way?" Adjustment and front door are special cases.
+
+**Status.** `pgmpy.identification.ID` exists on dev (Shpitser and Pearl,
+AAAI 2006) and gave correct answers on every case above. It is not in 1.1.2.
+The slide "The ID Algorithm: A Formula, or Proof There Is None" and notebook 08
+(section 5) use it.
+
+**Proposal.**
+- Release it.
+- Return the same `(result, success)` shape as `Adjustment` and `Frontdoor`
+  instead of a bare `False`.
+- Add IDC (conditional effects) and a hedge certificate that explains
+  non-identification.
+- Add an estimator that evaluates the returned expression from data (plug-in
+  for discrete data).
+
+### 22. Efficient adjustment set (`variant="minimal_variance"`)
+
+`Adjustment(variant="minimal_variance")` raises `NotImplementedError` in both
+versions. Implement the optimal set `O(X, Y) = pa(cn(X, Y)) \ forb(X, Y)`
+(Henckel, Perković and Maathuis, *JRSS-B* 2022; the Witte et al. 2020
+reference is already in the docstring). This answers "several sets are valid:
+which one?", which the income slide raises ({Age} vs. {Age, Sex}).
+
+### 23. Front-door estimator
+
+`Frontdoor` identifies the mediator set, but `pgmpy.prediction` has only
+`NaiveAdjustmentRegressor`, `DoubleMLRegressor` and `NaiveIVRegressor`.
+
+**Proposal.** A `FrontdoorRegressor` that takes the graph with its `frontdoor`
+role and fits two stages: `M ~ X`, then `Y ~ M + X`, averaged over `X`. For
+the linear case, the product of the two path coefficients.
+
+### 24. Instruments outside the identification API
+
+`NaiveIVRegressor` exists, and instruments can be found with
+`CausalInference.get_ivs` / `get_conditional_ivs`, but `pgmpy.identification`
+has no instrument class. A user who learns `Adjustment` and `Frontdoor` will
+not find it there.
+
+**Proposal.** An `identification.Instrument` class with the same
+`identify`/`validate` interface. It would set an `instruments` role that
+`NaiveIVRegressor` reads, as `NaiveAdjustmentRegressor` reads `adjustment`.
+
+### 25. Deprecation shims for the old graph constructors
+
+On dev, `PDAG`, `MAG` and `ADMG` inherit one constructor from `_CoreGraph`
+(`base/_base.py:158`): `edge_list=[(u, v, edge_type)]`, `exposures`,
+`outcomes`, `latents`, `roles`. The 1.1.2 keyword arguments now raise
+`TypeError: _CoreGraph.__init__() got an unexpected keyword argument ...`:
+
+| Class | 1.1.2 arguments | dev |
+|---|---|---|
+| `PDAG` | `directed_ebunch`, `undirected_ebunch`, `latents`, `exposures`, `outcomes`, `roles` | `edge_list` (`"->"`, `"--"`) |
+| `MAG` | `ebunch`, `latents`, `exposures`, `outcomes`, `roles` | `edge_list` |
+| `ADMG` | `directed_ebunch`, `bidirected_ebunch`, `latents`, `roles` | `edge_list` (`"->"`, `"<>"`) |
+
+pgmpy's AGENTS.md (rule 8) asks for the new API alongside a deprecated shim.
+
+**Suggested fix.** Accept the old keywords for one release, convert them to
+`edge_list`, and raise a `FutureWarning` naming the replacement
+(`deprecate-api` skill). Do the same for `MAG(ebunch)` if the old tuple format
+differs. Add a test per class that builds the 1.1.2 docstring examples. This is
+needed before the release, since the release is the first to ship the new graph
+API.
+
+---
+
+## Found while moving the notebooks to the dev API
+
+Every notebook was executed on 1.1.2 (`scratchpad/baseline112/`) and on dev,
+and the outputs were compared cell by cell. Repros:
+`scratchpad/probe_cpd/pearsonr_repro.py`, `tpx2_nuf2.py`, `sachs_dtype.py`.
+
+### 26. `Pearsonr(data=)` fails if any column is non-numeric (dev regression)
+
+```python
+d = pd.DataFrame({"x": rng.normal(size=50), "y": rng.normal(size=50),
+                  "country": ["a"] * 50})
+Pearsonr(data=d)(X="x", Y="y", Z=[])
+# 1.1.2: True
+# dev:   ValueError: could not convert string to float: 'a'
+```
+
+**Cause.** Since f5199792 (#3587, "Optimize linear regression based
+computation"), the constructor fits `CovarianceRegression().fit(X=data)` on the
+whole frame (`ci_tests/pearsonr.py:81`), which converts every column with
+`X.to_numpy(dtype=float)` (`utils/covariance_regression.py:99`). Before, only
+the columns of each test were used. A label column, an ID column or a
+categorical covariate anywhere in the frame now breaks every test, even tests
+that never touch it. Notebook 03 hit it with the storks table (country names);
+it now reads them as the index.
+
+**Suggested fix.** Fit the covariance lazily on the numeric columns, or on the
+columns a test asks for; raise a clear error only when a test uses a
+non-numeric column. Test: a frame with a string column, testing two numeric
+columns. The Gaussian structure scores have the same pattern: they fit the whole
+frame in the constructor (`structure_score/log_likelihood_gauss.py:69`).
+`LinearGaussianMLE` is fine: it fits only the model's nodes.
+
+### 27. PC resolves conflicting v-structures silently
+
+**Need.** On real data, v-structures found from different triples can orient
+the same edge both ways. PC then keeps whichever orientation came last and
+says nothing, although the conflict is evidence that the model is wrong,
+typically a hidden common cause.
+
+**Example** (K562 Perturb-seq, the TPX2 and NUF2 knockdowns as context
+variables, `tpx2_nuf2.py`):
+
+| Test | p |
+|---|---|
+| silence_TPX2 ⟂ NUF2 | 0.81 |
+| silence_TPX2 ⟂ NUF2 \| TPX2 | 1.2e-10 |
+| silence_NUF2 ⟂ TPX2 | 0.72 |
+| silence_NUF2 ⟂ TPX2 \| NUF2 | 8.7e-05 |
+
+The first pair makes TPX2 a collider (NUF2 → TPX2), the second makes NUF2 one
+(TPX2 → NUF2). PC (`ExpertKnowledge` with the knockdowns in the first tier)
+returns NUF2 → TPX2 without a warning; the NUF2 knockdown refutes it. FCI would
+return TPX2 ↔ NUF2 (item 19). The workshop uses the example to motivate FCI.
+
+**Proposal.**
+- Record conflicting orientations during v-structure detection and emit a
+  warning that names the edges.
+- A `conflicts=` option like pcalg's `solve.confl` / `u2pd`: `"last"` (current
+  behaviour), `"bidirected"` (mark the edge `<->`, a hint at a hidden cause), or
+  `"undirected"` (leave it unoriented).
+- Expose the conflicts on the fitted estimator (`conflicting_edges_`).
+- **Tests:** an oracle CI test with two conflicting colliders; the warning
+  fires and each option gives the documented mark.
+
+**Reference.** Colombo and Maathuis, *JMLR* 2014 (order-independent PC,
+conflict handling); pcalg `skeleton`/`pc` documentation.
+
+### 28. Discovery results and BIC values changed between 1.1.2 and dev
+
+The same data and settings give different results on dev. The workshop numbers
+are now from dev, but the changes should be confirmed as intended and listed in
+the release notes:
+
+- **PC with temporal tiers** (census extract, notebook 07): 23 edges in 1.1.2,
+  19 on dev. PC without expert knowledge gives identical graphs on both.
+- **JCI on Sachs** (PC with drug indicators in the first tier): different
+  orientations. Dev orients all 8 protein edges, 4 as in the consensus graph.
+- **BIC-g for the same graph**: −21,172 in 1.1.2, −21,138 on dev.
+
+**Candidate commits.** Tiers: 6f834cdb (#3463, CI-test search-space screening in
+`ExpertKnowledge`), 3996f12b (#3484, `root_nodes`), 5f4d35a3 (#3694, required
+edges in PC). BIC: 5e057035 (#3383, Gaussian log-likelihood without
+statsmodels), possibly a different variance estimator or parameter count.
+
+**To do.** Bisect each change, decide whether it is a fix, and add a
+regression test that pins the result.
+
+---
+
+## Suggested build order
+
+Dependencies first, then the order in which the workshop material uses the
+features. Item 26 is a regression on dev: fix it before the release. Small
+independent bugs (2, 5, 10, 16) and the check in 28 fit in anywhere.
+
+| Step | Items | Needs | Unblocks in the workshop / tutorial |
+|---|---|---|---|
+| 1 | `PAG` class (part of 19) | dev's `_CoreGraph` (already stores circle marks) | FCI output; identification from PAGs |
+| 2 | Generalized adjustment, amenability (20); fixes 1, 17, 18 | step 1 | "Identification From a Learned Graph" (a backup slide until this lands); correct `validate` for bad controls |
+| 3 | FCI (rest of 19) and PAG metrics | step 1 | "FCI: Discovery That Allows Hidden Causes" placeholder; notebook 07, section 4 |
+| 4 | Discovery API: `scoring` parameter (13), PDAG/PAG scoring (11), node mismatch (12), `CorrelationScore` (14), JCI wrapper (8), Sachs expert knowledge (15), conflict reporting in PC (27) | steps 1, 3 for PAGs | validation and pipeline slides; interventional discovery; the TPX2/NUF2 slide |
+| 5 | Front-door estimator (23), sensitivity analysis (7) | none | front-door example; notebook 09 without hand-written code |
+| 6 | ID return shape and IDC (21), efficient adjustment (22), instruments (24) | step 2 for a shared result type | the ID slide; choosing among valid sets |
+| 7 | Constructor shims (25) | none | needed for the release, not for the material |
+
+Until a step lands, the material keeps a placeholder where its output goes. It
+uses what already works on dev: DAGs with `latents=` for `Adjustment` and
+`Frontdoor`, and `ID` on ADMGs.

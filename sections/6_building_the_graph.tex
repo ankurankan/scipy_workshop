@@ -1,0 +1,138 @@
+% 6_building_the_graph.tex -- Section 4: Building and Discovering the Graph, part 1:
+% by hand and checking (0:45-1:10). Continues in 7_causal_discovery.tex.
+% Included from main.tex via \input.
+
+\section{Building and Discovering the Graph}
+
+% bridge, merged with "Three Routes to a Causal Graph": the graphs so far were given
+\begin{frame}{We Have Used Graphs. Where Do They Come From?}
+\centering
+\workflowstrip{1}
+
+\vspace{1.4em}
+\begin{tikzpicture}[route/.style={stage,minimum height=1.25cm,text width=3.1cm},
+                    sec/.style={font=\footnotesize,text=mblue}]
+  \node[route,visible on=<2->] (k) at (0,0) {\textbf{By hand}\\[1pt]domain knowledge};
+  \node[route,visible on=<3->] (c) at (4.4,0) {\textbf{Combined}\\[1pt]knowledge + data};
+  \node[route,visible on=<3->] (d) at (8.8,0) {\textbf{From data}\\[1pt]causal discovery};
+  \node[ann,font=\footnotesize,visible on=<2->] at (0,-0.95) {marketing, income};
+  \node[ann,font=\footnotesize,visible on=<3->] at (4.4,-0.95) {census, proteins};
+  \node[ann,font=\footnotesize,visible on=<3->] at (8.8,-0.95) {genes};
+  \draw[mblue,thick,visible on=<4->] (-1.75,-1.35) -- node[sec,below]{first} (1.75,-1.35);
+  \draw[mblue,thick,visible on=<4->] (2.65,-1.35) -- node[sec,below]{then} (10.55,-1.35);
+\end{tikzpicture}
+
+\vspace{1em}
+\visible<4->{\takeaway{Three routes to a graph. Whichever we take, we check the graph against data.}}
+
+\note{
+  \begin{itemize}
+    \item Back to the workflow. Everything so far started from a graph that
+          was simply given: the kidney-stone graph, the income graph. Step 1
+          asks where such a graph comes from.
+    \item By hand, from domain knowledge: feasible with a handful of
+          variables and a clear time order, as for the marketing and the
+          income data.
+    \item From data, by causal discovery, when nobody can draw the graph (622
+          genes); or combined, when knowledge constrains what the data may
+          say (time tiers on the census, drug targets for the proteins).
+    \item First: drawing by hand and checking against data. Then, after
+          the first notebook, the other two routes.
+  \end{itemize}
+}
+\end{frame}
+
+
+\begin{frame}{By Hand: Encoding Domain Knowledge}
+\begin{columns}[c]
+\begin{column}{0.48\textwidth}
+  \centering
+  \figplaceholder{6}{Hand-drawn graph for\\Hillstrom or Adult}
+\end{column}
+\begin{column}{0.48\textwidth}
+  \plan{6.3}{
+    \item Temporal ordering as a source of edges
+    \item Writing the graph in code
+    \item Every missing edge is an assumption
+  }
+\end{column}
+\end{columns}
+\end{frame}
+
+% numbers: notebooks/src/06_building_the_graph.py (ImpliedCIs with Pillai's trace; effect sizes from PillaiTrace)
+\begin{frame}{Checking a Graph Against Data}
+\begin{columns}[c]
+\begin{column}{0.48\textwidth}
+  \centering
+  \begin{tikzpicture}[ghost/.style={thick,dashed,black!30}]
+    \incomegraphsmall
+    \draw[ghost] (A) -- (S);
+    \draw[ghost] (S) -- (E);
+    \draw[ghost,alt=<3->{invisible}{}] (A) -- (O);
+    \draw[->,very thick,posgreen,visible on=<3->] (A) -- (O);
+  \end{tikzpicture}
+  \par\vspace{0.4em}
+  {\footnotesize\color{black!55} dashed: the three missing arrows}
+\end{column}
+\begin{column}{0.5\textwidth}
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lcc@{}}
+    \toprule
+    Implied by the graph & $p$ & effect \\
+    \midrule
+    Age $\ci$ Occupation $\mid$ Education & \visible<2->{$< .001$} & \visible<2->{\alert<3->{.028}} \\
+    Age $\ci$ Sex & \visible<2->{$< .001$} & \visible<2->{.008} \\
+    Education $\ci$ Sex & \visible<2->{$.027$} & \visible<2->{.0002} \\
+    \bottomrule
+  \end{tabular}
+  \vspace{0.6em}
+  \begin{itemize}
+    \item<2-> All three tests fail
+    \item<3-> Largest effect: add \textcolor{posgreen}{Age $\to$ Occupation}
+    \item<4-> The other two: selection, sample size
+  \end{itemize}
+\end{column}
+\end{columns}
+\source{Data: UCI Adult census extract, 1994 (32,561 people); conditional independence tests with Pillai's trace (\texttt{pgmpy.ci\_tests}).}
+
+\note{
+  \begin{itemize}
+    \item A graph implies conditional independences, one for each missing
+          arrow (the claims of the slide on missing arrows). pgmpy lists them
+          with \texttt{ImpliedCIs} and tests each on the census data.
+    \item All three are rejected. With 32,561 people even negligible
+          dependences are significant, so look at the size of each one too.
+    \item The largest by far is age and occupation given education: people
+          move into other jobs with experience. Age $\to$ Occupation belongs
+          in the graph. This revised graph is the income graph we use from
+          here on.
+    \item The other two are not missing arrows. Women in the extract are
+          younger (36.9 vs.\ 39.4 years) because it keeps only adults in paid
+          work: selection, not causation. Education differs by 0.06 levels
+          between women and men: detectable, practically nil.
+    \item Passing every test would still not prove the graph; a failed test
+          tells us where to look.
+  \end{itemize}
+}
+\end{frame}
+
+% notebook: notebooks/src/06_building_the_graph.py
+\begin{frame}{Hands-On: Building and Checking Graphs}
+\centering
+\handson{06\_building\_the\_graph.ipynb}{
+  \item Marketing: draw the graph, test its claims
+  \item Income: find the missing arrow among three failed tests
+}
+
+\note{
+  \begin{itemize}
+    \item Live (about 20 minutes): two exercises. Marketing: the failed test
+          past spending $\ci$ purchase $\mid$ visit ($p = 0.011$); adding the
+          arrow past spending $\to$ purchase raises the $p$-value of Fisher's
+          $C$ test from 0.07 to 0.36.
+    \item Income: all three implied independences fail; Age
+          $\to$ Occupation is missing, the others come from selection and
+          sample size.
+  \end{itemize}
+}
+\end{frame}

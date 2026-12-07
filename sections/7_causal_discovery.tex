@@ -1,0 +1,391 @@
+% 7_causal_discovery.tex -- Section 4: Building and Discovering the Graph, part 2:
+% causal discovery (1:10-1:45). No \section of its own.
+% Included from main.tex via \input.
+% Numbers: notebooks/src/07_causal_discovery.py, run on pgmpy dev.
+
+
+% bridge: drawing by hand stops working with many variables
+\begin{frame}{Can the Data Draw the Graph?}
+\centering
+\workflowstrip{1}
+
+\vspace{1.2em}
+\begin{tikzpicture}
+  \draw[panel] (0,-0.2) rectangle (7.2,3.3);
+  \node[font=\small\bfseries] at (3.6,2.95) {Income: 5 variables};
+  \node[font=\footnotesize,text=posgreen] at (3.6,-0.55) {drawn by hand, then checked};
+  \begin{scope}[shift={(1.8,0.55)}]
+    \incomegraphsmall
+    \draw[cause] (A) -- (O);
+  \end{scope}
+  \draw[panel] (7.8,-0.2) rectangle (13.2,3.3);
+  \node[font=\small\bfseries] at (10.5,2.95) {Biology: 622 genes};
+  \node[font=\footnotesize,text=mred] at (10.5,-0.55) {no one can draw it};
+  \foreach \i in {0,...,59} {
+    \pgfmathsetmacro{\x}{8.1+mod(\i,12)*0.42+0.12*mod(\i*7,3)}
+    \pgfmathsetmacro{\y}{0.15+floor(\i/12)*0.5+0.1*mod(\i*5,3)}
+    \fill[black!35] (\x,\y) circle (2.2pt);
+  }
+\end{tikzpicture}
+
+\vspace{0.8em}
+\visible<2->{\takeaway{Causal discovery: learn the graph from data, adding knowledge where we have it}}
+
+\note{
+  \begin{itemize}
+    \item We have been working with causal graphs, but where do we get one
+          when there are too many variables to draw by hand?
+    \item For income, five variables and a clear time order: we drew the
+          graph and checked it against data. For the 622 genes of the
+          Perturb-seq data, nobody knows the wiring; that was the question of
+          the gene examples at the start of the workshop.
+    \item Causal discovery learns the graph from data. This block: what
+          the data can and cannot decide, how knowledge and interventions
+          help, what happens when a common cause is missing from the data,
+          and how to check a learned graph.
+  \end{itemize}
+}
+\end{frame}
+
+\begin{frame}{From Data: Causal Discovery}
+\begin{columns}[c]
+\begin{column}{0.48\textwidth}
+  \plan{6.3}{
+    \item Constraint-based (PC) and score-based (GES/hill climbing)
+    \item Applied to unperturbed cells
+    \item Output: a class of graphs, not one graph
+    \item Assumes faithfulness: independences in the data come from the graph (backup slide)
+  }
+\end{column}
+\begin{column}{0.48\textwidth}
+  \centering
+  \figplaceholder{6}{Learned gene network}
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{What Data Alone Cannot Determine}
+\centering
+\begin{tikzpicture}[var/.append style={minimum width=0.7cm}]
+  % left: three Markov-equivalent graphs
+  \draw[panel] (0,-0.5) rectangle (6.2,3.3);
+  \node[font=\small\bfseries] at (3.1,2.85) {Same independences: $X \ci Z \mid Y$};
+  \foreach \y/\type/\lab in {2.0/chain/chain, 1.0/rchain/chain, 0.0/fork/fork} {
+    \node[var] (X\type) at (1.0,\y) {$X$};
+    \node[var] (Y\type) at (2.5,\y) {$Y$};
+    \node[var] (Z\type) at (4.0,\y) {$Z$};
+    \node[ann,anchor=west] at (4.6,\y) {\lab};
+  }
+  \draw[cause] (Xchain) -- (Ychain); \draw[cause] (Ychain) -- (Zchain);
+  \draw[cause] (Yrchain) -- (Xrchain); \draw[cause] (Zrchain) -- (Yrchain);
+  \draw[cause] (Yfork) -- (Xfork); \draw[cause] (Yfork) -- (Zfork);
+
+  % right: collider, distinguishable
+  \draw[panel,fill=mred!4,draw=mred!40] (6.8,-0.5) rectangle (11.4,3.3);
+  \node[font=\small\bfseries,align=center] at (9.1,2.65) {$X \ci Z$, but $X \not\ci Z \mid Y$};
+  \node[var] (Xc) at (7.6,1.0) {$X$};
+  \node[var] (Yc) at (9.1,1.0) {$Y$};
+  \node[var] (Zc) at (10.6,1.0) {$Z$};
+  \draw[cause] (Xc) -- (Yc); \draw[cause] (Zc) -- (Yc);
+  \node[ann] at (9.1,0.0) {collider};
+\end{tikzpicture}
+
+\vspace{1.2em}
+\plan{11}{
+  \item Markov equivalence: observational data identify a class of graphs
+  \item Remaining edge directions need knowledge or interventions
+}
+\end{frame}
+
+% evidence from the literature; leads into the knowledge options of pgmpy
+\begin{frame}{Discovery Is Hard on Real Data}
+\centering
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{@{}ll@{}}
+  \toprule
+  Finding & Study \\
+  \midrule
+  \visible<1->{Simulated benchmarks overstate accuracy by 10\% to over 50\%} & \visible<1->{Constantinou et al.\ 2021} \\
+  \visible<2->{Success on simulated DAGs is a scaling artefact} & \visible<2->{Reisach et al.\ 2021} \\
+  \visible<3->{Real gene knockdowns: interventions did not help methods} & \visible<3->{CausalBench 2025} \\
+  \visible<4->{Weak dependences mislead the tests PC relies on} & \visible<4->{Uhler et al.\ 2013} \\
+  \bottomrule
+\end{tabular}
+
+\vspace{1.4em}
+\visible<5->{\takeaway{Data alone rarely settle the graph: add what you know}}
+\source{Constantinou et al., IJAR 2021; Reisach, Seiler \& Weichwald, NeurIPS 2021; Chevalley et al.\ (CausalBench), Commun.\ Biol.\ 2025; Uhler et al., Ann.\ Stat.\ 2013.}
+
+\note{
+  \begin{itemize}
+    \item Beyond what data cannot determine in principle, discovery is hard in
+          practice. Four findings, from benchmarks to theory.
+    \item Constantinou et al.\ ran 15 structure-learning algorithms on data
+          with realistic noise (about 10,000 learned graphs): synthetic
+          benchmarks overestimate real-world accuracy by 10\% to more than
+          50\%. They also found that a higher fitting score does not mean a
+          more accurate causal graph; we see that on the K562 genes shortly.
+    \item Reisach et al.: in common simulations the variance grows along the
+          causal order, and methods exploit it. Standardize the same data and
+          they fail to find the graph or even its equivalence class. Real data
+          show no such pattern.
+    \item CausalBench, on two Perturb-seq screens (one of them our K562 data):
+          methods that use the interventional data did not beat methods that
+          use only observational data, contrary to synthetic benchmarks, and
+          causal methods did not beat non-causal ones.
+    \item Uhler et al.: PC needs every dependence to be clearly visible
+          (strong faithfulness). Distributions with near-zero partial
+          correlations are not rare, so with finite samples the tests err.
+    \item Hence the workflow: let data propose, and let what we know
+          constrain and check.
+  \end{itemize}
+}
+\end{frame}
+
+
+% pgmpy's expert-knowledge options; numbers: notebooks/src/07_causal_discovery.py (sections 2 and 3)
+\begin{frame}{Expert Knowledge Narrows the Search}
+\centering
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}ll@{}}
+  \toprule
+  What we know & pgmpy \\
+  \midrule
+  Time order & \texttt{temporal\_order} \\
+  Arrows that cannot exist & \texttt{forbidden\_edges} \\
+  Arrows that must exist & \texttt{required\_edges} \\
+  Variables nothing causes & \texttt{root\_nodes} \\
+  Ask, edge by edge & \texttt{ExpertInLoop} \\
+  \bottomrule
+\end{tabular}
+
+\vspace{1em}
+\visible<2->{%
+\begin{tabular}{@{}lcc@{}}
+  \toprule
+  & Data alone & With knowledge \\
+  \midrule
+  Census: arrows against time & 4 of 16 & \textcolor{posgreen}{0 of 19} \\
+  Sachs: orientations as in consensus & 0 of 4 & \textcolor{posgreen}{4 of 8} \\
+  \bottomrule
+\end{tabular}}
+\source{Sachs et al., Science 2005; JCI: Mooij et al., JMLR 2020; knowledge with limited data: Constantinou et al., KAIS 2023.}
+
+\note{
+  \begin{itemize}
+    \item pgmpy takes what we know as an \texttt{ExpertKnowledge} object that
+          every discovery algorithm accepts: tiers of time order (nothing
+          causes what came before it), arrows known to be absent or present,
+          and root nodes that nothing in the data causes. It can also screen
+          the search space with marginal tests (\texttt{search\_space}).
+    \item \texttt{ExpertInLoop} asks, pair by pair, which way an arrow points:
+          an expert or a language model (\texttt{LLMPairwise}) orients each
+          edge the data propose.
+    \item Census: from data alone, 4 of PC's 16 arrows point back in time
+          (hours causing education, income causing race). With time tiers,
+          none of 19 does.
+    \item Sachs: interventions are knowledge too. Each drug becomes a
+          variable with no causes (Joint Causal Inference). Without them, PC
+          orients 4 protein edges, none as in the consensus graph; with them,
+          all 8, 4 as in the consensus.
+    \item Constantinou et al.\ (2023): knowledge matters most when data are
+          limited, which is the usual case.
+  \end{itemize}
+}
+\end{frame}
+
+% hidden common cause in real data: TPX2 and NUF2 (notebook 07, section 4)
+\begin{frame}{Two Knockdowns Disagree About One Arrow}
+\begin{columns}[c]
+\begin{column}{0.52\textwidth}
+  \centering
+  \begin{tikzpicture}[var/.append style={minimum width=1.45cm},
+                      kd/.style={var,draw=mred!70,fill=mred!6}]
+    \node[kd] (sT) at (0,2.2) {Silence TPX2};
+    \node[kd] (sN) at (4.4,2.2) {Silence NUF2};
+    \node[var] (T) at (0,0.6) {TPX2};
+    \node[var] (N) at (4.4,0.6) {NUF2};
+    \draw[cause] (sT) -- (T); \draw[cause] (sN) -- (N);
+    \draw[thick,black!45] (T) -- node[above=0.18cm,font=\footnotesize,text=black!60]{$r = 0.27$} (N);
+    \draw[->,very thick,mred,visible on=<2->] ([yshift=0.12cm]N.west) -- ([yshift=0.12cm]T.east);
+    \draw[->,very thick,mblue,visible on=<3->] ([yshift=-0.12cm]T.east) -- ([yshift=-0.12cm]N.west);
+    \node[latvar,visible on=<4->] (P) at (2.2,-1.0) {Cell-cycle phase};
+    \draw[latcause,visible on=<4->] (P) -- (T);
+    \draw[latcause,visible on=<4->] (P) -- (N);
+  \end{tikzpicture}
+\end{column}
+\begin{column}{0.46\textwidth}
+  \begin{tabular}{@{}ll@{}}
+    \multicolumn{2}{@{}l}{\textbf{Silence TPX2}} \\
+    \visible<2->{$\ci$ NUF2} & \visible<2->{$p = 0.81$} \\
+    \visible<2->{$\not\ci$ NUF2 $\mid$ TPX2} & \visible<2->{$p = 10^{-10}$} \\[4pt]
+    \multicolumn{2}{@{}l}{\textbf{Silence NUF2}} \\
+    \visible<3->{$\ci$ TPX2} & \visible<3->{$p = 0.72$} \\
+    \visible<3->{$\not\ci$ TPX2 $\mid$ NUF2} & \visible<3->{$p = 10^{-4}$}
+  \end{tabular}
+  \par\vspace{1em}
+  \begin{itemize}
+    \item<2-> A collider at TPX2: NUF2 $\to$ TPX2
+    \item<3-> A collider at NUF2: TPX2 $\to$ NUF2
+    \item<4-> Both: a \alert{hidden common cause}
+  \end{itemize}
+\end{column}
+\end{columns}
+\source{K562 Perturb-seq (Replogle et al., \emph{Cell} 2022), 10,691 control, 212 TPX2- and 404 NUF2-knockdown cells. G2/M genes: Tirosh et al., \emph{Science} 2016.}
+
+\note{
+  \begin{itemize}
+    \item Back to TPX2 and NUF2 from the start of the workshop:
+          correlated in control cells ($r = 0.27$), yet silencing either one
+          leaves the other unchanged. Treat each knockdown as a context
+          variable, as in JCI.
+    \item Silencing TPX2 is independent of NUF2, but dependent once we fix
+          TPX2: the signature of a collider, Silence TPX2 $\to$ TPX2
+          $\leftarrow$ NUF2. The NUF2 knockdown gives the mirror image.
+    \item The two conclusions point the same edge both ways. No DAG over
+          these four variables fits all four tests. PC has to pick one: it
+          reports NUF2 $\to$ TPX2, which the NUF2 knockdown refutes.
+    \item A hidden common cause fits everything: both are G2/M genes that rise
+          and fall with the cell-cycle phase, which nobody measured. PC
+          assumes every common cause is in the data; here it is not.
+  \end{itemize}
+}
+\end{frame}
+
+% FCI and PAG marks; pgmpy has no FCI yet (pgmpy_issues.md #19): expected output drawn by hand
+\begin{frame}{FCI: Discovery That Allows Hidden Causes}
+\begin{columns}[c]
+\begin{column}{0.44\textwidth}
+  \centering
+  \begin{tikzpicture}[mk/.style={font=\footnotesize,anchor=west},
+                      v/.style={var,minimum width=0.6cm}]
+    \foreach \y/\l/\r/\lab in {2.4/{-}/{>}/{$A$ causes $B$},
+                               1.6/{<}/{>}/{hidden common cause},
+                               0.8/{o}/{>}/{$B$ does not cause $A$},
+                               0.0/{o}/{o}/{data cannot tell}} {
+      \node[v] (a) at (0,\y) {$A$};
+      \node[v] (b) at (1.9,\y) {$B$};
+      \node[mk] at (2.4,\y) {\lab};
+    }
+    \draw[->,thick] (0.32,2.4) -- (1.58,2.4);
+    \draw[<->,thick] (0.32,1.6) -- (1.58,1.6);
+    \draw[->,thick] (0.42,0.8) -- (1.58,0.8); \draw[thick,fill=white] (0.37,0.8) circle (2.2pt);
+    \draw[thick] (0.42,0.0) -- (1.48,0.0); \draw[thick,fill=white] (0.37,0.0) circle (2.2pt);
+    \draw[thick,fill=white] (1.53,0.0) circle (2.2pt);
+  \end{tikzpicture}
+\end{column}
+\begin{column}{0.54\textwidth}
+  \centering
+  \visible<2->{%
+  \begin{tikzpicture}[var/.append style={minimum width=1.3cm},
+                      kd/.style={var,draw=mred!70,fill=mred!6}]
+    \node[kd] (sT) at (0,1.5) {Silence TPX2};
+    \node[kd] (sN) at (4.2,1.5) {Silence NUF2};
+    \node[var] (T) at (0,0) {TPX2};
+    \node[var] (N) at (4.2,0) {NUF2};
+    \draw[cause] (sT) -- (T); \draw[cause] (sN) -- (N);
+    \draw[<->,very thick,mpurp] (T) -- node[below,font=\footnotesize]{hidden cause} (N);
+  \end{tikzpicture}}
+  \par\vspace{0.8em}
+  \visible<3->{\figplaceholder{6}{pgmpy \texttt{FCI} code and output\\(planned: \texttt{pgmpy\_issues.md} \#19)}}
+\end{column}
+\end{columns}
+\source{FCI: Spirtes, Glymour \& Scheines, \emph{Causation, Prediction, and Search}, 2000; complete orientation rules: J. Zhang, \emph{Artificial Intelligence} 2008.}
+
+\note{
+  \begin{itemize}
+    \item FCI (Fast Causal Inference) drops PC's assumption that every common
+          cause is measured. Its output, a partial ancestral graph (PAG),
+          marks each edge end with what the data can and cannot say.
+    \item An arrowhead at $B$: $B$ does not cause $A$. A tail: $A$ causes
+          $B$. A circle: undecided. Arrowheads at both ends: neither causes
+          the other, so the association must come from a hidden common cause.
+    \item On the knockdown data FCI would return TPX2 $\leftrightarrow$
+          NUF2: a hidden common cause, no effect either way, exactly what the
+          two knockdowns show. (Drawn by hand from the four tests, with the
+          two knockdown indicators declared as having no causes; FCI is not
+          in pgmpy yet, the code goes here once it is.)
+    \item Why it matters for the next block: with hidden common causes,
+          ``adjust for the parents'' no longer works, and identification
+          becomes a real question.
+  \end{itemize}
+}
+\end{frame}
+
+% numbers: notebooks/src/07_causal_discovery.py (sections 5-6); BIC on 3,000 held-out control cells
+\begin{frame}{Validating a Learned Graph}
+\centering
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{@{}lccc@{}}
+  \toprule
+  K562, 19 genes & PC & Hill climbing & Correlation \\
+  \midrule
+  BIC on held-out cells & $-21{,}138$ & \alert<2>{$-21{,}062$} & -- \\
+  \visible<3->{Knockdown responses right} & \visible<3->{40\%} & \visible<3->{\alert<3>{23\%}} & \visible<3->{53\%} \\
+  \bottomrule
+\end{tabular}
+\par\vspace{0.3em}
+{\footnotesize\color{black!55}\visible<3->{base rate: 26\% of genes respond to a knockdown}}
+
+\vspace{1.4em}
+\begin{itemize}
+  \item<2-> The score prefers hill climbing
+  \item<3-> The knockdowns prefer PC, and plain correlation
+  \item<4-> Check against interventions, not only scores
+\end{itemize}
+\source{Score vs.\ accuracy: Constantinou et al., IJAR 2021. Causal vs.\ non-causal methods: Chevalley et al.\ (CausalBench), Commun.\ Biol.\ 2025.}
+
+\note{
+  \begin{itemize}
+    \item Two ways to validate. Without a reference, score the graph on
+          held-out data: BIC, or the independences it implies (Fisher's
+          $C$). With a reference graph, compare edges (SHD, adjacency and
+          orientation confusion matrices), as for Sachs in the notebook.
+    \item On 3,000 held-out control cells, BIC prefers hill climbing
+          ($-21{,}062$ vs.\ $-21{,}138$).
+    \item The knockdowns say otherwise. Predict that the descendants of a
+          knocked-down gene respond, and check on the knockdown cells: PC's
+          graph is right for 30 of 75 predictions, hill climbing's for 34 of
+          145, below the base rate of 26\%.
+    \item A non-causal baseline, ``genes correlated with the target
+          respond'', is right for 55 of 104, mostly ribosomal genes. Neither
+          graph predicts the cell-cycle knockdowns (0 of 32 for PC).
+    \item The same two lessons as the literature: a better score is not a
+          more accurate graph (Constantinou et al.), and causal methods need
+          not beat non-causal ones on real data (CausalBench). Interventions
+          are the test that counts.
+  \end{itemize}
+}
+\end{frame}
+
+
+% notebook: notebooks/src/07_causal_discovery.py
+\begin{frame}{Hands-On: Causal Discovery}
+\centering
+\handson{07\_causal\_discovery.ipynb}{
+  \item Learn graphs with time tiers and with drug indicators
+  \item Two knockdowns and a hidden common cause
+  \item Check the learned gene network against knockdown cells
+  \item Take-home: validation metrics; discovery in a pipeline
+}
+
+\note{
+  \begin{itemize}
+    \item Live (about 25 minutes). Census: 4 of 16 PC edges point back in time
+          without tiers, none of 19 with them. Take-home: the learned graph
+          gives the adjustment sets \{Age, Race, Native\} and \{Age, Sex,
+          Race\} for education and income, and puts hours and marital status
+          downstream of education. Sachs with drug indicators:
+          U0126 moves Erk, PMA moves Raf and PKA, G0076 moves 7 of 11; all 8
+          protein edges are oriented and 4 agree with the consensus graph
+          (none of 4 without the drugs).
+    \item TPX2 and NUF2: PC reports NUF2 $\to$ TPX2, refuted by the NUF2
+          knockdown; the four tests point to a hidden common cause.
+    \item Knockdowns: the PC graph is right for 30 of 75 predicted responders
+          (40\%, base rate 26\%); none of its 32 cell-cycle predictions holds.
+    \item Take-home: metrics disagree (BIC prefers hill climbing, which is
+          right for only 23\% of responders); \texttt{GridSearchCV} over PC's
+          significance level in a log-transform pipeline (backup slide).
+  \end{itemize}
+}
+\end{frame}

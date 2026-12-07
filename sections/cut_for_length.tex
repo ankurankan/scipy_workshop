@@ -1,0 +1,872 @@
+% cut_for_length.tex -- slides cut or merged on 2026-12-06 to shorten the deck.
+% NOT included in main.tex. Kept only so they can be recovered: move a frame
+% back into the section file named above it. Numbers refer to the cut list
+% agreed on 2026-12-06 (97 -> 77 slides).
+
+% ---------------------------------------------------------------------------
+% CUT (item 2) from sections/1_motivating_examples.tex: the storks pair shows the same pattern with a real common cause
+% predictive analysis of the example above (output checked by check_snippets.py)
+\begin{frame}[fragile]{A Regression Says: Stop Nicolas Cage}
+\begin{columns}[T]
+\begin{column}{0.64\textwidth}
+\begin{lstlisting}[name=pred]
+import pandas as pd
+import statsmodels.formula.api as smf
+
+d = pd.read_csv("data/cage_drownings.dat", sep=" ")
+fit = smf.ols("drownings ~ films", data=d).fit()
+print(fit.params.round(2).to_string())
+print(f"R2 = {fit.rsquared:.2f}")
+\end{lstlisting}
+\begin{lstlisting}[style=output]
+Intercept    87.13
+films         5.82
+R2 = 0.44
+\end{lstlisting}
+\end{column}
+\begin{column}{0.33\textwidth}
+  \centering
+  \predictflow{One fewer film\\$\Rightarrow$ 5.8 fewer\\drownings a year}
+              {Pay Nicolas Cage\\not to act}
+\end{column}
+\end{columns}
+\vfill
+\evidence{No mechanism links the two. Eleven data points, and a pattern this strong turns up by chance when enough series are compared.}
+
+\note{
+  \begin{itemize}
+    \item An ordinary least-squares regression with \texttt{statsmodels}'
+          formula interface (the same syntax as R's \texttt{lm}):
+          drownings $= 87.1 + 5.8 \times$ films, $R^2 = 0.44$.
+    \item Read as a recipe for action, the model says each film Cage skips
+          saves about six lives.
+    \item Nothing about the fit is wrong; the question is. A model that
+          predicts well tells us nothing about what happens when we
+          intervene.
+  \end{itemize}
+}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% CUT (item 3) from sections/1_motivating_examples.tex: arrow direction is shown with real knockdowns in section 2
+% reverse causation, with Levitt's city data
+\begin{frame}{Do Police Cause Crime?}
+\begin{columns}[c]
+\begin{column}{0.58\textwidth}
+  \centering
+  % data: data/police_crime.dat (data/police_crime.py)
+  \begin{tikzpicture}
+    \begin{axis}[width=7.6cm,height=5.8cm,axis lines=left,
+        xmin=0,xmax=700,ymin=0,ymax=2900,
+        xlabel={Police officers per 100k residents},
+        ylabel={Violent crimes per 100k residents}]
+      \addplot[only marks,mark=*,mark size=2pt,black!60]
+        table[x=police,y=violent] {data/police_crime.dat};
+      % OLS fit, violent ~ police (same fit as the code slide)
+      \addplot[mred,thick,dashed,mark=none]
+        table[x=police,y={create col/linear regression={x=police,y=violent}}]
+        {data/police_crime.dat};
+    \end{axis}
+  \end{tikzpicture}
+\end{column}
+\begin{column}{0.38\textwidth}
+  \begin{itemize}
+    \item 59 US cities, 1971--1992
+    \item $r = 0.60$
+  \end{itemize}
+  \vspace{0.8em}
+  \visible<2->{%
+  \begin{tikzpicture}
+    \node[var] (C) at (0,0) {Crime};
+    \node[var] (P) at (3.4,0) {Police};
+    \draw[cause] (C) -- node[above,font=\footnotesize]{cities hire} (P);
+  \end{tikzpicture}}
+
+  \vspace{0.8em}
+  \visible<3->{\alert{Direction is not in the data}}
+\end{column}
+\end{columns}
+\source{S.\,D. Levitt, \emph{Using electoral cycles in police hiring to estimate the effect of police on crime}, AER 1997; data from J. McCrary's replication archive.}
+
+\note{
+  \begin{itemize}
+    \item Levitt's data: sworn officers and reported violent crimes for 59
+          large US cities, 1971--1992 (FBI Uniform Crime Reports). Each dot
+          is a city's average. Cities with more police have more crime,
+          $r = 0.60$.
+    \item Do police cause crime? Mostly the reverse: cities with more crime
+          hire more police.
+    \item Levitt used extra hiring in mayoral election years as a natural
+          experiment and found that police reduce violent crime. The
+          estimates were later disputed (McCrary 2002), which shows how hard
+          this question is.
+    \item Teaser: from observational data alone, the direction of an arrow
+          often cannot be determined.
+  \end{itemize}
+}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% CUT (item 3) from sections/1_motivating_examples.tex: see above
+% predictive analysis of the example above (output checked by check_snippets.py)
+\begin{frame}[fragile]{A Regression Says: Cut the Police}
+\begin{columns}[T]
+\begin{column}{0.64\textwidth}
+\begin{lstlisting}[name=pred]
+d = pd.read_csv("data/police_crime.dat", sep=" ")
+fit = smf.ols("violent ~ police", data=d).fit()
+print(fit.params.round(2).to_string())
+print(f"R2 = {fit.rsquared:.2f}")
+print(f"p = {fit.pvalues['police']:.0e}")
+\end{lstlisting}
+\begin{lstlisting}[style=output]
+Intercept    326.32
+police         3.56
+R2 = 0.36
+p = 6e-07
+\end{lstlisting}
+\end{column}
+\begin{column}{0.33\textwidth}
+  \centering
+  \predictflow{10 fewer officers\\per 100k $\Rightarrow$ 36 fewer\\violent crimes}
+              {Cut police\\to cut crime}
+\end{column}
+\end{columns}
+\vfill
+\evidence{Studies that use increases in police unrelated to crime find \emph{less} violent crime (Levitt 1997, 2002; Chalfin \& McCrary 2018).}
+
+\note{
+  \begin{itemize}
+    \item Across Levitt's 59 cities: violent crimes per 100k
+          $= 326 + 3.6 \times$ officers per 100k, $R^2 = 0.36$.
+    \item Taken literally, firing police lowers crime.
+    \item The arrow mostly runs the other way. Studies that isolate changes in
+          police numbers unrelated to crime find that more police means less
+          violent crime: Levitt's election-year hiring (his estimates became
+          imprecise after McCrary's 2002 correction; Levitt 2002 used
+          firefighter hiring instead), and Chalfin \& McCrary (REStat 2018),
+          elasticity of violent crime about $-0.34$.
+  \end{itemize}
+}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% CUT (item 1) from sections/1_motivating_examples.tex: merged into 'Does Hormone Therapy Protect the Heart?'
+% predictive analysis of the example above
+\begin{frame}{A Model Says: Prescribe Hormone Therapy}
+\centering
+\predictive{Heart disease\\given therapy, adjusted\\for age and risk factors}
+           {Users: 44\% lower risk\\(RR $= 0.56$)}
+           {Prescribe hormones\\to prevent\\heart disease}
+           {Randomized trial (WHI 2002): 29\% \emph{higher} risk of heart
+            disease (HR $= 1.29$). The trial was stopped early.}
+
+\note{
+  \begin{itemize}
+    \item The Nurses' Health Study model was not naive: it adjusted for age
+          and the usual cardiovascular risk factors.
+    \item It still could not adjust for what made women choose hormone
+          therapy (health, wealth, health-consciousness), which was not
+          measured.
+    \item The decision it supported was taken: hormone therapy was widely
+          prescribed partly for heart protection until 2002.
+  \end{itemize}
+}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% CUT (item 4) from sections/2_unknown_graphs.tex: the protein data are introduced in section 7, where they are used
+\begin{frame}{Signalling Proteins: Chain or Common Cause?}
+\centering
+\begin{tikzpicture}[var/.append style={minimum width=1.2cm}]
+  % chain
+  \draw[panel] (0,0) rectangle (4.4,3.6);
+  \node[font=\bfseries] at (2.2,3.2) {Chain};
+  \node[var] (E1) at (0.9,1.2) {Erk};
+  \node[var] (A1) at (3.5,1.2) {Akt};
+  \draw[cause] (E1) -- (A1);
+  % fork
+  \draw[panel] (4.8,0) rectangle (9.2,3.6);
+  \node[font=\bfseries] at (7.0,3.2) {Common cause};
+  \node[var] (P2) at (7.0,2.3) {PKA};
+  \node[var] (E2) at (5.7,1.2) {Erk};
+  \node[var] (A2) at (8.3,1.2) {Akt};
+  \draw[cause] (P2) -- (E2); \draw[cause] (P2) -- (A2);
+  % known network
+  \begin{scope}[visible on=<2->]
+    \draw[panel] (9.6,0) rectangle (14.0,3.6);
+    \node[font=\bfseries] at (11.8,3.2) {Both};
+    \node[var] (P3) at (11.8,2.3) {PKA};
+    \node[var] (E3) at (10.5,1.2) {Erk};
+    \node[var] (A3) at (13.1,1.2) {Akt};
+    \draw[cause] (P3) -- (E3); \draw[cause] (P3) -- (A3);
+    \draw[cause,posgreen,very thick] (E3) -- (A3);
+    \node[font=\small,text=posgreen] at (11.8,0.45) {found with interventions};
+  \end{scope}
+\end{tikzpicture}
+
+\vspace{0.8em}
+\takeaway{11 proteins, 853 unperturbed T cells: $r(\mathrm{Erk}, \mathrm{Akt}) = 0.87$ fits every panel}
+\source{K. Sachs et al., \emph{Causal protein-signaling networks derived from multiparameter single-cell data}, Science 2005; data in \texttt{pgmpy.datasets}.}
+
+\note{
+  \begin{itemize}
+    \item Classic causal-discovery dataset: 11 phosphorylated proteins and
+          lipids measured in single human T cells, with nine stimulation and
+          inhibition conditions. In the unperturbed condition (853 cells),
+          Erk and Akt correlate at 0.87; PKA correlates with both (0.36,
+          0.42).
+    \item Chain, common cause, or both? With 11 variables there are
+          $3.2 \times 10^{22}$ possible DAGs, and the observational data fit
+          many of them equally well.
+    \item Using the inhibitor and activator conditions, Sachs et al.\
+          predicted Erk $\to$ Akt and that perturbing Erk should not affect
+          PKA, and confirmed both experimentally (as reproduced in Scutari's
+          bnlearn HOWTO).
+    \item Also striking: the textbook link Mek $\to$ Erk has $r = 0.02$ in
+          these data. Absence of correlation does not rule out causation.
+  \end{itemize}
+}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% CUT (item 5) from sections/3_causal_graphs.tex: a parameter-count argument that nothing later uses
+% why factorization matters: parameter counts (log10 scale)
+\begin{frame}{Why the Factorization Matters}
+\begin{columns}[c]
+\begin{column}{0.56\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=7.4cm,height=5.4cm,
+        xmin=0,xmax=650,ymin=0,ymax=200,
+        xlabel={number of on/off genes},
+        ylabel={numbers to estimate},
+        ytick={0,50,100,150,200},
+        yticklabel={$10^{\pgfmathprintnumber{\tick}}$},
+        tick label style={font=\footnotesize},
+        label style={font=\footnotesize},
+        axis lines=left,clip=false]
+      \addplot[very thick,black!55,domain=0:622,samples=2] {x*log10(2)};
+      \node[ann,font=\footnotesize,anchor=south east,black!60] at (axis cs:560,170) {full table: $2^n - 1$};
+      \addplot[visible on=<2->,very thick,posgreen,domain=1:622,samples=60] {log10(8*x)};
+      \node[visible on=<2->,ann,font=\footnotesize,anchor=south,text=posgreen] at (axis cs:420,24) {graph, $\leq 3$ parents: $\leq 8n$};
+      \draw[visible on=<3->,dashed,thick,mblue] (axis cs:0,5.21) -- (axis cs:650,5.21);
+      \node[visible on=<3->,ann,font=\footnotesize,anchor=south west,text=mblue] at (axis cs:40,62) {cells in the data: $1.6 \times 10^5$};
+      \draw[visible on=<3->,mblue,thin] (axis cs:100,61) -- (axis cs:100,6);
+      \fill[black!55] (axis cs:622,187.2) circle (2pt);
+      \node[ann,font=\footnotesize,anchor=west] at (axis cs:622,187.2) {$10^{187}$};
+    \end{axis}
+  \end{tikzpicture}
+\end{column}
+\begin{column}{0.42\textwidth}
+  \begin{itemize}
+    \item No graph: $10^{187}$ numbers
+    \item<2-> Sparse graph: about 5,000
+    \item<3-> Data: 162,751 cells
+  \end{itemize}
+  \begin{block}<2->{Parameter count}
+    $n$ binary variables, at most $k$ parents each:
+    \[ 2^n - 1 \;\;\longrightarrow\;\; \leq n\,2^{k} \]
+  \end{block}
+\end{column}
+\end{columns}
+
+\note{
+  \begin{itemize}
+    \item Why bother with the factorization? Take the 622 genes of the
+          K562 knockdown data from the When the Graph Is Unknown section and
+          pretend each is simply on or off.
+    \item Writing down their joint distribution as one big table needs
+          $2^{622} - 1 \approx 10^{187}$ numbers. No dataset will ever fill
+          that table.
+    \item If each gene listens to at most 3 others, each node needs at most
+          $2^3 = 8$ numbers: $622 \times 8 = 4{,}976$ in total. That fits
+          comfortably under the 162,751 cells we actually have.
+    \item The graph is what makes learning from data possible at all. The
+          price is the assumptions in the missing arrows.
+  \end{itemize}
+}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% CUT (item 7) from sections/3_causal_graphs.tex: the chains slide introduces the valve picture
+\begin{frame}{Association Flows Along Paths}
+\begin{columns}[c]
+\begin{column}{0.56\textwidth}
+  \centering
+  \begin{tikzpicture}[flow/.style={line width=4pt,mblue!35,line cap=round}]
+    \incomegraph
+    \begin{scope}[on background layer]
+      \draw[flow,visible on=<2->] (A.center) -- (E.center) -- (O.center);
+    \end{scope}
+    \pic[visible on=<2->] at ([xshift=-0.35cm,yshift=0.42cm]E.north east) {valve=open};
+    \pic[visible on=<3->] at ([xshift=-0.45cm,yshift=0.42cm]O.north) {valve=shut};
+    \pic[visible on=<3->] at ([yshift=-0.42cm]I.south) {valve=shut};
+    \node[visible on=<3->,ann,font=\footnotesize,text=mred] at (2.4,2.5) {Sex $\cdots$ Education: blocked};
+    \node[ann,font=\footnotesize,text=mblue,visible on=<2->] at (2.5,0.4) {Age $\cdots$ Occupation:\\flows};
+  \end{tikzpicture}
+\end{column}
+\begin{column}{0.42\textwidth}
+  \begin{itemize}
+    \item Association flows along paths
+    \item Arrow direction does not matter
+    \item<2-> Each middle node is a \alert{valve}
+  \end{itemize}
+  \vspace{0.6em}
+  \visible<2->{%
+  \begin{tikzpicture}
+    \pic at (0,0) {valve=open};  \node[anchor=west,font=\footnotesize] at (0.3,0) {open: lets association through};
+    \pic at (0,-0.55) {valve=shut}; \node[anchor=west,font=\footnotesize] at (0.3,-0.55) {shut: blocks it};
+  \end{tikzpicture}}
+\end{column}
+\end{columns}
+
+\note{
+  \begin{itemize}
+    \item A picture to carry through the section: association is like water
+          in pipes. Two variables are associated if water can get from one
+          to the other along some path in the graph, whichever way the
+          arrows point.
+    \item Every node in the middle of a path acts as a valve. Age and
+          occupation: the path runs through education, the valve is open,
+          so older people have different occupations even though age does
+          not affect occupation directly.
+    \item Sex and education: every path between them runs into a collider,
+          occupation or income, and those valves are shut. Our graph claims
+          they are unassociated.
+    \item Which valves are open, and how conditioning flips them, is all
+          there is to it: three patterns, next.
+  \end{itemize}
+}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% CUT (item 9) from sections/4_interventions_confounding.tex: the ability graph returns in sections 5 and 8
+% restored: hidden common causes in the workshop data
+\begin{frame}{Hidden Common Causes in the Income Data}
+\begin{columns}[c]
+\begin{column}{0.48\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \node[var] (E) at (0,0) {Education};
+    \node[var] (I) at (3.4,0) {Income};
+    \node[latvar] (U) at (1.7,1.4) {Ability};
+    \draw[cause] (E) -- node[above,font=\large\bfseries,mred]{?} (I);
+    \draw[latcause] (U) -- (E);
+    \draw[latcause] (U) -- (I);
+    \begin{scope}[visible on=<2->]
+      \node[latvar] (F) at (1.7,-1.4) {Family wealth};
+      \draw[latcause] (F) -- (E);
+      \draw[latcause] (F) -- (I);
+    \end{scope}
+  \end{tikzpicture}
+\end{column}
+\begin{column}{0.48\textwidth}
+  \begin{itemize}
+    \item Ability is not in the census
+    \item<2-> Nor is family wealth
+    \item<3-> Randomization would cut both
+    \item<4-> Sensitivity: how strong?
+  \end{itemize}
+\end{column}
+\end{columns}
+\source{D. Card, \emph{The causal effect of education on earnings}, Handbook of Labor Economics, Vol.\ 3A, 1999.}
+
+\note{
+  \begin{itemize}
+    \item Same structure as Fisher's gene, in our own data: ability and
+          family background plausibly raise both education and income, and
+          the census records neither.
+    \item If education were randomized (like the emails), these arrows
+          would be cut. It is not, so the data mix the effect of education
+          with these hidden causes.
+    \item We cannot measure them, but we can ask how strong they would have
+          to be to change the conclusion (last block).
+  \end{itemize}
+}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% CUT (item 11) from sections/6_building_the_graph.tex: merged into the section bridge
+\begin{frame}{Three Routes to a Causal Graph}
+\centering
+\begin{tikzpicture}
+  \node[stage] (k) at (0,2) {\textbf{By hand}\\[2pt]\scriptsize domain knowledge};
+  \node[stage] (c) at (5,2) {\textbf{Combined}\\[2pt]\scriptsize knowledge + data};
+  \node[stage] (d) at (10,2) {\textbf{From data}\\[2pt]\scriptsize causal discovery};
+  \node[stage,draw=posgreen!70,fill=posgreen!7] (g) at (5,-0.3) {\textbf{Causal graph}};
+  \draw[cause] (k) -- (g);
+  \draw[cause] (c) -- (g);
+  \draw[cause] (d) -- (g);
+  \node[ann] at (0,0.85) {marketing, income};
+  \node[ann] at (5,3.15) {census, proteins};
+  \node[ann] at (10,0.85) {genes};
+\end{tikzpicture}
+
+\vspace{1em}
+\plan{11}{
+  \item When each route is appropriate: how much is known vs.\ how many variables
+  \item This section: by hand, then checking; next section: combined and from data
+}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% CUT (item 12) from sections/7_causal_discovery.tex: merged into 'Orienting the Remaining Edges'
+\begin{frame}{Combining Knowledge and Data}
+\begin{columns}[c]
+\begin{column}{0.48\textwidth}
+  \plan{6.3}{
+    \item Required / forbidden edges, temporal tiers
+    \item Expert-in-the-loop: discovery proposes, expert decides
+    \item Resolves directions that data cannot
+  }
+\end{column}
+\begin{column}{0.48\textwidth}
+  \centering
+  \figplaceholder{6}{Graph before / after\\adding constraints}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% CUT (item 12) from sections/7_causal_discovery.tex: merged into 'Orienting the Remaining Edges'
+\begin{frame}{Interventional Data in Discovery}
+\begin{columns}[c]
+\begin{column}{0.48\textwidth}
+  \plan{6.3}{
+    \item Pool all conditions; one indicator per intervention (JCI)
+    \item Indicators have no parents: put them in the first tier
+    \item Drug $\to$ protein edges are causal and orient protein edges
+    \item Sachs: all 8 edges oriented, 4 as consensus
+  }
+\end{column}
+\begin{column}{0.48\textwidth}
+  \centering
+  \figplaceholder{6}{Sachs: drug indicators $\to$ proteins\\(PC with drugs first)}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% CUT (item 13) from sections/7_causal_discovery.tex: merged into 'Validating a Learned Graph'
+\begin{frame}{Biology: Predicting Knockdown Responses}
+\begin{columns}[c]
+\begin{column}{0.48\textwidth}
+  \plan{6.3}{
+    \item Learn the graph from unperturbed cells only
+    \item Predict which genes respond when gene $A$ is silenced (descendants of $A$)
+    \item Check the predictions against the knockdown cells
+  }
+\end{column}
+\begin{column}{0.48\textwidth}
+  \centering
+  \figplaceholder{6}{Predicted vs.\ observed\\responders (precision/recall)}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% CUT (item 15) from sections/8_identification.tex: the bridge and the identification slide make the same point
+% callback to section 4: the simulator gave the doing numbers; real data do not come with one
+\begin{frame}{We Want Doing, We Have Seeing}
+\centering
+\begin{tikzpicture}[box/.style={rounded corners=4pt,thick,text width=4.4cm,
+                                align=center,inner sep=7pt}]
+  \node[box,draw=black!45,fill=black!4] (have) at (0,0) {%
+    {\bfseries Records of 700 patients}\\[0.5em]
+    \begin{tabular}{lc}
+      got A & 0.78 \\
+      got B & 0.83
+    \end{tabular}\\[0.5em]
+    {\footnotesize\color{black!60}seeing: $P(R \mid T)$}};
+  \node[box,draw=posgreen!80,fill=posgreen!8] (want) at (7.6,0) {%
+    {\bfseries The question}\\[0.5em]
+    \begin{tabular}{lc}
+      give everyone A & \alert{?} \\
+      give everyone B & \alert{?}
+    \end{tabular}\\[0.5em]
+    {\footnotesize\color{black!60}doing: $P(R \mid \cdo(T))$}};
+  \draw[->,very thick,black!50] (have) -- node[above,font=\Large\bfseries,text=mred]{?} (want);
+\end{tikzpicture}
+
+\vspace{1.4em}
+\begin{minipage}{0.8\textwidth}
+\begin{itemize}
+  \item<2-> The simulator answered: 0.83 and 0.78
+  \item<3-> Real data come without a simulator
+\end{itemize}
+\end{minipage}
+
+\vspace{0.8em}
+\visible<4->{\takeaway{Can the records alone answer the doing question?}}
+
+\note{
+  \begin{itemize}
+    \item The smallest example of that question: back to the kidney
+          stones. The records show seeing: patients who
+          \emph{got} A recovered 78\% of the time. The question is about
+          doing: what if we \emph{gave} everyone A?
+    \item In the Interventions section we answered it by rewriting one line of
+          the simulator: 0.83 for A, 0.78 for B. But we could do that only
+          because we wrote the simulator ourselves.
+    \item In real life we get the 700 records, not the program that
+          generated them. Can the records, together with the graph, still give
+          0.83? That is the identification question.
+  \end{itemize}
+}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% CUT (item 16) from sections/8_identification.tex: folded into 'Experiments Measure Doing Directly'
+\begin{frame}{Most Questions Cannot Be Randomized}
+\centering
+\begin{tikzpicture}[var/.append style={minimum width=1.3cm},
+                    bd/.style={line width=4pt,line cap=round,mred,opacity=0.3}]
+  \foreach \x/\t/\why in {0/Education/too slow and costly,
+                          4.8/Smoking/unethical,
+                          9.6/Email campaigns/already happened} {
+    \draw[panel] (\x,0) rectangle ++(4.2,3.4);
+    \node[font=\bfseries] at (\x+2.1,3.0) {\t};
+    \node[font=\footnotesize,text=black!60] at (\x+2.1,0.35) {\why};
+  }
+  % back doors, drawn under the nodes (the panels would hide a background layer)
+  \foreach \x in {0,4.8,9.6}
+    \draw[bd,visible on=<2->] (\x+0.85,1.1) -- (\x+2.1,2.2) -- (\x+3.35,1.1);
+  % education
+  \node[var] (X1) at (0.85,1.1) {Education}; \node[var] (Y1) at (3.35,1.1) {Income};
+  \node[latvar] (Z1) at (2.1,2.2) {Ability};
+  \draw[cause] (X1) -- (Y1); \draw[latcause] (Z1) -- (X1); \draw[latcause] (Z1) -- (Y1);
+  % smoking
+  \node[var] (X2) at (5.65,1.1) {Smoking}; \node[var] (Y2) at (8.15,1.1) {Cancer};
+  \node[latvar] (Z2) at (6.9,2.2) {Gene};
+  \draw[cause] (X2) -- (Y2); \draw[latcause] (Z2) -- (X2); \draw[latcause] (Z2) -- (Y2);
+  % past campaigns
+  \node[var] (X3) at (10.45,1.1) {Email}; \node[var] (Y3) at (12.95,1.1) {Visit};
+  \node[var] (Z3) at (11.7,2.2) {Past spending};
+  \draw[cause] (X3) -- (Y3); \draw[cause] (Z3) -- (X3); \draw[cause] (Z3) -- (Y3);
+\end{tikzpicture}
+
+\vspace{1.2em}
+\visible<3->{\takeaway{Usually we have only seeing data, plus what we know about the causes}}
+
+\note{
+  \begin{itemize}
+    \item The email experiment is the exception. We cannot assign people
+          years of schooling at random (it takes decades and costs a fortune),
+          we may not make people smoke, and last year's targeted campaign has
+          already happened: the marketing team sent emails to the best
+          customers.
+    \item In all three, a back door is open (red): a common cause of
+          treatment and outcome. Sometimes it is recorded (past spending),
+          sometimes not (ability, Fisher's gene).
+    \item So the realistic situation is observational data plus a graph that
+          encodes what we know. Identification asks what that combination can
+          tell us.
+  \end{itemize}
+}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% CUT (item 18) from sections/9_estimation_sensitivity.tex: the targeted campaign is introduced in section 8
+\begin{frame}{Breaking the Randomization}
+\centering
+\begin{tikzpicture}[node distance=0.9cm]
+  \node[stage] (rct) {\textbf{Hillstrom RCT}\\[2pt]\scriptsize all 64k customers};
+  \node[stage,right=of rct,draw=mred!70,fill=mred!6,text width=3.3cm] (sub) {\textbf{Biased subsample}\\[2pt]\scriptsize selection depends on\\treatment \& covariates};
+  \node[stage,right=of sub] (est) {\textbf{Estimators}\\[2pt]\scriptsize naive, adjusted, ML};
+  \draw[->,very thick,mred!70] (rct) -- (sub);
+  \draw[->,very thick,mblue!70] (sub) -- (est);
+  \node[stage,below=0.9cm of rct,draw=posgreen!70,fill=posgreen!7] (truth) {\textbf{True effect}\\[2pt]\scriptsize difference in means};
+  \draw[->,very thick,posgreen!70] (rct) -- (truth);
+  \draw[<->,thick,dashed,black!50] (truth.east) -| node[pos=0.25,above,ann]{compare} (est.south);
+\end{tikzpicture}
+
+\vspace{0.8em}
+\plan{11}{
+  \item The experiment provides the ground truth; the subsample mimics observational data
+  \item The targeted campaign of the Identification section: 32,034 customers, 67\% emailed
+  \item Emailed customers are kept more often if they spent more and bought recently
+}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% CUT (item 19) from sections/9_estimation_sensitivity.tex: merged into 'Estimates With and Without a Ground Truth'
+\begin{frame}{Income: Estimating the Effect of Education}
+\begin{columns}[c]
+\begin{column}{0.48\textwidth}
+  \plan{6.3}{
+    \item No ground truth: estimates rest on the graph
+    \item Same estimators as the marketing case
+    \item Motivates sensitivity analysis
+  }
+\end{column}
+\begin{column}{0.48\textwidth}
+  \centering
+  \figplaceholder{6}{Effect estimates for\\education $\rightarrow$ income}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% CUT (item 20) from sections/10_wrap_up.tex: unwritten; overlaps the three routes
+\begin{frame}{Choosing an Approach}
+\centering
+\figplaceholder{9}{Decision guide: experiment available? domain knowledge?\\how many variables? $\rightarrow$ graph route, estimator}
+
+\vspace{0.6em}
+\plan{11}{
+  \item Recap of where each dataset sits in the guide
+}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% CUT (storks example, removed everywhere at the user's request) from sections/1_motivating_examples.tex
+% fork whose common cause (land area) is in the data
+\begin{frame}{Do Storks Deliver Babies?}
+\begin{columns}[c]
+\begin{column}{0.58\textwidth}
+  \centering
+  % data: data/storks.dat (Matthews 2000, Table 1; bubble = sqrt(area)/120)
+  \begin{tikzpicture}
+    \begin{axis}[width=7.6cm,height=5.8cm,axis lines=left,
+        xmin=-1500,xmax=32000,ymin=0,ymax=1700,
+        scaled x ticks=false,xtick={0,10000,20000,30000},
+        xticklabels={0,10k,20k,30k},
+        xlabel={Stork breeding pairs},ylabel={Births (thousands per year)}]
+      \addplot[visible on=<1>,only marks,mark=*,mark size=2pt,black!60]
+        table[x=storks,y=birthrate] {data/storks.dat};
+      \addplot[visible on=<2->,scatter,only marks,mark=*,
+          scatter/use mapped color={draw=mblue,fill=mblue!35},
+          visualization depends on={\thisrow{bubble} \as \msize},
+          scatter/@pre marker code/.append style={/tikz/mark size=\msize}]
+        table[x=storks,y=birthrate] {data/storks.dat};
+      % OLS fit, births ~ storks (same fit as the code slide)
+      \addplot[mred,thick,dashed,mark=none]
+        table[x=storks,y={create col/linear regression={x=storks,y=birthrate}}]
+        {data/storks.dat};
+      \node[visible on=<2->,font=\footnotesize,anchor=east] at (axis cs:24000,1576) {Turkey};
+      \node[visible on=<2->,font=\footnotesize,anchor=east] at (axis cs:28400,610) {Poland};
+      \node[visible on=<2->,font=\footnotesize,anchor=west] at (axis cs:4600,901) {Germany};
+      \node[visible on=<2->,font=\footnotesize,anchor=west] at (axis cs:1300,760) {France};
+    \end{axis}
+  \end{tikzpicture}
+\end{column}
+\begin{column}{0.38\textwidth}
+  \begin{itemize}
+    \item 17 European countries
+    \item $r = 0.62$, $p = 0.008$
+    \item<2-> Bubble size: land area
+    \item<3-> Given area: $r = 0.27$, $p = 0.31$
+  \end{itemize}
+\end{column}
+\end{columns}
+\source{R. Matthews, \emph{Storks deliver babies (p = 0.008)}, Teaching Statistics 2000; data from its Table 1.}
+
+\note{
+  \begin{itemize}
+    \item Real data, published in \emph{Teaching Statistics}: breeding pairs
+          of white storks and births per year in 17 European countries
+          (1980--1990). Correlation 0.62, significant at $p = 0.008$.
+    \item The table also lists each country's land area. Large countries
+          have room for more storks \emph{and} have more people, so more
+          births ($r = 0.58$ with storks, $0.92$ with births).
+    \item Holding area fixed (partial correlation, computed from the same
+          table), the association drops to 0.27 and is no longer
+          significant. A common cause, and here we can measure it.
+          Returns as a \emph{fork}.
+  \end{itemize}
+}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% CUT (storks example, removed everywhere at the user's request) from sections/1_motivating_examples.tex
+% predictive analysis of the example above (output checked by check_snippets.py)
+\begin{frame}[fragile]{A Regression Says: Import Storks}
+\begin{columns}[T]
+\begin{column}{0.64\textwidth}
+\begin{lstlisting}[name=pred]
+import pandas as pd
+import statsmodels.formula.api as smf
+
+d = pd.read_csv("data/storks.dat", sep=" ")
+fit = smf.ols("birthrate ~ storks", data=d).fit()
+print(fit.params.round(3).to_string())
+print(f"p = {fit.pvalues['storks']:.3f}")
+\end{lstlisting}
+\begin{lstlisting}[style=output]
+Intercept    225.029
+storks         0.029
+p = 0.008
+\end{lstlisting}
+\end{column}
+\begin{column}{0.33\textwidth}
+  \centering
+  \predictflow{+1{,}000 stork pairs\\$\Rightarrow$ +29{,}000\\births a year}
+              {Import storks to\\raise birth rates}
+\end{column}
+\end{columns}
+\vfill
+\evidence{With land area added to the regression, the stork coefficient drops from 0.029 to 0.006 ($p = 0.31$).}
+
+\note{
+  \begin{itemize}
+    \item An ordinary least-squares regression with \texttt{statsmodels}'
+          formula interface (the same syntax as R's \texttt{lm}). Births are
+          in thousands per year, so the coefficient 0.029 means 29 more
+          births per stork pair. Highly significant, $R^2 = 0.38$.
+    \item As a forecast across countries this is fine. As a policy it is
+          absurd.
+    \item Adding land area ($R^2$ rises to 0.86) shrinks the stork
+          coefficient by 80\% and it is no longer significant. Here the
+          confounder was measured; usually it is not.
+  \end{itemize}
+}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% CUT (storks example, removed everywhere at the user's request) from sections/3_causal_graphs.tex
+\begin{frame}{Forks: A Common Cause Creates Association}
+\begin{columns}[c]
+\begin{column}{0.5\textwidth}
+  \centering
+  \begin{tikzpicture}[var/.append style={minimum width=1.6cm}]
+    \node[var,alt=<2->{obsvar}{}] (A) at (2.2,1.5) {Land area};
+    \node[var] (S) at (0,0) {Storks};
+    \node[var] (B) at (4.4,0) {Births};
+    \draw[cause] (A) -- (S); \draw[cause] (A) -- (B);
+    \pic[visible on=<1>] at ([yshift=0.45cm]A.north) {valve=open};
+    \pic[visible on=<2->] at ([yshift=0.45cm]A.north) {valve=shut};
+  \end{tikzpicture}
+  \par\vspace{1.2em}
+  $S \not\ci B$ \qquad \visible<2->{$S \ci B \mid A$}
+\end{column}
+\begin{column}{0.48\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[ybar,width=6.0cm,height=4.8cm,bar width=1.0cm,bar shift=0pt,
+        ymin=0,ymax=0.75,ylabel={correlation},clip=false,
+        xmin=0.4,xmax=2.6,xtick={1,2},
+        xticklabels={17 countries,{same land area}},
+        axis lines=left,
+        tick label style={font=\footnotesize},label style={font=\footnotesize}]
+      \addplot[fill=black!35,draw=black!60] coordinates {(1,0.62)};
+      \addplot[visible on=<2->,fill=black!15,draw=black!60] coordinates {(2,0.27)};
+      \node[anchor=south,font=\footnotesize] at (axis cs:1,0.62) {0.62};
+      \node[visible on=<2->,anchor=south,font=\footnotesize] at (axis cs:2,0.27) {0.27};
+    \end{axis}
+  \end{tikzpicture}
+  \par{\footnotesize\color{black!55}\visible<2->{partial correlation, $p = 0.31$}}
+\end{column}
+\end{columns}
+\source{R. Matthews, \emph{Storks deliver babies ($p = 0.008$)}, Teaching Statistics 22(2), 2000.}
+
+\note{
+  \begin{itemize}
+    \item The storks from the start. Land area is a common cause: large
+          countries have more storks and more births. The valve at area is
+          open, so storks and births are associated (r = 0.62 across 17
+          European countries).
+    \item Condition on area (compare countries of the same size; here, the
+          partial correlation after regressing both on area): the
+          correlation drops to 0.27, with $p = 0.31$. The valve is shut.
+    \item Same rule as the chain: conditioning on the middle of a fork shuts
+          the valve.
+    \item Hormone therapy was a fork too: healthier women both took HRT and
+          had fewer heart attacks.
+  \end{itemize}
+}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% CUT (storks example, removed everywhere at the user's request) from sections/3_causal_graphs.tex
+\begin{frame}{Missing Arrows Are Testable}
+\begin{columns}[c]
+\begin{column}{0.5\textwidth}
+  \centering
+  \begin{tikzpicture}[var/.append style={minimum width=1.5cm}]
+    \node[font=\footnotesize\bfseries,anchor=west] at (-0.8,3.3) {Graph 1};
+    \node[var] (S1) at (0,2.5) {Storks};
+    \node[var] (B1) at (4.2,2.5) {Births};
+    \node[var] (A1) at (2.1,3.3) {Land area};
+    \draw[cause] (A1) -- (S1); \draw[cause] (A1) -- (B1); \draw[cause] (S1) -- (B1);
+    \node[ann,font=\footnotesize] at (2.1,1.9) {all arrows: implies nothing};
+    \begin{scope}[visible on=<2->]
+      \node[font=\footnotesize\bfseries,anchor=west] at (-0.8,0.9) {Graph 2};
+      \node[var] (S2) at (0,0.1) {Storks};
+      \node[var] (B2) at (4.2,0.1) {Births};
+      \node[var] (A2) at (2.1,0.9) {Land area};
+      \draw[cause] (A2) -- (S2); \draw[cause] (A2) -- (B2);
+      \draw[thick,dashed,black!25] (S2) -- (B2);
+      \node[ann,font=\footnotesize,text=mred] at (2.1,-0.5) {implies $S \ci B \mid A$};
+    \end{scope}
+  \end{tikzpicture}
+\end{column}
+\begin{column}{0.48\textwidth}
+  \begin{itemize}
+    \item<2-> Missing arrow $\Rightarrow$ an independence
+    \item<3-> Data: partial $r = 0.27$, $p = 0.31$
+    \item<3-> Graph 2 \alert{survives} the test
+  \end{itemize}
+  \vspace{0.5em}
+  \visible<4->{\takeaway{A test can reject a graph, never prove it}}
+\end{column}
+\end{columns}
+\source{Data: R. Matthews, Teaching Statistics 22(2), 2000 (17 European countries).}
+
+\note{
+  \begin{itemize}
+    \item Graph 1 has every arrow: it is compatible with any data, so it
+          makes no prediction we could check.
+    \item Graph 2 drops storks $\rightarrow$ births. By $d$-separation it
+          predicts that storks and births are independent once land area is
+          fixed.
+    \item The data agree: partial correlation 0.27, $p = 0.31$ with 17
+          countries. Graph 2 is not rejected.
+    \item Not rejected is not proven: with 17 countries the test has little
+          power. This is the basis of the Building and Checking block: list
+          every independence a graph implies and test each one.
+  \end{itemize}
+}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% CUT (section 2 restructure: folded into 'Seeing Filters, Doing Rewrites'; the
+% subsection divider 'Intervening on the Causal Graph' marks the turn) from sections/4_interventions_confounding.tex
+% bridge: a graph predicts what we see; decisions are about acting
+\begin{frame}{What Does a Graph Say About Acting?}
+\centering
+\begin{tikzpicture}[var/.append style={minimum width=1.4cm}]
+  \draw[panel] (0,-0.9) rectangle (5.6,2.9);
+  \node[font=\small\bfseries] at (2.8,2.55) {Seeing};
+  \node[var] (S1) at (2.8,1.7) {Stone size};
+  \node[obsvar] (T1) at (1.0,0.5) {Treatment};
+  \node[var] (R1) at (4.6,0.5) {Recovery};
+  \draw[cause] (S1) -- (T1); \draw[cause] (S1) -- (R1); \draw[cause] (T1) -- (R1);
+  \node[font=\footnotesize] at (2.8,-0.45) {patients who \emph{got} A: 0.78};
+  \begin{scope}[visible on=<2->]
+    \draw[panel] (6.4,-0.9) rectangle (12.0,2.9);
+    \node[font=\small\bfseries] at (9.2,2.55) {Doing};
+    \node[var] (S2) at (9.2,1.7) {Stone size};
+    \node[intvar] (T2) at (7.4,0.5) {Treatment};
+    \node[var] (R2) at (11.0,0.5) {Recovery};
+    \draw[cause] (S2) -- (T2); \draw[cause] (S2) -- (R2); \draw[cause] (T2) -- (R2);
+    \node[font=\footnotesize] at (9.2,-0.45) {if we \emph{give} everyone A: \alert{?}};
+  \end{scope}
+\end{tikzpicture}
+
+\vspace{1.4em}
+\visible<3->{\takeaway{The graph predicts what we see. Decisions need what happens if we act.}}
+
+\note{
+  \begin{itemize}
+    \item So far: the shape of a graph says which variables move together
+          and which are independent, those claims can be tested, and its tables
+          quantify each arrow.
+    \item But every decision from the motivating examples was about acting:
+          give everyone treatment A, knock down TPX2. Seeing (patients who
+          happened to get A) is not doing (giving A to everyone).
+    \item Next: what the graph says when we intervene, and why the
+          two answers differ.
+  \end{itemize}
+}
+\end{frame}

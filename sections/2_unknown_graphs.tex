@@ -1,0 +1,297 @@
+% 2_unknown_graphs.tex -- Section 1: When Prediction Misleads, part 2: when the causes
+% are unknown (0:00-0:20). No \section of its own: the outline is compressed.
+% Included from main.tex via \input.
+% Gene regulation: K562 Perturb-seq, yeast knockouts. (The Sachs signalling
+% proteins are introduced in section 7; their slide is in cut_for_length.tex.)
+% Numbers: data/k562_knockouts.py, Maathuis et al. 2010.
+
+
+\begin{frame}{Which Gene Regulates Which?}
+\begin{columns}[c]
+\begin{column}{0.48\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \node[var] (A1) at (0,3.4) {TPX2};
+    \node[var] (B1) at (3.4,3.4) {NUF2};
+    \draw[cause] (A1) -- (B1);
+    \node[var] (A2) at (0,2.1) {TPX2};
+    \node[var] (B2) at (3.4,2.1) {NUF2};
+    \draw[cause] (B2) -- (A2);
+    \node[var] (A3) at (0,0) {TPX2};
+    \node[var] (B3) at (3.4,0) {NUF2};
+    \node[latvar] (U3) at (1.7,0.95) {?};
+    \draw[latcause] (U3) -- (A3);
+    \draw[latcause] (U3) -- (B3);
+    \node[ann] at (1.7,-0.75) {$r = 0.27$ in all three};
+  \end{tikzpicture}
+\end{column}
+\begin{column}{0.48\textwidth}
+  \begin{itemize}
+    \item Perturb-seq: 622 genes, 163k cells
+    \item 193,131 gene pairs
+    \item Interactions largely unknown
+    \item Each gene knocked down in turn
+  \end{itemize}
+\end{column}
+\end{columns}
+\source{Perturb-seq: J.\,M. Replogle et al., Cell 2022; subset from CausalBench (M. Chevalley et al., Commun.\ Biol.\ 2025), in \texttt{pgmpy.datasets}.}
+
+\note{
+  \begin{itemize}
+    \item Data: genome-scale Perturb-seq in K562 (a leukaemia cell line).
+          Each cell gets a CRISPRi guide that represses one gene, and its
+          whole transcriptome is read. The CausalBench subset has 622 genes
+          and 162,751 cells: 10,691 unperturbed (non-targeting), 118,787 with
+          one of the 622 genes knocked down, and the rest with a knockdown of
+          a gene outside the 622. It loads with
+          \texttt{load\_dataset("causalbench\_k562")}.
+    \item In the kidney stones or the birth weights we could guess the hidden
+          variable. Here, nobody can draw the graph: 622 genes give 193,131
+          pairs, and for most of them the biology is unknown.
+    \item TPX2 and NUF2 are correlated ($r = 0.27$ in unperturbed cells).
+          The three graphs fit that equally well. Observational data alone
+          cannot choose; knockdowns can.
+  \end{itemize}
+}
+\end{frame}
+
+\begin{frame}{Correlated Genes Without a Causal Link}
+\begin{columns}[c]
+\begin{column}{0.5\textwidth}
+  \centering
+  % data: data/k562_seedo.dat (data/k562_knockouts.py)
+  \begin{tikzpicture}
+    \begin{axis}[width=6.6cm,height=6.0cm,ybar,bar width=1.2cm,bar shift=0pt,
+        ymin=-55,ymax=8,ytick={-40,-20,0},axis lines=left,
+        ylabel={Change in NUF2 (\%)},
+        symbolic x coords={See,Do},xtick={See,Do},enlarge x limits=0.5,
+        xticklabels={Cells without\\TPX2,TPX2\\knocked down},
+        xticklabel style={align=center}]
+      \addplot[fill=black!30,draw=black!55] coordinates {(See,-45)};
+      \addplot[visible on=<2->,fill=posgreen!55,draw=posgreen] coordinates {(Do,-2)};
+      \draw[dashed,black!60] ({rel axis cs:0,0} |- {axis cs:See,0})
+        -- ({rel axis cs:1,0} |- {axis cs:See,0});
+      \node[anchor=north] at (axis cs:See,-45) {$-45\%$};
+      \node[visible on=<2->,anchor=north] at (axis cs:Do,-2) {$-2\%$};
+    \end{axis}
+  \end{tikzpicture}
+\end{column}
+\begin{column}{0.46\textwidth}
+  \centering
+  \begin{tikzpicture}[visible on=<3->]
+    \node[var] (A) at (0,0) {TPX2};
+    \node[var] (B) at (3.2,0) {NUF2};
+    \node[latvar] (U) at (1.6,1.2) {Cell cycle};
+    \draw[latcause] (U) -- (A);
+    \draw[latcause] (U) -- (B);
+  \end{tikzpicture}
+
+  \vspace{0.8em}
+  \begin{itemize}
+    \item Seeing: 10,691 unperturbed cells
+    \item<2-> Doing: TPX2 knocked down
+    \item<2-> Reverse: TPX2 also unchanged
+    \item<3-> Common cause: cell-cycle phase
+  \end{itemize}
+\end{column}
+\end{columns}
+\source{Data: Replogle et al.\ 2022 via CausalBench; computed in \texttt{data/k562\_knockouts.py}.}
+
+\note{
+  \begin{itemize}
+    \item Seeing: among unperturbed cells, the 14\% with no TPX2 detected
+          have 45\% less NUF2 than average.
+    \item Doing: in the 212 cells where TPX2 is knocked down (TPX2 $-100\%$),
+          NUF2 changes by only $-2\%$ ($t = -0.7$). The reverse also holds:
+          knocking down NUF2 (404 cells) changes TPX2 by $+3\%$, although
+          seeing suggests $-20\%$.
+    \item Neither gene drives the other. Both are mitosis genes: in the cells
+          without TPX2, every other G2/M gene is 28--60\% lower, S-phase
+          genes are not lower, and the median gene changes by $-3\%$. These
+          are simply cells outside mitosis.
+    \item The cell cycle is a known hidden confounder in single-cell data
+          (Buettner et al., Nat.\ Biotechnol.\ 2015; G2/M and S genes from
+          Tirosh et al., Science 2016).
+  \end{itemize}
+}
+\end{frame}
+
+% predictive analysis of the example above (output checked by check_snippets.py)
+\begin{frame}[fragile]{A Model Says: Knock Down TPX2 to Lower NUF2}
+\begin{columns}[T]
+\begin{column}{0.64\textwidth}
+\begin{lstlisting}[name=pred]
+# one row per cell: normalized TPX2 and NUF2
+g = pd.read_csv("data/k562_tpx2_nuf2.csv")
+ctrl = g[g.knockdown == "none"]  # unperturbed
+fit = smf.ols("NUF2 ~ I(TPX2 > 0)", data=ctrl).fit()
+no_tpx2 = fit.params["Intercept"]  # if TPX2 = 0
+drop = no_tpx2 / ctrl.NUF2.mean() - 1
+print(f"NUF2 without TPX2: {drop:+.0%}")
+\end{lstlisting}
+\begin{lstlisting}[style=output]
+NUF2 without TPX2: -45%
+\end{lstlisting}
+\end{column}
+\begin{column}{0.33\textwidth}
+  \centering
+  \predictflow{No TPX2\\$\Rightarrow$ 45\% less\\NUF2}
+              {Target TPX2\\to lower NUF2}
+\end{column}
+\end{columns}
+\vfill
+\evidence{Knocking down TPX2 (212 cells) changes NUF2 by $-2\%$ ($t = -0.7$). Both genes simply follow the cell cycle.}
+
+\note{
+  \begin{itemize}
+    \item Normalized counts of the two genes, one row per cell
+          (\texttt{data/k562\_tpx2\_nuf2.csv}). The intercept of the
+          regression on the indicator \texttt{TPX2 > 0} is the mean NUF2 in
+          cells without TPX2. A plain linear regression on TPX2 gives a
+          similar answer ($-42\%$).
+    \item Any predictive model trained on unperturbed cells learns that TPX2
+          predicts NUF2, and it predicts well.
+    \item Used to choose a drug target, it fails: the association runs
+          through a variable nobody measured directly, the cell-cycle phase.
+  \end{itemize}
+}
+\end{frame}
+
+\begin{frame}{Knockdowns Reveal the Direction}
+\begin{columns}[c]
+\begin{column}{0.5\textwidth}
+  \centering
+  % data: data/k562_direction.dat (data/k562_knockouts.py)
+  \begin{tikzpicture}
+    \begin{axis}[width=6.6cm,height=6.0cm,ybar,bar width=1.2cm,bar shift=0pt,
+        ymin=-35,ymax=8,ytick={-30,-20,-10,0},axis lines=left,
+        ylabel={Change in the other gene (\%)},
+        symbolic x coords={S6,L5},xtick={S6,L5},enlarge x limits=0.5,
+        xticklabels={RPS6\\knocked down,RPL5\\knocked down},
+        xticklabel style={align=center}]
+      \addplot[fill=posgreen!55,draw=posgreen] coordinates {(S6,-28) (L5,0)};
+      \draw[dashed,black!60] ({rel axis cs:0,0} |- {axis cs:S6,0})
+        -- ({rel axis cs:1,0} |- {axis cs:S6,0});
+      \node[anchor=north] at (axis cs:S6,-28) {RPL5 $-28\%$};
+      \node[anchor=north] at (axis cs:L5,-0.5) {RPS6 $0\%$};
+    \end{axis}
+  \end{tikzpicture}
+\end{column}
+\begin{column}{0.46\textwidth}
+  \centering
+  \begin{tikzpicture}[visible on=<2->]
+    \node[var] (A) at (0,0) {RPS6};
+    \node[var] (B) at (3.2,0) {RPL5};
+    \draw[cause] (A) -- (B);
+  \end{tikzpicture}
+
+  \vspace{0.8em}
+  \begin{itemize}
+    \item Two ribosomal genes, $r = 0.47$
+    \item Correlation is symmetric
+    \item Knockdowns are not
+  \end{itemize}
+\end{column}
+\end{columns}
+\source{Data: Replogle et al.\ 2022 via CausalBench; computed in \texttt{data/k562\_knockouts.py}.}
+
+\note{
+  \begin{itemize}
+    \item RPS6 and RPL5 are correlated in unperturbed cells ($r = 0.47$).
+          From that alone, either could drive the other.
+    \item Knocking down RPS6 (166 cells, RPS6 $-95\%$) lowers RPL5 by 28\%
+          ($t = -14.8$). Knocking down RPL5 (140 cells, RPL5 $-94\%$) leaves
+          RPS6 unchanged ($t = -0.8$).
+    \item The effect need not be direct: RPS6 knockdown lowers most
+          ribosomal-protein genes (median $-27\%$), RPL5 knockdown barely
+          moves them ($-7\%$). The arrow is a total effect.
+    \item A non-ribosomal pair with the same pattern: ABCE1 knockdown lowers
+          NCL by 32\%, NCL knockdown changes ABCE1 by $-1\%$ ($r = 0.20$).
+  \end{itemize}
+}
+\end{frame}
+
+
+\begin{frame}{Can Observational Data Predict Knockouts?}
+\begin{columns}[c]
+\begin{column}{0.56\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=7.4cm,height=6.0cm,ybar,bar width=0.9cm,bar shift=0pt,
+        ymin=0,ymax=40,ytick={0,10,20,30,40},axis lines=left,
+        ylabel={True effects in the top 50},
+        symbolic x coords={Random,Elastic,Lasso,IDA},
+        xtick={Random,Elastic,Lasso,IDA},enlarge x limits=0.18,
+        xticklabels={Random,Elastic-\\net,Lasso,IDA\\(causal)},
+        xticklabel style={align=center}]
+      \addplot[fill=black!12,draw=black!45] coordinates {(Random,5)};
+      \addplot[fill=black!30,draw=black!55] coordinates {(Elastic,8) (Lasso,10)};
+      \addplot[visible on=<2->,fill=posgreen!55,draw=posgreen] coordinates {(IDA,33)};
+      \node[anchor=south] at (axis cs:Random,5) {5};
+      \node[anchor=south] at (axis cs:Elastic,8) {8};
+      \node[anchor=south] at (axis cs:Lasso,10) {10};
+      \node[visible on=<2->,anchor=south] at (axis cs:IDA,33) {33};
+    \end{axis}
+  \end{tikzpicture}
+\end{column}
+\begin{column}{0.4\textwidth}
+  \begin{itemize}
+    \item Yeast: 5,361 genes, 63 samples
+    \item Truth: 234 gene deletions
+    \item Target: top 10\% of effects
+    \item<2-> \alert{Causal method: 3$\times$ more}
+  \end{itemize}
+\end{column}
+\end{columns}
+\source{M.\,H. Maathuis et al., \emph{Predicting causal effects in large-scale systems from observational data}, Nat.\ Methods 2010; data: T.\,R. Hughes et al., Cell 2000.}
+
+\note{
+  \begin{itemize}
+    \item The same question at genome scale. Observational data: expression
+          of 5,361 yeast genes in 63 wild-type cultures. Ground truth: 234
+          single-gene deletion mutants from the same compendium.
+    \item Each method ranks the gene pairs by predicted effect, using only
+          the observational data. Target: the top 10\% of the effects
+          measured in the deletion mutants.
+    \item Among the top 50 predictions: random guessing finds $5 \pm 2.1$,
+          Elastic-net 8, Lasso 10, and IDA, a causal method that estimates
+          the graph first, 33.
+    \item Lasso and Elastic-net are good predictors, but in the authors'
+          words they are ``not designed for causal inference''. The authors
+          add that such predictions cannot replace experiments, but can
+          choose which experiments to run.
+  \end{itemize}
+}
+\end{frame}
+
+% end of section 1: notebooks/src/01_motivating_examples.py and 02_unknown_graphs.py
+\begin{frame}{Hands-On: When Prediction Misleads}
+\centering
+\handson[Notebooks:]{01\_motivating\_examples.ipynb\\02\_unknown\_graphs.ipynb}{
+  \item Now (01): kidney stones, add stone size
+  \item Later (01): the change that reverses each other model
+  \item Later (02): test the TPX2 prediction on knockdown cells
+  \item Later (02): correlations vs.\ a known protein network
+}
+
+\note{
+  \begin{itemize}
+    \item Notebook 01 repeats the code of every predictive slide, then asks
+          for a one-line change: add stone size (kidney), drop the
+          conditioning on birth weight, test the toss against 50\%. Two more
+          examples are in the notebook only: chance correlations (Cage) and
+          reverse causation (police and crime).
+    \item Do only the kidney-stone exercise live (about 3 minutes): with
+          stone size in the regression, B's $+0.046$ becomes $-0.054$.
+          Its first cell checks the environment (pandas, statsmodels,
+          scikit-learn and a recent enough pgmpy), so broken installs show up
+          before the pgmpy notebooks.
+    \item Notebook 02 is take-home. Silencing TPX2 removes it from every cell
+          but moves NUF2 by $-2\%$ (predicted $-45\%$); silencing NUF2 moves
+          TPX2 by $+3\%$ (predicted $-20\%$). Its second half uses the Sachs
+          signalling proteins: only 7 of the 20 known edges have
+          $|r| \geq 0.2$ (Mek--Erk: $r = 0.02$). pgmpy downloads the Sachs
+          data, so it needs a network connection the first time.
+  \end{itemize}
+}
+\end{frame}

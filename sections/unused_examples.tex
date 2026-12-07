@@ -1,0 +1,235 @@
+% unused_examples.tex -- examples dropped after the source audit.
+% NOT included in main.tex. Kept only so they can be recovered.
+
+% DROPPED: solid source (NEJM 2012) but no published per-country data; replaced by storks
+\begin{frame}{Chocolate and Nobel Prizes}
+\begin{columns}[c]
+\begin{column}{0.56\textwidth}
+  \centering
+  \figplaceholder{7.4}{Messerli (2012), Figure~1:\\chocolate consumption per capita vs.\\Nobel laureates per 10 million}
+  % \includegraphics[width=\linewidth]{figs/messerli_chocolate_nobel.png}
+\end{column}
+\begin{column}{0.4\textwidth}
+  \begin{itemize}
+    \item 23 countries
+    \item Correlation $r = 0.79$
+    \item $p < 0.0001$
+  \end{itemize}
+  \vspace{1.2em}
+  \visible<2->{\alert{Should countries subsidize chocolate?}}
+\end{column}
+\end{columns}
+\source{F.\,H. Messerli, \emph{Chocolate consumption, cognitive function, and Nobel laureates}, NEJM 2012.}
+
+\note{
+  \begin{itemize}
+    \item Published in the NEJM in 2012, half as a joke: the more chocolate a
+          country eats per person, the more Nobel laureates it has per capita.
+    \item Ask the room: should a government that wants more Nobel prizes
+          hand out chocolate? Collect alternative explanations (wealth,
+          education spending, reverse causation).
+    \item Do not resolve it yet: it returns as a \emph{fork} in the causal
+          graphs section.
+  \end{itemize}
+}
+\end{frame}
+
+% DROPPED: earlier version without data; replaced by the version plotting Levitt's city data
+\begin{frame}{Do Police Cause Crime?}
+\begin{columns}[c]
+\begin{column}{0.5\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \node[var] (P) at (-0.4,1.6) {Police};
+    \node[var] (C) at (3.8,1.6) {Crime};
+    \draw[cause] (P) -- node[above,font=\large\bfseries,mred]{?} (C);
+    \node[ann,font=\footnotesize] at (1.7,0.95) {what the correlation suggests};
+    \begin{scope}[visible on=<2->]
+      \node[var] (P2) at (-0.4,-0.4) {Police};
+      \node[var] (C2) at (3.8,-0.4) {Crime};
+      \draw[cause] (C2) -- node[above=1pt,font=\footnotesize]{cities hire police} (P2);
+      \node[ann,font=\footnotesize] at (1.7,-1.05) {reverse causation};
+    \end{scope}
+  \end{tikzpicture}
+\end{column}
+\begin{column}{0.46\textwidth}
+  \begin{itemize}
+    \item More police, more crime
+    \item<2-> Crime drives police hiring
+    \item<3-> Direction is not in the data
+  \end{itemize}
+\end{column}
+\end{columns}
+\source{S.\,D. Levitt, \emph{Using electoral cycles in police hiring to estimate the effect of police on crime}, AER 1997.}
+
+\note{
+  \begin{itemize}
+    \item Cities with more police officers report more crime. Do police
+          cause crime?
+    \item Mostly the reverse: cities with a crime problem hire more police.
+          The association is real, but the arrow points the other way.
+    \item Levitt (1997) used extra police hiring in election years as a
+          natural experiment and found that police reduce violent crime
+          (the estimates were later disputed, McCrary 2002).
+    \item Teaser for the next block: from observational data alone, the
+          direction of an arrow often cannot be determined.
+  \end{itemize}
+}
+\end{frame}
+
+% DROPPED: synthetic data, no source; replaced by the birth-weight paradox
+\begin{frame}{Why Are Great Restaurants in Bad Locations?}
+\alt<2->{\colorlet{closedc}{black!12}\colorlet{survc}{mblue}}%
+        {\colorlet{closedc}{black!55}\colorlet{survc}{black!55}}%
+\begin{columns}[c]
+\begin{column}{0.5\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=6.8cm,height=6.0cm,
+        xmin=0,xmax=1,ymin=0,ymax=1,
+        xtick=\empty,ytick=\empty,axis lines=left,
+        xlabel={Food quality},ylabel={Location quality}]
+      \addplot[only marks,mark=*,mark size=2pt,color=closedc]
+        table[x=food,y=location] {data/restaurants_closed.dat};
+      \addplot[only marks,mark=*,mark size=2pt,color=survc]
+        table[x=food,y=location] {data/restaurants_survived.dat};
+      \addplot[visible on=<2->,mblue,very thick,dashed,domain=0.21:0.95,samples=2]
+        {1.077 - 0.638*x};
+    \end{axis}
+  \end{tikzpicture}\\
+  {\footnotesize\color{black!55} synthetic data}
+\end{column}
+\begin{column}{0.46\textwidth}
+  \begin{itemize}
+    \item All restaurants: $r = 0.00$
+    \item<2-> Survivors only: $r = \alert{-0.66}$
+  \end{itemize}
+\end{column}
+\end{columns}
+
+\vspace{0.6em}
+\visible<3->{\takeaway{Survival needs good food \emph{or} a good location, so among survivors the two trade off}}
+
+\note{
+  \begin{itemize}
+    \item Synthetic data (\texttt{data/restaurants.py}): food and location
+          are drawn independently, so across all restaurants that opened
+          there is no relation.
+    \item A restaurant survives only if food + location is high enough.
+          Look only at the survivors (the ones you can visit or review),
+          and a negative relation appears: great food in bad locations,
+          mediocre food in great locations.
+    \item Same mechanism as ``why are attractive people less nice'', or
+          hospitalised patients. Returns as a \emph{collider}.
+  \end{itemize}
+}
+\end{frame}
+
+% DROPPED: popular story is largely legend (Casselman, AMS 2016); no data
+\begin{frame}{Where Should the Armor Go?}
+\begin{columns}[c]
+\begin{column}{0.52\textwidth}
+  \centering
+  % schematic four-engine bomber, top view; red dots = holes on returning planes
+  \begin{tikzpicture}[scale=0.9,
+      body/.style={fill=black!12,draw=black!55,thick,line join=round},
+      hole/.style={circle,fill=mred,inner sep=0pt,minimum size=4pt},
+      armor/.style={fill=posgreen!55,draw=posgreen,thick}]
+    % wings
+    \draw[body] (0.28,0.9) -- (3.6,0.45) to[out=0,in=0] (3.6,0.05) -- (0.28,-0.15) -- cycle;
+    \draw[body] (-0.28,0.9) -- (-3.6,0.45) to[out=180,in=180] (-3.6,0.05) -- (-0.28,-0.15) -- cycle;
+    % tailplane
+    \draw[body] (0.15,-1.75) -- (1.3,-1.95) to[out=0,in=0] (1.3,-2.2) -- (0.13,-2.2) -- cycle;
+    \draw[body] (-0.15,-1.75) -- (-1.3,-1.95) to[out=180,in=180] (-1.3,-2.2) -- (-0.13,-2.2) -- cycle;
+    % fuselage
+    \draw[body] (0,2.3) to[out=0,in=90] (0.28,1.8) -- (0.28,0.2) -- (0.12,-2.3)
+      -- (-0.12,-2.3) -- (-0.28,0.2) -- (-0.28,1.8) to[out=90,in=180] (0,2.3) -- cycle;
+    % engines and cockpit
+    \foreach \x in {-2.1,-1.1,1.1,2.1}
+      \draw[body,rounded corners=2pt] (\x-0.14,0.05) rectangle (\x+0.14,1.0);
+    \draw[body] (0,1.85) ellipse (0.15 and 0.28);
+    % bullet holes on the planes that returned
+    \foreach \p in {(2.6,0.4),(2.9,0.2),(3.25,0.3),(2.45,0.15),(1.6,0.35),(0.6,0.4),
+                    (-2.7,0.35),(-3.0,0.2),(-2.5,0.15),(-3.3,0.3),(-1.6,0.45),(-0.65,0.25),
+                    (0.1,-0.4),(-0.12,-0.8),(0.08,-1.1),(-0.05,-0.55),(0.12,-1.4),(-0.1,-1.6),
+                    (0.7,-2.0),(1.0,-2.05),(-0.8,-2.0),(-0.5,-2.1)}
+      \node[hole] at \p {};
+    % armor goes where the survivors have no holes
+    \begin{scope}[visible on=<3->]
+      \foreach \x in {-2.1,-1.1,1.1,2.1}
+        \draw[armor,rounded corners=2pt] (\x-0.14,0.05) rectangle (\x+0.14,1.0);
+      \draw[armor] (0,1.85) ellipse (0.15 and 0.28);
+    \end{scope}
+  \end{tikzpicture}\\[0.3em]
+  {\footnotesize\color{black!55} schematic: \textcolor{mred}{$\bullet$} hits on returning planes}
+\end{column}
+\begin{column}{0.44\textwidth}
+  \begin{itemize}
+    \item Holes on returning planes
+    \item<2-> Hits elsewhere: plane lost
+    \item<3-> \alert{Armor the unharmed areas}
+  \end{itemize}
+\end{column}
+\end{columns}
+\source{A. Wald, \emph{A method of estimating plane vulnerability based on damage of survivors}, SRG memo, 1943.}
+
+\note{
+  \begin{itemize}
+    \item WWII: engineers mapped bullet holes on bombers returning from
+          missions and proposed adding armor where the holes clustered.
+    \item Abraham Wald (Statistical Research Group, Columbia): we only see
+          the planes that came back. Planes hit in the engines did not.
+          Armor goes where the survivors have \emph{no} holes.
+    \item Same mechanism as the restaurants: we only observe units that
+          passed a filter (survival). The popular version of the story is
+          embellished; Wald's 1943 memo on estimating vulnerability from
+          survivors is real.
+  \end{itemize}
+}
+\end{frame}
+
+% DROPPED: hypothetical firefighter example, no source or data
+\begin{frame}{Prediction Is Not Causation}
+\centering
+\begin{tikzpicture}[font=\small]
+  \draw[rounded corners=8pt,fill=black!3,draw=black!25] (0,0) rectangle (6.6,4.2);
+  \draw[rounded corners=8pt,fill=black!3,draw=black!25] (7.0,0) rectangle (13.6,4.2);
+  \node[font=\bfseries] at (3.3,3.8) {Prediction};
+  \node[font=\bfseries] at (10.3,3.8) {Intervention};
+  \node at (3.3,3.25) {Few firefighters: less damage?};
+  \node at (10.3,3.25) {What if we send fewer firefighters?};
+
+  % left graph: association only
+  \node[var] (LI) at (1.25,1.95) {Firefighters};
+  \node[var] (LD) at (5.35,1.95) {Damage};
+  \draw[<->,thick,dashed,black!55] (LI) -- (LD);
+
+  % right graph: the common cause appears on the second slide
+  \node[var] (RI) at (8.4,1.55) {Firefighters};
+  \node[var] (RD) at (12.2,1.55) {Damage};
+  \only<1>{\draw[<->,thick,dashed,black!55] (RI) -- (RD);}
+  \onslide<2->{
+    \node[var,draw=mpurp,fill=mpurp!8] (RT) at (10.3,2.6) {Fire};
+    \draw[cause,mpurp] (RT) -- (RI);
+    \draw[cause,mpurp] (RT) -- (RD);
+    \draw[cause] (RI) -- (RD);
+    \node[align=center] at (3.3,0.65)
+      {\textbf{Yes}\\ $P(\text{Damage} \mid \text{Firefighters})$};
+    \node[align=center] at (10.3,0.65)
+      {\textbf{More damage}\\ $P(\text{Damage} \mid \cdo(\text{Firefighters}))$};
+  }
+\end{tikzpicture}
+
+\note{
+  \begin{itemize}
+    \item Same data, two questions. Fires with few firefighters do have less
+          damage, so a predictive model is right to use the number of
+          firefighters as a feature.
+    \item The intervention is a what-if question: we set the number of
+          firefighters ourselves, whatever the fire. Big fires bring both
+          more firefighters and more damage; firefighters themselves reduce
+          damage. Sending fewer makes things worse. Answering what-if
+          questions needs a causal model.
+  \end{itemize}
+}
+\end{frame}
