@@ -1,8 +1,8 @@
 % 3_causal_graphs.tex -- Section 2: Causal Graphs and Interventions, part 1 (0:20-0:40)
 % The section continues in 4_interventions_confounding.tex.
 % Included from main.tex via \input.
-% Subsection 1, Properties of Causal Graphs: what a causal graph is (kidney
-% stones), and what its missing arrows claim (income). Subsection 2, Interpreting
+% Subsection 1, Properties of Causal Graphs: what a causal graph is (smoking,
+% Whickham), and what its missing arrows claim (income). Subsection 2, Interpreting
 % the Causal Graph: what its shape says about data we observe (valves,
 % d-separation, testing the claims, reading the income graph). Subsection 3,
 % Quantifying the Causal Graph: one table per node, the tables as a simulator.
@@ -33,12 +33,16 @@
 
 % bridge: the what-if questions of section 1 need the causal mechanism, which a causal graph represents
 \begin{frame}{Answering ``What If?'' Needs the Causal Mechanism}
+\begin{block}{Section 1: When Prediction Misleads}
+  Predictive models fit the data well, yet gave the wrong answer to every what-if
+\end{block}
+\vspace{1.2em}
 \centering
 \begin{tikzpicture}[arr/.style={->,very thick,black!35,shorten <=4pt,shorten >=4pt},
                     var/.append style={minimum width=1.4cm}]
   \node[align=left] (Q) {%
     \textbf{What if we \dots}\\[6pt]
-    give everyone treatment B?\\[3pt]
+    ban smoking?\\[3pt]
     knock down TPX2?\\[3pt]
     prescribe hormone therapy?};
   \node[align=center,right=1.3cm of Q,visible on=<2->] (M) {%
@@ -46,9 +50,9 @@
     how the data\\were generated};
   \draw[arr,visible on=<2->] (Q) -- (M);
   \begin{scope}[visible on=<3->]
-    \node[var,right=1.3cm of M,yshift=-0.7cm] (T) {Treatment};
-    \node[var,right=1.1cm of T] (R) {Recovery};
-    \node[var] (S) at ($(T)!0.5!(R)+(0,1.6)$) {Stone size};
+    \node[var,right=1.3cm of M,yshift=-0.7cm] (T) {Smoking};
+    \node[var,right=1.1cm of T] (R) {Death};
+    \node[var] (S) at ($(T)!0.5!(R)+(0,1.6)$) {Age};
     \draw[cause] (S) -- (T); \draw[cause] (S) -- (R); \draw[cause] (T) -- (R);
     \draw[arr] (M.east) -- (M.east -| T.west);
     \node[font=\bfseries,below=0.25cm of $(T.south)!0.5!(R.south)$] {Causal graph};
@@ -60,14 +64,16 @@
 
 \note{
   \begin{itemize}
-    \item Every example so far asked a what-if question: what happens if we
-          give everyone treatment B, knock down TPX2, prescribe hormone
-          therapy? The data gave associations, and the associations gave the
-          wrong answers.
+    \item Recap of section 1: in every example a predictive model fit the
+          data well, and in every example it answered the what-if question
+          wrongly. The regression said smokers live longer; the correlation said
+          knocking down TPX2 would lower NUF2; the observational studies said
+          hormone therapy protects the heart. The models learned
+          associations, and associations do not tell us what an action does.
     \item To answer a what-if question we need the true causal mechanism
-          behind the data: what sets each variable. For the kidney stones,
-          the doctor chooses the treatment by looking at the stone, and the
-          body responds to both.
+          behind the data: what sets each variable. For the Whickham women,
+          age decided who smoked (the older ones grew up when few women
+          smoked), and age and smoking together shape who dies.
     \item We represent that mechanism with a causal graph. This section: the
           properties of a causal graph, how to interpret its shape, how to
           quantify its arrows, and what happens when we intervene.
@@ -83,15 +89,15 @@
 \begin{column}{0.54\textwidth}
   \centering
   \begin{tikzpicture}[mech/.style={ann,font=\footnotesize,text=mblue}]
-    \node[var] (S) at (2.4,2.4) {Stone size};
-    \node[var] (T) at (0,0) {Treatment};
-    \node[var] (R) at (4.8,0) {Recovery};
+    \node[var] (S) at (2.4,2.4) {Age};
+    \node[var] (T) at (0,0) {Smoking};
+    \node[var] (R) at (4.8,0) {Death};
     \draw[cause] (S) -- (T);
     \draw[cause] (S) -- (R);
     \draw[cause] (T) -- (R);
-    \node[mech,visible on=<2->,above=3pt of S] {nature: 51\% small};
-    \node[mech,visible on=<3->,below=3pt of T] {doctor looks\\at the stone};
-    \node[mech,visible on=<4->,below=3pt of R] {body responds to\\stone and treatment};
+    \node[mech,visible on=<2->,above=3pt of S] {birth year: 82\% under 65};
+    \node[mech,visible on=<3->,below=3pt of T] {habits of\\her generation};
+    \node[mech,visible on=<4->,below=3pt of R] {body responds to\\age and smoking};
   \end{tikzpicture}
 \end{column}
 \begin{column}{0.44\textwidth}
@@ -109,15 +115,14 @@
 
 \note{
   \begin{itemize}
-    \item The kidney-stone graph of the previous slide, one node at a
-          time. Think of each variable as produced by its own little
-          mechanism.
-    \item Stone size is set by nature: 51\% of the 700 patients had small
-          stones. It listens to nothing in our graph.
-    \item Treatment is set by the doctor, who looks at the stone: A (open
-          surgery) for 77\% of large stones but only 24\% of small ones.
-    \item Recovery is set by the body, which responds to both the stone and
-          the treatment.
+    \item The smoking graph of the previous slide, one node at a time. Think
+          of each variable as produced by its own little mechanism.
+    \item Age is set by the birth year: 82\% of the 1,314 women were under
+          65 at the survey. It listens to nothing in our graph.
+    \item Smoking is set by habit, which depends on the generation: half of
+          the women under 65 smoked, but only a fifth of those 65 and over.
+    \item Death is set by the body, which responds to both age and
+          smoking.
     \item The graph records only who listens to whom. Formally: a structural
           causal model, one assignment per variable, with independent noise
           $U_i$ for everything we do not model. Acyclic: no variable listens
@@ -278,8 +283,8 @@
           genes may share other causes), so the valve shuts only partly. A
           confounder measured with error leaves part of the back door open;
           that remainder acts like a hidden common cause.
-    \item Hormone therapy was a fork too: healthier women both took HRT and
-          had fewer heart attacks.
+    \item Hormone therapy had a fork too, by one explanation: healthier
+          women were more likely both to take HRT and to avoid heart attacks.
   \end{itemize}
 }
 \end{frame}
@@ -314,38 +319,43 @@
         legend style={font=\footnotesize,draw=none,at={(0.02,0.98)},anchor=north west},
         legend cell align=left,area legend,
         tick label style={font=\footnotesize},label style={font=\footnotesize}]
-      \addplot[fill=black!12,draw=black!60] coordinates {(0.82,19.5)};
-      \addplot[fill=black!45,draw=black!60] coordinates {(1.18,23.1)};
-      \addplot[visible on=<2->,fill=black!12,draw=black!60,forget plot] coordinates {(1.82,50.1)};
-      \addplot[visible on=<2->,fill=black!45,draw=black!60,forget plot] coordinates {(2.18,46.5)};
+      \addplot[fill=black!12,draw=black!60] coordinates {(0.82,18.2)};
+      \addplot[fill=black!45,draw=black!60] coordinates {(1.18,20.6)};
+      \addplot[visible on=<2->,fill=black!12,draw=black!60,forget plot] coordinates {(1.82,48.0)};
+      \addplot[visible on=<2->,fill=black!45,draw=black!60,forget plot] coordinates {(2.18,44.5)};
       \legend{non-smokers,smokers}
-      \node[anchor=south,font=\footnotesize] at (axis cs:0.82,19.5) {19.5};
-      \node[anchor=south,font=\footnotesize] at (axis cs:1.18,23.1) {23.1};
-      \node[visible on=<2->,anchor=south,font=\footnotesize] at (axis cs:1.82,50.1) {50.1};
-      \node[visible on=<2->,anchor=south,font=\footnotesize] at (axis cs:2.18,46.5) {46.5};
+      \node[anchor=south,font=\footnotesize] at (axis cs:0.82,18.2) {18.2};
+      \node[anchor=south,font=\footnotesize] at (axis cs:1.18,20.6) {20.6};
+      \node[visible on=<2->,anchor=south,font=\footnotesize] at (axis cs:1.82,48.0) {48.0};
+      \node[visible on=<2->,anchor=south,font=\footnotesize] at (axis cs:2.18,44.5) {44.5};
     \end{axis}
   \end{tikzpicture}
-  \par{\footnotesize ratio: 1.18 \visible<2->{$\;\rightarrow\;$ \alert{0.93}}}
+  \par{\footnotesize ratio: 1.13 \visible<2->{$\;\rightarrow\;$ \alert{0.93}}}
 \end{column}
 \end{columns}
-\source{Data: NCHS 1991 linked births (via NBER), 2.84 million births with all anomaly boxes recorded.}
+\source{Data: NCHS 1991 linked births (via NBER), 2.87 million births with all anomaly boxes recorded.}
 
 \note{
   \begin{itemize}
     \item The birth-weight paradox from the start, now with the third
           variable. Smoking and birth defects both make babies small: low
           weight is a collider. A collider valve is shut on its own.
-    \item Across all 2.84 million births, smokers' babies have slightly
-          \emph{more} defects (23.1 vs.\ 19.5 per 1,000, ratio 1.18;
+    \item Across all 2.87 million births, smokers' babies have slightly
+          \emph{more} defects (20.6 vs.\ 18.2 per 1,000, ratio 1.13;
           maternal smoking is linked to a few defects such as clefts,
-          Hackshaw et al., Hum.\ Reprod.\ Update 2011).
-    \item Look only at low-weight babies and it flips: 46.5 vs.\ 50.1, ratio
-          0.93. Conditioning on the collider opened the valve.
+          Hackshaw et al., Hum.\ Reprod.\ Update 2011). The graph leaves
+          out this weak link.
+    \item Look only at low-weight babies and it flips: 44.5 vs.\ 48.0, ratio
+          0.93. Conditioning on the collider added a negative association,
+          strong enough to reverse the weak positive one.
     \item Intuition, explaining away: a small baby needs a reason. If the
           mother smoked, smoking explains it; if she did not, a defect
-          becomes the likelier explanation. That is why low-weight babies
-          of non-smokers die more often: defects are deadly (266 vs.\ 60
-          deaths per 1,000 low-weight babies with and without a defect).
+          becomes the likelier explanation. Defects are deadly (284 vs.\ 60
+          deaths per 1,000 low-weight babies with and without one), so they
+          are one reason low-weight babies of non-smokers die more often.
+          Only one: among low-weight babies with no recorded defect,
+          smokers' babies still die less (51 vs.\ 63 per 1,000). Other
+          unrecorded causes of low weight carry most of the paradox.
   \end{itemize}
 }
 \end{frame}
@@ -538,35 +548,35 @@
 \begin{frame}{Quantifying the Arrows: One Table per Node}
 \centering
 \begin{tikzpicture}[cpd/.style={font=\footnotesize,inner sep=1pt}]
-  \node[var] (S) at (0,1.45) {Stone size $S$};
-  \node[var] (T) at (-3.4,0) {Treatment $T$};
-  \node[var] (R) at (3.4,0) {Recovery $R$};
+  \node[var] (S) at (0,1.45) {Age $A$};
+  \node[var] (T) at (-3.4,0) {Smoking $S$};
+  \node[var] (R) at (3.4,0) {Death $D$};
   \draw[cause] (S) -- (T);
   \draw[cause] (S) -- (R);
   \draw[cause] (T) -- (R);
-  \node[cpd,anchor=west] at (1.6,1.45) {%
+  \node[cpd,anchor=west] at (1.2,1.45) {%
     \begin{tabular}{@{}cc@{}}
-      \multicolumn{2}{c}{$P(S)$} \\ \hline
-      small & large \\
-      .51 & .49
+      \multicolumn{2}{c}{$P(A)$} \\ \hline
+      under 65 & 65+ \\
+      .816 & .184
     \end{tabular}};
   \node[cpd,anchor=north] at (-3.4,-0.38) {%
     \begin{tabular}{@{}l|cc@{}}
-      \multicolumn{3}{c}{$P(T \mid S)$} \\ \hline
-      $S$ & A & B \\ \hline
-      small & .24 & .76 \\
-      large & .77 & .23
+      \multicolumn{3}{c}{$P(S \mid A)$} \\ \hline
+      $A$ & yes & no \\ \hline
+      under 65 & .497 & .503 \\
+      65+ & .202 & .798
     \end{tabular}};
   \node[cpd,anchor=north] at (3.4,-0.38) {%
     \begin{tabular}{@{}l|cc@{}}
-      \multicolumn{3}{c}{$P(R{=}\text{yes} \mid S, T)$} \\ \hline
-      $S$ & $T{=}$A & $T{=}$B \\ \hline
-      small & .93 & .87 \\
-      large & .73 & .69
+      \multicolumn{3}{c}{$P(D{=}\text{yes} \mid A, S)$} \\ \hline
+      $A$ & $S{=}$yes & $S{=}$no \\ \hline
+      under 65 & .182 & .121 \\
+      65+ & .857 & .855
     \end{tabular}};
 \end{tikzpicture}
 
-$P(S, T, R) = P(S)\, P(T \mid S)\, P(R \mid S, T)$
+$P(A, S, D) = P(A)\, P(S \mid A)\, P(D \mid A, S)$
 
 \begin{block}<2->{Causal Markov condition}
   \centering
@@ -579,15 +589,18 @@ $P(S, T, R) = P(S)\, P(T \mid S)\, P(R \mid S, T)$
           exist. To compute anything, for example what happens if we act, we
           also need how strong each arrow is.
     \item The strength sits in one table per node: its distribution given its
-          parents. Stone size drives the doctor's choice strongly (A for 24\%
-          of small stones, 77\% of large ones); the treatment changes recovery
-          by a few points within each stone size.
-    \item All numbers come from the kidney-stone study (e.g.\ 87 of 357 small-stone
-          patients got A, so $P(T{=}A \mid \text{small}) = .24$).
+          parents. Age drives smoking (half of the women under 65 smoked, a
+          fifth of those 65 and over) and drives death far more (12--18\%
+          against 86\%); smoking adds 6 points under 65 and almost nothing
+          at 65 and over.
+    \item All numbers come from the Whickham survey (e.g.\ 533 of the
+          1,072 women under 65 smoked, so
+          $P(S{=}\text{yes} \mid \text{under 65}) = .497$).
     \item Multiplying the tables gives back the whole joint distribution: each
           variable depends on the rest only through its parents
           $\mathrm{Pa}(V_i)$. The graph fixes which tables exist; the data fill
-          them in. Next: the same tables as a program we can run.
+          them in. Next: the same tables as a program we can run. (In Part 1,
+          pgmpy learns these tables from the 1,314 records.)
   \end{itemize}
 }
 \end{frame}
@@ -595,7 +608,7 @@ $P(S, T, R) = P(S)\, P(T \mid S)\, P(R \mid S, T)$
 % the graph as a data-generating program; output checked by check_snippets.py
 \begin{frame}[fragile]{A Causal Graph Is a Simulator}
 \begin{columns}[T]
-\begin{column}{0.64\textwidth}
+\begin{column}{0.60\textwidth}
 \begin{lstlisting}[name=sim]
 import numpy as np
 rng = np.random.default_rng(0)
@@ -603,35 +616,35 @@ n = 1_000_000
 coin = lambda p: rng.random(n) < p  # True w.p. p
 
 # one line per node, parents first
-small = coin(0.51)                      # S
-A = coin(np.where(small, 0.24, 0.77))   # T | S
-rec = coin(0.69 + 0.18*small + 0.04*A
-           + 0.02*small*A)              # R | S, T
+old = coin(0.184)                         # A
+smoke = coin(np.where(old, 0.202, 0.497)) # S | A
+died = coin(0.121 + 0.734*old + 0.061*smoke
+            - 0.059*old*smoke)            # D | A, S
 
-print(f"P(R | got A) = {rec[A].mean():.2f}")
-print(f"P(R | got B) = {rec[~A].mean():.2f}")
+print(f"smokers:     {died[smoke].mean():.2f}")
+print(f"non-smokers: {died[~smoke].mean():.2f}")
 \end{lstlisting}
 \begin{lstlisting}[style=output]
-P(R | got A) = 0.78
-P(R | got B) = 0.83
+smokers:     0.24
+non-smokers: 0.31
 \end{lstlisting}
 \end{column}
-\begin{column}{0.33\textwidth}
+\begin{column}{0.38\textwidth}
   \centering
   \begin{tikzpicture}
-    \node[var] (S) at (1.2,1.3) {Stone size};
-    \node[var] (T) at (0,0) {Treatment};
-    \node[var] (R) at (2.4,-1.0) {Recovery};
+    \node[var] (S) at (1.2,1.3) {Age};
+    \node[var] (T) at (0,0) {Smoking};
+    \node[var] (R) at (2.4,-1.0) {Death};
     \draw[cause] (S) -- (T); \draw[cause] (S) -- (R); \draw[cause] (T) -- (R);
-  \end{tikzpicture}\\[1.2em]
+  \end{tikzpicture}\\[0.8em]
   \visible<2->{%
-  {\footnotesize recovery rate}\\[0.2em]
-  \begin{tabular}{lcc}
+  {\footnotesize death rate}\\[0.2em]
+  \begin{tabular}{@{}lcc@{}}
     \toprule
     & Simulated & Real \\
     \midrule
-    got A & .78 & .78 \\
-    got B & .83 & .83 \\
+    smokers & .24 & .24 \\
+    non-smokers & .31 & .31 \\
     \bottomrule
   \end{tabular}\\[0.6em]
   {\footnotesize\color{mred} Simpson's paradox again}}
@@ -643,15 +656,18 @@ P(R | got B) = 0.83
     \item The graph with its tables is a recipe: run the mechanisms in
           causal order, each line reading only its parents. Three lines, one
           per node, one per table of the previous slide.
-    \item The probabilities are the kidney-stone tables: 51\% small stones;
-          A for 24\% of small and 77\% of large stones; recovery 93\%/87\%
-          (A/B) for small and 73\%/69\% for large stones. The formula for
-          \texttt{rec} reproduces those four numbers exactly.
-    \item Run it and Simpson's paradox comes back: B looks better overall (83\%
-          vs.\ 78\%) although A is better for each stone size. Nothing in
-          the code is paradoxical: doctors gave A to the hard cases.
+    \item The probabilities are the Whickham tables: 18.4\% aged 65 and
+          over; half of the younger women smoked, a fifth of the older ones;
+          death .121/.182 (non-smokers/smokers) under 65 and .855/.857 at 65
+          and over. The formula for \texttt{died} reproduces those four
+          numbers exactly.
+    \item Run it and Simpson's paradox comes back: smokers die less often
+          overall (24\% vs.\ 31\%) although they die more often under 65
+          and as often at 65 and over. Nothing in the code is paradoxical: the smokers were mostly
+          the younger women.
     \item We come back to this simulator when we intervene: an intervention
-          is a change to one line.
+          is a change to one line. In Part 1, pgmpy learns this simulator
+          from the data and runs it.
   \end{itemize}
 }
 \end{frame}

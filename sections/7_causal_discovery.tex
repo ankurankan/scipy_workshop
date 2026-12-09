@@ -1,8 +1,10 @@
-% 7_causal_discovery.tex -- Section 4: Building and Discovering the Graph, part 2:
-% causal discovery (1:10-1:45). No \section of its own.
+% 7_causal_discovery.tex -- Part 1: Building the Model, steps 2 and 3: causal
+% discovery and validation (1:10-1:45). No \section of its own.
 % Included from main.tex via \input.
 % Numbers: notebooks/src/07_causal_discovery.py, run on pgmpy dev.
 
+
+\subsection{From Data: Causal Discovery}
 
 % bridge: drawing by hand stops working with many variables
 \begin{frame}{Can the Data Draw the Graph?}
@@ -105,9 +107,9 @@
   \toprule
   Finding & Study \\
   \midrule
-  \visible<1->{Simulated benchmarks overstate accuracy by 10\% to over 50\%} & \visible<1->{Constantinou et al.\ 2021} \\
-  \visible<2->{Success on simulated DAGs is a scaling artefact} & \visible<2->{Reisach et al.\ 2021} \\
-  \visible<3->{Real gene knockdowns: interventions did not help methods} & \visible<3->{CausalBench 2025} \\
+  \visible<1->{Simulations may overstate accuracy by 10\% to over 50\%} & \visible<1->{Constantinou et al.\ 2021} \\
+  \visible<2->{Some successes on simulated DAGs are a scaling artefact} & \visible<2->{Reisach et al.\ 2021} \\
+  \visible<3->{Real knockdowns: established methods barely gained} & \visible<3->{CausalBench 2025} \\
   \visible<4->{Weak dependences mislead the tests PC relies on} & \visible<4->{Uhler et al.\ 2013} \\
   \bottomrule
 \end{tabular}
@@ -121,18 +123,21 @@
     \item Beyond what data cannot determine in principle, discovery is hard in
           practice. Four findings, from benchmarks to theory.
     \item Constantinou et al.\ ran 15 structure-learning algorithms on data
-          with realistic noise (about 10,000 learned graphs): synthetic
-          benchmarks overestimate real-world accuracy by 10\% to more than
-          50\%. They also found that a higher fitting score does not mean a
+          from real-world graphs with synthetic noise added (about 10,000
+          learned graphs): synthetic benchmarks may overestimate real-world
+          accuracy by 10\% to more than 50\%. They also found that a higher fitting score does not mean a
           more accurate causal graph; we see that on the K562 genes shortly.
     \item Reisach et al.: in common simulations the variance grows along the
-          causal order, and methods exploit it. Standardize the same data and
-          they fail to find the graph or even its equivalence class. Real data
-          show no such pattern.
+          causal order, and continuous-optimization methods (NOTEARS and
+          relatives) exploit it. Standardize the same data and they fail to
+          find the graph or even its equivalence class. On the Sachs data, the
+          one real dataset they test, the pattern is close to chance (0.57).
     \item CausalBench, on two Perturb-seq screens (one of them our K562 data):
-          methods that use the interventional data did not beat methods that
-          use only observational data, contrary to synthetic benchmarks, and
-          causal methods did not beat non-causal ones.
+          established methods that use the interventional data (e.g.\ GIES)
+          did not beat their observational counterparts (GES), contrary to
+          synthetic benchmarks, and simple non-causal baselines did well.
+          Methods from the follow-up community challenge did use the
+          knockdowns and did better.
     \item Uhler et al.: PC needs every dependence to be clearly visible
           (strong faithfulness). Distributions with near-zero partial
           correlations are not rare, so with finite samples the tests err.
@@ -185,11 +190,15 @@
           (hours causing education, income causing race). With time tiers,
           none of 19 does.
     \item Sachs: interventions are knowledge too. Each drug becomes a
-          variable with no causes (Joint Causal Inference). Without them, PC
-          orients 4 protein edges, none as in the consensus graph; with them,
-          all 8, 4 as in the consensus.
+          variable with no causes (Joint Causal Inference). On the 853
+          unperturbed cells, PC orients 4 protein edges, none as in the
+          consensus graph; on all 7,466 cells with the drug indicators, all 8,
+          4 as in the consensus. Pooling the cells without the indicators
+          also gets 4 right, but among 15 directed edges and 9 false
+          adjacencies: the indicators buy precision.
     \item Constantinou et al.\ (2023): knowledge matters most when data are
-          limited, which is the usual case.
+          limited, which is the usual case (though some kinds of knowledge
+          matter more with big data).
   \end{itemize}
 }
 \end{frame}
@@ -303,14 +312,18 @@
     \item On the knockdown data FCI would return TPX2 $\leftrightarrow$
           NUF2: a hidden common cause, no effect either way, exactly what the
           two knockdowns show. (Drawn by hand from the four tests, with the
-          two knockdown indicators declared as having no causes; FCI is not
-          in pgmpy yet, the code goes here once it is.)
+          two knockdown indicators declared as having no causes, which
+          matters: the indicators are weakly dependent, and without that
+          knowledge FCI would place colliders at them. FCI is not in pgmpy
+          yet; the code goes here once it is.)
     \item Why it matters for the next block: with hidden common causes,
           ``adjust for the parents'' no longer works, and identification
           becomes a real question.
   \end{itemize}
 }
 \end{frame}
+
+\subsection{Validating the Graph}
 
 % numbers: notebooks/src/07_causal_discovery.py (sections 5-6); BIC on 3,000 held-out control cells
 \begin{frame}{Validating a Learned Graph}
@@ -373,10 +386,11 @@
   \begin{itemize}
     \item Live (about 25 minutes). Census: 4 of 16 PC edges point back in time
           without tiers, none of 19 with them. Take-home: the learned graph
-          gives the adjustment sets \{Age, Race, Native\} and \{Age, Sex,
-          Race\} for education and income, and puts hours and marital status
-          downstream of education. Sachs with drug indicators:
-          U0126 moves Erk, PMA moves Raf and PKA, G0076 moves 7 of 11; all 8
+          gives the adjustment sets \{Age, Race, Native\}, \{Age, Sex,
+          Race\} and \{Age, Sex, Race, Native\} for education and income;
+          hours and marital status are downstream of education because the
+          tiers put them there. Sachs with drug indicators:
+          U0126 moves Erk (and Mek, PKC, Raf), PMA moves Raf and PKA, G\"o6976 (column \texttt{g0076}) moves 7 of 11; all 8
           protein edges are oriented and 4 agree with the consensus graph
           (none of 4 without the drugs).
     \item TPX2 and NUF2: PC reports NUF2 $\to$ TPX2, refuted by the NUF2

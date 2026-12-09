@@ -1,19 +1,19 @@
-% 8_identification.tex -- Section 5: Identification (block 2:00-2:30)
+% 9_identification.tex -- Part 2: Inference, identification (block 2:00-2:30)
 % Included from main.tex via \input.
 % Why identification is needed (seeing data, doing question), what it is, the
-% adjustment idea on the kidney stones; with everything observed it is easy,
+% adjustment idea on the smoking data (Whickham); with everything observed it is easy,
 % hidden variables make it a question; then the rules, the two datasets, and
 % the hands-on; after it, what to do when no adjustment set exists (front
 % door, ID), which leads into estimation and sensitivity. Identification from
-% a learned graph is a backup slide (11_backup.tex).
-% Numbers for marketing and income come from notebooks/src/08_identification.py.
+% a learned graph is a backup slide (12_backup.tex).
+% Numbers for marketing and income come from notebooks/src/09_identification.py.
 
-\section{Identification}
+\section{Part 2: Inference}
 
 % ============================================================ why identification
 
 % bridge: step 2 of the workflow; the effect runs along every causal path
-\begin{frame}{We Have a Graph. How Big Is the Effect?}
+\begin{frame}{We Have a Model. How Big Is the Effect?}
 \centering
 \workflowstrip{2}
 
@@ -35,8 +35,10 @@
 
 \note{
   \begin{itemize}
-    \item Welcome back. Before the break we built graphs and learned them from
-          data. Step 2 uses the graph to answer a causal question.
+    \item Welcome back. Part 1 delivered a fitted causal model: a graph,
+          drawn by hand or learned from data and checked, with its
+          parameters learned too. Part 2 gets effects out of it, starting
+          with step 2, which uses the graph to answer a causal question.
     \item The question is about an effect: how much would income change if
           we changed someone's education? The answer travels along every
           causal path, the direct arrow and the path through occupation, not
@@ -48,6 +50,8 @@
 }
 \end{frame}
 
+
+\subsection{Identification}
 
 % the experiment answers doing directly (Hillstrom: a coin chose who got an email)
 \begin{frame}{Experiments Measure Doing Directly}
@@ -115,10 +119,10 @@
 \centering
 \begin{tikzpicture}[st/.style={stage,text width=2.7cm},
                     lab/.style={font=\footnotesize\bfseries,text=mblue,above}]
-  \node[st] (q) at (0,0.95) {Causal question\\$P(R \mid \cdo(T))$};
+  \node[st] (q) at (0,0.95) {Causal question\\$P(D \mid \cdo(S))$};
   \node[st] (g) at (0,-0.95) {Causal graph\\(assumptions)};
   \node[st,draw=mred!70,fill=mred!6,visible on=<2->] (f) at (4.9,0) {Formula in observed\\probabilities only};
-  \node[st,visible on=<3->] (n) at (9.8,0) {A number\\$0.83$};
+  \node[st,visible on=<3->] (n) at (9.8,0) {A number\\$0.306$};
   \draw[->,very thick,mblue!60,visible on=<2->] (q.east) -- (f.west);
   \draw[->,very thick,mblue!60,visible on=<2->] (g.east) -- (f.west);
   \node[lab,visible on=<2->] at (2.55,0.95) {identification};
@@ -134,11 +138,11 @@
 
 \note{
   \begin{itemize}
-    \item The kidney stones again. The records show seeing: patients who
-          \emph{got} A recovered 78\% of the time. The simulator of the
-          graph-surgery slides gave doing, 0.83, but only because we wrote
-          the simulator ourselves. In real life we get the 700 records, not
-          the program. Can the records, with the graph, still give 0.83?
+    \item The smokers again. The records show seeing: 24\% of the women who
+          \emph{smoked} died. The simulator of the graph-surgery slides gave
+          doing, 0.31, but only because we wrote the simulator ourselves. In
+          real life we get the 1,314 records, not the program. Can the
+          records, with the graph, still give the doing answer?
     \item That is identification, step 2 of the workflow. It takes the causal
           question and the graph and asks: can I rewrite the question as a
           formula that uses only probabilities of observed variables?
@@ -154,60 +158,61 @@
 }
 \end{frame}
 
-% the adjustment formula on the kidney numbers: same strata, different weights
+% the adjustment formula on the Whickham numbers: same strata, different weights
 \begin{frame}{Compare Like with Like}
 \begin{columns}[c]
 \begin{column}{0.44\textwidth}
   \centering
   \begin{tikzpicture}
     \begin{axis}[ybar,width=6.0cm,height=5.0cm,bar width=0.55cm,bar shift=0pt,
-        ymin=0.5,ymax=1.0,ylabel={recovered},clip=false,
-        xmin=0.45,xmax=2.55,xtick={1,2},xticklabels={small stones,large stones},
+        ymin=0,ymax=1.0,ylabel={died within 20 years},clip=false,
+        xmin=0.45,xmax=2.55,xtick={1,2},xticklabels={under 65,65 and over},
         axis lines=left,
-        legend style={font=\footnotesize,draw=none,at={(0.98,0.98)},anchor=north east},
+        legend style={font=\footnotesize,draw=none,at={(0.5,1.04)},anchor=south},legend columns=2,
         legend cell align=left,area legend,
         tick label style={font=\footnotesize},label style={font=\footnotesize}]
-      \addplot[fill=black!45,draw=black!60] coordinates {(0.82,0.93) (1.82,0.73)};
-      \addplot[fill=black!12,draw=black!60] coordinates {(1.18,0.87) (2.18,0.69)};
-      \legend{A,B}
-      \node[anchor=south,font=\footnotesize] at (axis cs:0.82,0.93) {.93};
-      \node[anchor=south,font=\footnotesize] at (axis cs:1.18,0.87) {.87};
-      \node[anchor=south,font=\footnotesize] at (axis cs:1.82,0.73) {.73};
-      \node[anchor=south,font=\footnotesize] at (axis cs:2.18,0.69) {.69};
+      \addplot[fill=black!45,draw=black!60] coordinates {(0.82,0.182) (1.82,0.857)};
+      \addplot[fill=black!12,draw=black!60] coordinates {(1.18,0.121) (2.18,0.855)};
+      \legend{smokers,non-smokers}
+      \node[anchor=south,font=\footnotesize] at (axis cs:0.82,0.182) {.182};
+      \node[anchor=south,font=\footnotesize] at (axis cs:1.18,0.121) {.121};
+      \node[anchor=south,font=\footnotesize] at (axis cs:1.82,0.857) {.857};
+      \node[anchor=south,font=\footnotesize] at (axis cs:2.18,0.855) {.855};
     \end{axis}
   \end{tikzpicture}
 \end{column}
 \begin{column}{0.54\textwidth}
   \begin{itemize}
-    \item Same stone size: A wins both times
-    \item<2-> Then weight by stone size
+    \item Same age: smokers die more or as often
+    \item<2-> Then weight by age group
   \end{itemize}
   \vspace{0.4em}
   \visible<2->{%
   \begin{tabular}{@{}lll@{}}
-    seeing: & $.25 \times .93 + .75 \times .73$ & $= .78$ \\
-    \alert{doing}: & $.51 \times .93 + .49 \times .73$ & $= \alert{.83}$
+    seeing: & $.916 \times .182 + .084 \times .857$ & $= .239$ \\
+    \alert{doing}: & $.816 \times .182 + .184 \times .857$ & $= \alert{.306}$
   \end{tabular}}
   \begin{block}<3->{Adjustment formula}
-    \[ P(r \mid \cdo(t)) = \sum_{s} P(r \mid t, s)\, P(s) \]
+    \[ P(d \mid \cdo(s)) = \sum_{a} P(d \mid s, a)\, P(a) \]
   \end{block}
 \end{column}
 \end{columns}
 
 \note{
   \begin{itemize}
-    \item The idea fits in one phrase: compare like with like. Within small
-          stones A beats B (93\% vs.\ 87\%), and within large stones too
-          (73\% vs.\ 69\%). Stone size no longer differs between the patients
-          we compare.
-    \item Then combine the two comparisons. Seeing weights them by the stone
-          mix of the A patients: only 25\% of them had small stones, so 0.78.
-          Doing weights them by everyone's mix, 51\% small: 0.83, exactly the
-          simulator's answer, now computed from the records alone.
+    \item The idea fits in one phrase: compare like with like. Under 65,
+          smokers died more often than non-smokers (18\% vs.\ 12\%); at 65
+          and over, about as often (85.7\% vs.\ 85.5\%). Within an age group,
+          age differs much less between the women we compare.
+    \item Then combine the two comparisons. Seeing weights them by the age
+          mix of the smokers: 92\% of them were under 65, so 0.239. Doing
+          weights them by everyone's mix, 82\% under 65: 0.306, the
+          simulator's answer, now computed from the records alone. The same
+          for non-smokers gives 0.256: smoking adds about 5 points.
     \item That is the adjustment formula: average the stratum-specific
-          recovery rates over the population distribution of the adjustment
+          death rates over the population distribution of the adjustment
           variable. Same data, different weights.
-    \item It worked because stone size was the only back door. Which variables
+    \item It worked because age was the only back door. Which variables
           make it work in general is the next question.
   \end{itemize}
 }
@@ -221,9 +226,9 @@
 \begin{column}{0.5\textwidth}
   \centering
   \begin{tikzpicture}
-    \node[var,minimum width=1.3cm,alt=<2->{obsvar}{}] (St) at (1.8,4.5) {Stone size};
-    \node[var,minimum width=1.3cm] (T) at (0.2,3.4) {Treatment};
-    \node[var,minimum width=1.3cm] (R) at (3.4,3.4) {Recovery};
+    \node[var,minimum width=1.3cm,alt=<2->{obsvar}{}] (St) at (1.8,4.5) {Age};
+    \node[var,minimum width=1.3cm] (T) at (0.2,3.4) {Smoking};
+    \node[var,minimum width=1.3cm] (R) at (3.4,3.4) {Death};
     \draw[cause] (St) -- (T); \draw[cause] (St) -- (R); \draw[cause] (T) -- (R);
     \incomegraphsmall
     \draw[cause] (A) -- (O);
@@ -232,7 +237,7 @@
 \end{column}
 \begin{column}{0.48\textwidth}
   \begin{itemize}
-    \item<2-> Treatment's parent: stone size
+    \item<2-> Smoking's parent: age
     \item<3-> Education's parent: age
   \end{itemize}
   \begin{block}<4->{Adjustment for the parents}
@@ -248,8 +253,8 @@
     \item The easy case first. If every variable in the graph is recorded,
           identification is always possible: adjust for the parents of the
           treatment.
-    \item Kidney stones: the treatment has one parent, stone size; that is
-          exactly what we adjusted for. Income: education's parent is age,
+    \item Smoking: it has one parent, age; that is exactly what we
+          adjusted for. Income: education's parent is age,
           and \{Age\} is one of the sets pgmpy will return.
     \item Why it works: the parents carry every back door into $X$, and they
           cannot be mediators or colliders, because they come before $X$.
@@ -336,8 +341,8 @@
 
 \vspace{1em}
 \begin{columns}[T]
-\begin{column}{0.31\textwidth}\centering\visible<2->{\footnotesize shuts the back door\\(stone size)}\end{column}
-\begin{column}{0.31\textwidth}\centering\visible<3->{\footnotesize removes part of the effect\\(occupation)}\end{column}
+\begin{column}{0.31\textwidth}\centering\visible<2->{\footnotesize shuts the back door\\(age, for smoking)}\end{column}
+\begin{column}{0.31\textwidth}\centering\visible<3->{\footnotesize removes part of the effect\\(department, at Berkeley)}\end{column}
 \begin{column}{0.31\textwidth}\centering\visible<4->{\footnotesize opens a new path\\(a common effect)}\end{column}
 \end{columns}
 
@@ -345,14 +350,18 @@
   \begin{itemize}
     \item So which recorded variables should we compare like with like on?
           The three valve patterns (chain, fork, collider) give the answer.
-    \item Confounder (a common cause, like stone size): adjust. It is the
-          back door; comparing within its levels shuts it.
-    \item Mediator (on the causal path, like occupation for education):
-          do not adjust. Comparing people in the same job removes the part of
-          education's effect that works through the job.
-    \item Collider (a common effect of treatment and outcome): do not
-          adjust. Conditioning on it opens a path that was shut, as with the
-          low-birth-weight babies.
+    \item Confounder (a common cause, like age for smoking): adjust. It is
+          the back door; comparing within its levels shuts it.
+    \item Mediator (on the causal path): do not adjust for the total effect.
+          Berkeley again: comparing within departments removed the part of
+          gender's effect that works through where women applied, and
+          answered a different question, whether the decisions themselves
+          were biased (if applicants to one department were equally
+          qualified; otherwise department is also a collider of gender and
+          qualifications). Occupation plays the same role for education.
+    \item Collider (a common effect, of the treatment and the outcome or a
+          cause of it): do not adjust. Conditioning on it opens a path that
+          was shut, as with the low-birth-weight babies.
     \item So ``control for everything'' is not the careful choice; it is
           often the wrong one.
   \end{itemize}
@@ -375,9 +384,9 @@
 \begin{column}{0.42\textwidth}
   \centering
   \begin{tikzpicture}[hl/.style={line width=4pt,line cap=round,opacity=0.35}]
-    \node[var,alt=<2->{obsvar}{}] (S) at (0,1.5) {Stone size};
-    \node[var] (T) at (-1.8,0) {Treatment};
-    \node[var] (R) at (1.8,0) {Recovery};
+    \node[var,alt=<2->{obsvar}{}] (S) at (0,1.5) {Age};
+    \node[var] (T) at (-1.8,0) {Smoking};
+    \node[var] (R) at (1.8,0) {Death};
     \begin{scope}[on background layer]
       \draw[hl,posgreen] (T.center) -- (R.center);
       \draw[hl,mred] (T.center) -- (S.center) -- (R.center);
@@ -398,9 +407,9 @@
     \item A set $Z$ is valid if it blocks every back-door path (shuts every
           red valve) and contains no descendant of the treatment (no
           mediators, no colliders downstream). Then the adjustment formula from
-          the kidney stones gives the doing quantity.
-    \item In the kidney graph the only back door runs through stone size;
-          conditioning on it shuts the valve, so $Z = \{\text{size}\}$.
+          the smoking data gives the doing quantity.
+    \item In the smoking graph the only back door runs through age;
+          conditioning on it shuts the valve, so $Z = \{\text{Age}\}$.
     \item Adjustment covers most practical cases, so we stay with it for
           the two datasets and the exercise. What to do when no such set
           exists (the front door, the general ID algorithm) comes after the
@@ -451,9 +460,10 @@ print([s.get_role("adjustment") for s in sets])
           shuts the back doors through age; adding Sex is allowed but not
           needed.
     \item Occupation never appears: it is a descendant of education. The
-          census graph learned by causal discovery before the break agrees: it
-          adds race and country of birth to the set, and likewise keeps out
-          everything downstream of education.
+          census graph learned by causal discovery before the break gives a
+          compatible answer: it adds race and country of birth to the set and
+          keeps out hours and marital status, which our time tiers placed
+          after education.
     \item Caveat for experts: pgmpy's \texttt{Adjustment().validate}
           currently accepts sets with descendants of the exposure; use
           \texttt{identify}, as here (see \texttt{pgmpy\_issues.md}).
@@ -462,7 +472,7 @@ print([s.get_role("adjustment") for s in sets])
 \end{frame}
 
 % ============================================================ the two datasets
-% numbers: notebooks/src/08_identification.py (targeted subsample, seed 3; effect on visits)
+% numbers: notebooks/src/09_identification.py (targeted subsample, seed 3; effect on visits)
 
 \begin{frame}{Marketing: Identification With and Without Randomization}
 \begin{columns}[c]
@@ -516,10 +526,11 @@ print([s.get_role("adjustment") for s in sets])
           customers are mostly the best ones: high past spending, recent
           purchase (average past spending \$356 vs.\ \$131). Now past
           spending and recency point into Email: two back doors.
-    \item The naive comparison gives $+0.106$, 75\% too high: emailed
+    \item The naive comparison gives $+0.106$, 74\% too high: emailed
           customers would have visited more anyway.
     \item pgmpy finds the minimal set \{past spending, recency\} (columns
-          \texttt{history} and \texttt{recency}); it blocks all 13
+          \texttt{log\_history}, the log of past spending, and
+          \texttt{recency}); it blocks all 13
           back-door paths of the full graph (including those through
           \emph{newbie}). Adjusting gives $+0.060$, the experiment's answer
           from targeted data.
@@ -527,7 +538,7 @@ print([s.get_role("adjustment") for s in sets])
 }
 \end{frame}
 
-% numbers: notebooks/src/08_identification.py, linear probability model of P(income > 50K)
+% numbers: notebooks/src/09_identification.py, linear probability model of P(income > 50K)
 \begin{frame}{Income: Good and Bad Controls}
 \begin{columns}[c]
 \begin{column}{0.58\textwidth}
@@ -570,7 +581,7 @@ print([s.get_role("adjustment") for s in sets])
     \item Adding occupation gives 0.038, 30\% less: much of what education
           does for income works through the job it leads to, and comparing
           people in the same job removes that part. Hours worked (0.051) is
-          also downstream of education. Adjusting for everything available
+          also downstream of education. Adjusting for all seven covariates
           gives 0.034, 38\% below the valid estimate.
     \item None of these estimates is the truth: they rest on the graph, and
           ability is still a hidden common cause. We come back to that
@@ -582,7 +593,7 @@ print([s.get_role("adjustment") for s in sets])
 
 \begin{frame}{Hands-On: Identification}
 \centering
-\handson{08\_identification.ipynb}{
+\handson{09\_identification.ipynb}{
   \item List back-door paths; find adjustment sets with \texttt{Adjustment}
   \item Targeted campaign: adjust for past spending and recency
   \item Bad controls: website visit, occupation
@@ -645,7 +656,7 @@ print([s.get_role("adjustment") for s in sets])
 }
 \end{frame}
 
-% Pearl 2009, Sec. 3.3.2 (hypothetical example); pgmpy Frontdoor on the latent DAG returns ['Tar']
+% Pearl 2009, Secs. 3.3.2-3.3.3 (hypothetical example); pgmpy Frontdoor on the latent DAG returns ['Tar']
 \begin{frame}{The Front Door: Identification Without Adjustment}
 \begin{columns}[c]
 \begin{column}{0.44\textwidth}
@@ -670,7 +681,7 @@ print([s.get_role("adjustment") for s in sets])
   \end{block}
 \end{column}
 \end{columns}
-\source{J. Pearl, \emph{Causality}, 2nd ed., 2009, Sec.\ 3.3.2 (Fisher's genotype, a hypothetical example).}
+\source{J. Pearl, \emph{Causality}, 2nd ed., 2009, Secs.\ 3.3.2--3.3.3 (the genotype theory, a hypothetical example).}
 
 \note{
   \begin{itemize}
@@ -720,7 +731,9 @@ False
           the formula; otherwise it proves that it cannot.
     \item The graph is written with \texttt{<>} for ``hidden common cause''
           instead of drawing the hidden node.
-    \item Smoking: it returns the front-door formula of the previous slide.
+    \item Smoking: it returns the front-door formula of the previous slide
+          (the inner \texttt{Smoking} is a summation index $s'$, not the
+          exposure value).
           Education with ability acting directly: \texttt{False}, no formula
           exists, whatever data we collect on these variables.
     \item \texttt{ID} is in pgmpy's development branch; it ships with the

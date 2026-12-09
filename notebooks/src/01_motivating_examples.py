@@ -8,8 +8,8 @@ from _cells import code, exercise, md, slide
 TITLE = "When Prediction Misleads"
 ABOUT = """
 Each example fits a predictive model, then asks for **one change** that
-reverses its conclusion. Most models are the ones on the slides; examples 1 and 2
-are in this notebook only. In the session we do the kidney-stone exercise
+reverses its conclusion. Most models are the ones on the slides; the Cage
+regression (example 1) and the police example (example 2) are in this notebook only. In the session we do the smoking exercise
 (example 3); the rest is take-home. The first cell checks that your environment has
 everything the workshop needs.
 """
@@ -37,13 +37,14 @@ CELLS = [
             from pgmpy.identification import ID
         except ImportError:
             raise ImportError("pgmpy is too old: install it from requirements.txt") from None
-        assert Path("../data/kidney_stones.csv").exists(), "Run this notebook from the notebooks/ folder."
+        assert Path("../data/whickham.csv").exists(), "Run this notebook from the notebooks/ folder."
     '''),
 
     md("""
         ## 1. Nicolas Cage and swimming-pool drownings
 
-        Films Nicolas Cage appeared in and US swimming-pool drownings, 1999-2009
+        Films Nicolas Cage appeared in and US deaths by drowning after falling into a
+        pool, 1999-2009
         (Tyler Vigen, *Spurious Correlations*; data from IMDb and CDC WONDER). A
         regression on 11 years of data:
     """),
@@ -78,7 +79,7 @@ CELLS = [
         ''',
         """About 2.7% of unrelated pairs (273 of 10,000) correlate this strongly, in
         line with the regression's $p \\approx 0.025$. Compare thousands of series, as
-        Vigen did, and dozens of such pairs are guaranteed."""),
+        Vigen did, and thousands of such pairs are guaranteed."""),
 
     md("""
         ## 2. Do police cause crime?
@@ -109,37 +110,83 @@ CELLS = [
         print(f"R2 = {rev.rsquared:.2f}")
         ''',
         """Both directions fit equally well ($R^2$ is the squared correlation, which
-        is symmetric). The data cannot tell which way the arrow points; studies that
-        use police increases unrelated to crime find that more police means *less*
-        violent crime."""),
+        is symmetric). The data cannot tell which way the arrow points, and common
+        causes of both (a city's poverty or demographics) also hide in the
+        correlation. Studies look for police increases unrelated to crime: Levitt
+        (*AER* 1997) used election years, but McCrary (*AER* 2002) found those estimates
+        indistinguishable from zero once a weighting error was fixed; Evans and Owens
+        (*J. Public Econ.* 2007), using federal hiring grants, find that more police
+        means *less* robbery and aggravated assault."""),
 
     md("""
-        ## 3. Which kidney-stone treatment would you choose? *(live, 3 min)*
+        ## 3. Does smoking help you live longer? *(live, 3 min)*
 
-        700 patients treated for kidney stones (Charig et al., *BMJ* 1986; split by
-        stone size in Julious and Mullee, *BMJ* 1994), as counts by treatment, stone
-        size and outcome. A linear probability model (weighted least squares on the
-        counts): the coefficient is the difference in success rates.
+        1,314 women in Whickham, UK, current or never smokers, surveyed in 1972-74 and
+        traced 20 years later (Appleton, French and Vanderpump, *The American
+        Statistician* 1996; the paper's table by age band), as counts by smoking, age
+        group and outcome. A
+        linear probability model (weighted least squares on the counts): the
+        coefficient is the difference in 20-year death rates.
     """),
-    slide(S, "A Model Says: Give Everyone Treatment B"),
+    slide(S, "A Model Says: No Need to Quit Smoking"),
     exercise(
-        "Add stone size to the regression. Which treatment looks better now?",
+        "Add age group to the regression. Does smoking still look protective?",
         '''
-        fit2 = smf.wls("success ~ treatment", data=k,  # <- add stone size
-                       weights=k.n).fit()
+        fit2 = smf.wls("died ~ smoker", data=w,  # <- add age group
+                       weights=w.n).fit()
         print(fit2.params.round(3).to_string())
         ''',
         '''
-        fit2 = smf.wls("success ~ treatment + size", data=k,
-                       weights=k.n).fit()
+        fit2 = smf.wls("died ~ smoker + age", data=w,
+                       weights=w.n).fit()
         print(fit2.params.round(3).to_string())
         ''',
-        """The sign flips: given stone size, B is 5.4 points *worse*. Doctors gave A
-        mostly to large stones, which are harder to treat (Simpson's paradox). Here
-        adding a variable removes the bias; in the next example it creates one."""),
+        """The sign flips: at the same age, smokers are 5.4 points *more* likely to
+        die. The older women rarely smoked and were the most likely to die within 20
+        years, so the overall comparison mixes smoking with age (Simpson's paradox).
+        Here adding a variable removes the bias; the next two examples show that this
+        is not a general rule."""),
 
     md("""
-        ## 4. Does smoking protect low-birth-weight babies?
+        ## 4. Was Berkeley biased against women?
+
+        Graduate admissions at UC Berkeley, fall 1973 (Bickel, Hammel and O'Connell,
+        *Science* 1975): the six largest departments, as tabulated by Freedman, Pisani
+        and Purves (R's `UCBAdmissions`), as counts by gender, department and decision.
+    """),
+    code('''
+        u = pd.read_csv("../data/ucb_admissions.csv")
+        fit = smf.wls("admitted ~ female", data=u, weights=u.n).fit()
+        print(fit.params.round(3).to_string())
+    '''),
+    md("""
+        Women were admitted 14 points less often. Discrimination?
+    """),
+    exercise(
+        """Add department to the regression. Then decide: which of the two answers is
+        right?""",
+        '''
+        fit2 = smf.wls("admitted ~ female", data=u,  # <- add department
+                       weights=u.n).fit()
+        print(fit2.params.round(3).to_string())
+        ''',
+        '''
+        fit2 = smf.wls("admitted ~ female + department", data=u,
+                       weights=u.n).fit()
+        print(fit2.params.round(3).to_string())
+        ''',
+        """Within departments women are admitted 1.8 points *more* often: they mostly
+        applied to departments that admitted few applicants. Both answers are right,
+        to different questions. The department is chosen after gender, on the way to
+        the decision: within departments answers "are the admission decisions
+        biased?" (if men and women applying to one department were equally
+        qualified, an assumption Bickel et al. state themselves), the overall gap
+        answers "are fewer women admitted, by whatever route?". As with age in
+        example 3, the data alone cannot tell you which table to read; the causal
+        story does, and here it points elsewhere."""),
+
+    md("""
+        ## 5. Does smoking protect low-birth-weight babies?
 
         All 1991 US births with smoking and birth weight recorded (NCHS linked
         birth/infant death file), as counts by smoking, low birth weight (< 2500 g)
@@ -170,18 +217,20 @@ CELLS = [
         of a non-smoker more likely has one of those causes."""),
 
     md("""
-        ## 5. Hormone therapy and heart disease
+        ## 6. Hormone therapy and heart disease
 
-        Observational studies found that women on hormone therapy had 44% less heart
-        disease (Nurses' Health Study, RR 0.56; Stampfer et al., *NEJM* 1991). The
-        randomized trial found 29% *more* (WHI, HR 1.29; *JAMA* 2002). The
-        patient-level data are not public, so there is no code for this example.
+        Observational studies found that women taking estrogen with progestin had 61%
+        less heart disease (Nurses' Health Study, RR 0.39; Grodstein et al., *NEJM*
+        1996). The randomized trial of the same regimen found 29% *more* (WHI, HR 1.29;
+        *JAMA* 2002). Users and non-users differed in health, wealth and the timing of
+        therapy (Hernán et al., *Epidemiology* 2008). The patient-level data are not
+        openly downloadable, so there is no code for this example.
     """),
 
     md("""
-        ## 6. Does winning the toss win the match?
+        ## 7. Does winning the toss win the match?
 
-        All IPL matches with a result, 2008-2026 (Cricsheet, ODC-By licence).
+        All IPL matches with an outright winner, 2008-2026 (Cricsheet, ODC-By licence).
         `won`: did the toss winner win the match? `decision`: did they choose to bat
         or field?
     """),

@@ -89,7 +89,8 @@ CELLS = [
         print(ImpliedCIs(ci_test="pearsonr", show_progress=False)
               .evaluate(X=m, causal_graph=fixed).round(3).to_string())
         ''',
-        """The failed test is `log_history ⟂ conversion | visit` (p = 0.011): among
+        """The weakest test is `log_history ⟂ conversion | visit` (p = 0.011; borderline
+        among 7 tests, and Fisher's C over all of them gives 0.070): among
         customers who visited, big past spenders buy more often. Adding
         `log_history → conversion` raises Fisher's C from p = 0.070 to p = 0.36,
         and every remaining implied independence passes.
@@ -148,8 +149,8 @@ CELLS = [
         (36.9 vs. 39.4 years), yet sex does not cause age: the extract keeps only
         adults who worked (hours > 0) and had some income (the extraction conditions
         in the UCI documentation), and in 1994 fewer older women were in paid work. Selecting on a common
-        *effect* of age and sex, a collider, creates the dependence. Women's and
-        men's mean education levels differ by 0.06 (10.04 vs. 10.10; effect size
+        *effect* of age and sex, a collider, most likely creates the dependence. Women's and
+        men's mean education levels differ by 0.07 (10.036 vs. 10.103; effect size
         0.0002): statistically detectable, practically nil."""),
 
     md("""

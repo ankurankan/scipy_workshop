@@ -39,7 +39,7 @@ CELLS = [
     '''),
     md("""
         Because the emails were assigned by lot, customers with and without an email
-        should look alike *before* the email. A quick balance check on two
+        should look alike *before* the email. A quick balance check on three
         pre-treatment variables:
     """),
     code('''
@@ -120,8 +120,10 @@ CELLS = [
         ''',
         """Each knockdown silences its target: TPX2 is not detected in any of the 212
         TPX2-knockdown cells (−100%; it is detected in 86% of control cells), and
-        RPS6 drops by 95%. The median over the 19 genes is −95%. The knockdowns are
-        interventions on single genes; the other 18 genes show what responds."""),
+        RPS6 drops by 95%. The median over the 19 genes is −95%. Partly by
+        construction: CausalBench keeps only cells in which the target fell below the
+        10th percentile of control cells. The knockdowns are interventions on single
+        genes; the other 18 genes show what responds."""),
 
     md("""
         ## 3. Society: the Adult census extract
@@ -187,6 +189,8 @@ CELLS = [
         | Ground truth | the experiment | the knockdowns | none |
 
         Two datasets contain their own answer key. We use them to check methods that
-        we then have to trust on the third.
+        we then have to trust on the third. Part 1 builds a causal model for each:
+        the graph (notebooks 06 and 07), then its parameters, which make it a
+        simulator (notebook 08).
     """),
 ]

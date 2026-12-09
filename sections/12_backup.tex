@@ -1,4 +1,4 @@
-% 11_backup.tex -- Backup slides (after \appendix; not part of the 3-hour plan).
+% 12_backup.tex -- Backup slides (after \appendix; not part of the 3-hour plan).
 % Included from main.tex via \input. Moved here on 2026-12-06 to shorten the deck.
 
 \appendix
@@ -37,17 +37,19 @@
   \end{block}
 \end{column}
 \end{columns}
-\source{G. Hesslow, \emph{Two notes on the probabilistic approach to causality}, Philosophy of Science 43(2), 1976.}
+\source{G. Hesslow, \emph{Two notes on the probabilistic approach to causality}, Philosophy of Science 43(2):290--292, 1976.}
 
 \note{
   \begin{itemize}
-    \item The converse of the last slide. Can a real arrow hide from the
-          data? Hesslow's example: birth-control pills raise the risk of
+    \item A missing arrow is testable. The converse: can a real arrow hide
+          from the data? After Hesslow (1976): birth-control pills raise the risk of
           thrombosis directly, but they also prevent pregnancy, which
           itself raises the risk.
     \item If the two paths happen to cancel exactly, pill use and
           thrombosis are uncorrelated even though the pill causes
-          thrombosis.
+          thrombosis. (Hesslow's own point was that the pill may even lower
+          the overall risk; the exact cancellation is the later version used
+          to motivate faithfulness.)
     \item Faithfulness assumes away such exact cancellations: every
           independence we see is explained by the graph's structure, not by
           a coincidence of numbers. Causal discovery relies
@@ -87,13 +89,14 @@
   \end{itemize}
 \end{column}
 \end{columns}
-\source{N.\,J. Radcliffe and P.\,D. Surry, \emph{Real-world uplift modelling with significance-based uplift trees}, Stochastic Solutions TR-2011-1, 2011.}
+\source{N.\,J. Radcliffe and P.\,D. Surry, \emph{Real-world uplift modelling with significance-based uplift trees}, TR-2011-1, 2011 (group names: common uplift terms).}
 
 \note{
   \begin{itemize}
     \item Every customer has two potential purchases: one if emailed, one
           if not. That splits customers into four groups (terminology from
-          uplift modelling).
+          uplift modelling; Radcliffe and Surry discuss negative effects and
+          the cost of targeting customers who would buy anyway).
     \item Only persuadables are worth emailing; sleeping dogs buy
           \emph{less} when contacted. A model that predicts who buys
           targets the sure things, who would have bought anyway.

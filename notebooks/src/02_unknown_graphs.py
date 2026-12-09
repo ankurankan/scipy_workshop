@@ -28,7 +28,7 @@ CELLS = [
     md("""
         ## 1. Does TPX2 regulate NUF2?
 
-        One row per K562 cell from a genome-wide Perturb-seq screen (Replogle et al.,
+        One row per K562 cell from the essential-gene Perturb-seq screen (Replogle et al.,
         *Cell* 2022, via CausalBench): normalized expression of the genes TPX2 and NUF2.
         `knockdown` says which gene CRISPR silenced in that cell: `none` for the
         10,691 unperturbed cells. In unperturbed cells, a model predicts that a cell
@@ -49,9 +49,9 @@ CELLS = [
         change = kd.NUF2.mean() / ctrl.NUF2.mean() - 1
         print(f"NUF2 after silencing TPX2: {change:+.0%}")
         ''',
-        """The knockdown works (TPX2 is gone in every cell), but NUF2 barely moves:
-        $-2\\%$ against the predicted $-45\\%$ (Welch $t = -0.1$). Seeing and doing
-        disagree."""),
+        """TPX2 is gone in every cell (CausalBench keeps only cells where the knockdown
+        took), but NUF2 barely moves: $-2\\%$ against the predicted $-45\\%$ (Welch
+        $t = -0.7$ on log counts, as on the slide). Seeing and doing disagree."""),
     exercise(
         """Maybe the arrow points the other way. Compute seeing and doing for
         NUF2 $\\rightarrow$ TPX2 (404 cells had NUF2 silenced).""",
@@ -85,7 +85,8 @@ CELLS = [
     md("""
         ## 2. Signalling proteins: correlations vs a known network
 
-        Eleven phosphorylated proteins measured in single human T cells (Sachs et al.,
+        Nine phosphorylated proteins and two phospholipids (PIP2, PIP3), measured in
+        single human T cells (Sachs et al.,
         *Science* 2005), with the consensus network biologists assembled from the
         literature (`ground_truth`, 20 edges). We use the 853 cells with the standard
         stimulation and no drug.

@@ -7,7 +7,9 @@ The birth certificate has 22 check boxes for specific congenital anomalies
 (anen = anencephalus ... downs = Down's syndrome, othercon = other), each coded
 1 = present, 2 = absent, 9 = not stated. `defect` = 1 if any box is ticked.
 Births with smoking, weight or any anomaly box not stated are dropped.
-(The summary flag `congan` is not used: it is 1 for 92% of births.)
+(`congan` is not used: it marks the reporting areas whose certificates carry the
+anomaly items, 1 for 92% of births, not whether the baby had an anomaly.
+Note `renal` is the mother's renal disease; the anomaly is `renalage`.)
 
 Usage: python3 birth_defects_1991.py <linkco1991us_den.csv.zip>
 Writes birth_defects_1991.csv (counts by smoker x low_weight x defect) next to this script.
@@ -19,7 +21,7 @@ import zipfile
 import pandas as pd
 
 ANOMALIES = ["anen", "spina", "hydro", "microce", "nervous", "heart", "circul", "rectal",
-             "tracheo", "omphalo", "gastro", "genital", "renal", "urogen", "cleftlp",
+             "tracheo", "omphalo", "gastro", "genital", "renalage", "urogen", "cleftlp",
              "adactyly", "clubfoot", "hernia", "musculo", "downs", "chromo", "othercon"]
 
 with zipfile.ZipFile(sys.argv[1]) as zf, zf.open(zf.namelist()[0]) as fh:

@@ -1,0 +1,311 @@
+% 10_estimation_sensitivity.tex -- Part 2: Inference, estimation and sensitivity (block 2:30-2:50)
+% Included from main.tex via \input.
+
+\subsection{Estimation}
+
+% bridge: identification gives a formula; estimation fills it in from data
+\begin{frame}{From a Formula to a Number}
+\centering
+\workflowstrip{3}
+
+\vspace{1.4em}
+\begin{tikzpicture}[lab/.style={font=\footnotesize,align=center,anchor=north},
+                    t/.style={font=\Large,inner sep=2pt,anchor=base}]
+  \node[t] (l) at (0,0) {$P(y \mid \cdo(x)) = \displaystyle\sum_{z}$};
+  \node[t,anchor=base west] (a) at ([xshift=0.1cm]l.base east) {$P(y \mid x, z)$};
+  \node[t,anchor=base west] (b) at ([xshift=0.1cm]a.base east) {$P(z)$};
+  \node[lab,text=mblue,visible on=<2->] at ([yshift=-0.75cm]a.south) {fit a model:\\regression, ML};
+  \node[lab,text=mblue,visible on=<3->] at ([yshift=-0.75cm,xshift=0.9cm]b.south) {average over\\the population};
+  \node[lab,text=mred,visible on=<4->] at ([yshift=-0.75cm,xshift=-0.6cm]l.south) {and if $z$ misses\\a hidden cause?};
+  \draw[->,thick,mblue!70,visible on=<2->] ([yshift=-0.7cm]a.south) -- (a.south);
+  \draw[->,thick,mblue!70,visible on=<3->] ([yshift=-0.7cm,xshift=0.5cm]b.south) -- (b.south);
+\end{tikzpicture}
+
+\vspace{1.2em}
+\visible<5->{\takeaway{Estimate the formula from data, then ask how robust the number is}}
+
+\note{
+  \begin{itemize}
+    \item Step 3. Identification handed us a formula, for example the
+          adjustment formula. It contains probabilities we have to learn from
+          data.
+    \item $P(y \mid x, z)$ is a prediction problem: any model from linear
+          regression to gradient boosting can fit it. Then average over the
+          distribution of $z$ in the population.
+    \item The formula is only as good as the graph: if a hidden common cause
+          is missing from $z$, the number is biased. The second half of this
+          section asks how strong such a cause would have to be.
+  \end{itemize}
+}
+\end{frame}
+
+
+% the two estimation routes of Part 2 (design doc, "Framing for Part 2")
+\begin{frame}{Two Routes From a Model to a Number}
+\centering
+\begin{tikzpicture}[mini/.style={var,font=\footnotesize,minimum width=1.2cm},
+                    trusted/.style={draw=mblue,very thick},
+                    lab/.style={font=\footnotesize,align=center}]
+  \begin{scope}
+    \node[mini,trusted] (h1) at (0,1.3) {History};
+    \node[mini,trusted] (r1) at (2.6,1.3) {Recency};
+    \node[mini,trusted] (e1) at (0,0) {Email};
+    \node[mini,trusted] (v1) at (2.6,0) {Visit};
+    \foreach \a/\b in {h1/e1,r1/e1,h1/v1,r1/v1,e1/v1} \draw[cause,mblue,thick] (\a) -- (\b);
+    \node[lab] at (1.3,-0.9) {\textbf{Query the fitted model}};
+    \node[lab] at (1.3,-1.45) {trusts every arrow and table};
+    \node[lab] at (1.3,-1.9) {answers any query};
+  \end{scope}
+  \begin{scope}[xshift=6.4cm,visible on=<2->]
+    \node[mini,trusted] (h2) at (0,1.3) {History};
+    \node[mini,trusted] (r2) at (2.6,1.3) {Recency};
+    \node[mini] (e2) at (0,0) {Email};
+    \node[mini] (v2) at (2.6,0) {Visit};
+    \foreach \a/\b in {h2/e2,r2/e2,h2/v2,r2/v2,e2/v2} \draw[cause] (\a) -- (\b);
+    \node[lab] at (1.3,-0.9) {\textbf{Double ML}};
+    \node[lab] at (1.3,-1.45) {trusts the adjustment set};
+    \node[lab] at (1.3,-1.9) {answers one effect, with a CI};
+  \end{scope}
+\end{tikzpicture}
+
+\vspace{1.0em}
+\visible<3->{\takeaway{The fitted model answers every question but trusts every part of the model; double ML answers one question and trusts only what that question needs.}}
+
+\note{
+  \begin{itemize}
+    \item Identification is shared: it says whether the effect can be computed
+          and by which formula. Then there are two routes to a number.
+    \item Route 1, Part 1's fitted model: \texttt{CausalInference.query(do=...)}
+          computes every term of the formula from the fitted tables, and
+          \texttt{simulate(do=...)} produces what-if data. One fit answers any
+          question: whole curves, joint interventions, subgroups. It relies on
+          every arrow and every table, including how continuous variables were
+          binned. When the model is right, it is the most precise.
+    \item Route 2, flexible estimators such as double ML: they need only a
+          valid adjustment set from the graph and learn the rest with
+          machine-learning models. One number per fit, with a valid
+          confidence interval.
+    \item Both fail if the graph misses a hidden common cause: that is where
+          sensitivity analysis comes in, at the end of this section.
+  \end{itemize}
+}
+\end{frame}
+
+% route 1 in code: the exact do-query on the Whickham network of Part 1
+% output checked by check_snippets.py (namespace route, this file only)
+\begin{frame}[fragile]{Querying the Fitted Model}
+\begin{lstlisting}[name=route]
+import pandas as pd
+from pgmpy.inference import CausalInference
+from pgmpy.models import DiscreteBayesianNetwork
+from pgmpy.parameter_estimator import DiscreteMLE
+
+w = pd.read_csv("data/whickham.csv")
+model = DiscreteBayesianNetwork([("age", "smoker"), ("age", "died"), ("smoker", "died")])
+model.fit(w[["age", "smoker", "died"]], estimator=DiscreteMLE(), sample_weight=w.n)
+ci = CausalInference(model)
+for s in [1, 0]:
+    q = ci.query(["died"], do={"smoker": s}, show_progress=False)
+    print(f"P(died | do(smoker = {s})) = {q.get_value(died=1):.3f}")
+\end{lstlisting}
+\begin{columns}[c]
+\begin{column}{0.48\textwidth}
+\begin{lstlisting}[style=output]
+P(died | do(smoker = 1)) = 0.306
+P(died | do(smoker = 0)) = 0.256
+\end{lstlisting}
+\end{column}
+\begin{column}{0.48\textwidth}
+  \centering
+  {\footnotesize
+  \begin{tabular}{@{}lcc@{}}
+    \toprule
+    & simulated & exact \\
+    \midrule
+    do(smoker = 1) & .31 & .306 \\
+    do(smoker = 0) & .26 & .256 \\
+    \bottomrule
+  \end{tabular}}
+\end{column}
+\end{columns}
+
+\note{
+  \begin{itemize}
+    \item The Whickham network from Part 1, now asked the do-question
+          directly. \texttt{query} with \texttt{do} adjusts for the parents of
+          the intervened variable (here age) and computes the answer from the
+          fitted tables exactly: 0.306 and 0.256.
+    \item The simulation of Part 1 approximated the same numbers with a
+          million draws.
+    \item The same call works for any fitted discrete network: the targeted
+          email campaign in the notebook gives 0.059 with past spending in 8
+          bins, against the experiment's 0.061.
+  \end{itemize}
+}
+\end{frame}
+
+\begin{frame}{Estimators}
+\begin{columns}[c]
+\begin{column}{0.48\textwidth}
+  \plan{6.3}{
+    \item Regression adjustment
+    \item Inverse propensity weighting
+    \item ML-based: g-computation with boosting, double ML
+    \item Same adjustment set, different estimators
+  }
+\end{column}
+\begin{column}{0.48\textwidth}
+  \centering
+  \figplaceholder{6}{Estimator code snippet}
+\end{column}
+\end{columns}
+\end{frame}
+
+% merged with "Income: Estimating the Effect of Education" (cut_for_length.tex)
+\begin{frame}{Estimates With and Without a Ground Truth}
+\centering
+\figplaceholder{7.2}{Forest plot. Marketing: naive, regression, IPW, boosting, double ML, fitted network vs.\ the experiment (vertical line). Income: the same estimators and the fitted network, no line.}
+
+\vspace{0.6em}
+\plan{11}{
+  \item Marketing: naive 0.106; adjusted 0.051--0.061; experiment 0.061
+  \item Income: 0.048--0.054 per level; no ground truth
+  \item That motivates sensitivity analysis
+}
+
+\note{
+  \begin{itemize}
+    \item Marketing: naive 0.106; regression 0.060, IPW 0.058, g-computation
+          with boosting 0.051, double ML 0.061, fitted network 0.059; the
+          experiment 0.061 (95\% CI 0.055--0.066).
+    \item Income: regression 0.054 per level, double ML 0.050, fitted
+          network 0.048. No experiment: every number rests on its graph.
+  \end{itemize}
+}
+\end{frame}
+
+
+% the census network of Part 1, queried at every education level; numbers from notebook 10
+\begin{frame}{The Fitted Model Gives the Whole Curve}
+\centering
+\begin{tikzpicture}
+  \begin{axis}[width=11cm,height=5.8cm,axis lines=left,
+      xmin=0.5,xmax=16.5,ymin=0,ymax=0.7,xtick={1,4,9,13,16},
+      xticklabels={1,4,HS 9,BA 13,16},ytick={0,0.2,0.4,0.6},
+      xlabel={education level $e$},ylabel={$P(\text{Income} > 50\text{K} \mid \cdo(e))$},
+      legend style={draw=none,font=\footnotesize,at={(0.03,0.97)},anchor=north west}]
+    \addplot[thick,mblue,mark=*,mark size=1.6pt] coordinates {
+      (1,0.000) (2,0.027) (3,0.045) (4,0.049) (5,0.052) (6,0.074) (7,0.072) (8,0.106)
+      (9,0.161) (10,0.224) (11,0.260) (12,0.259) (13,0.394) (14,0.468) (15,0.585) (16,0.588)};
+    \addlegendentry{fitted census network}
+    \addplot[visible on=<2->,thick,black!40,domain=1:16,samples=2] {0.240 + 0.0539*(x - 10.13)};
+    \only<2->{\addlegendentry{one slope: 0.054 per level}}
+  \end{axis}
+\end{tikzpicture}
+
+\visible<3->{\takeaway{One slope hides the shape: 0.015 per level up to level 8, 0.061 from high school on}}
+
+\note{
+  \begin{itemize}
+    \item The census network of Part 1, asked the do-question at every
+          education level: one fit, sixteen queries.
+    \item Regression gives one number, 0.054 per level (grey line, drawn
+          through the curve's weighted mean); double ML gives 0.050. The curve shows
+          where the effect is: almost flat before high school, steep after.
+    \item The network's own weighted slope is 0.048. It differs from the
+          regression's 0.054 because its graph leaves out race and country of
+          birth, it cuts age into four groups, and it weights the levels
+          differently. Which number to trust depends on which model to
+          trust: the point of the previous slides.
+  \end{itemize}
+}
+\end{frame}
+
+\subsection{Sensitivity}
+
+% Cornfield's argument: the intuition for sensitivity analysis (moved here from section 4)
+\begin{frame}{How Strong Would the Gene Have to Be?}
+\begin{columns}[c]
+\begin{column}{0.44\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \node[var] (Sm) at (0,0) {Smoking};
+    \node[var] (C) at (3.4,0) {Lung cancer};
+    \node[latvar] (G) at (1.7,1.5) {Gene};
+    \draw[latcause] (G) -- (Sm);
+    \draw[latcause] (G) -- (C);
+    \draw[cause,black!35,dashed] (Sm) -- node[below,font=\footnotesize,black]{$\mathit{RR} \approx 9$} (C);
+    \node[ann,font=\footnotesize,text=mpurp] at (1.7,-1.1) {gene must be $\geq 9\times$ more\\common in smokers};
+  \end{tikzpicture}
+\end{column}
+\begin{column}{0.52\textwidth}
+  \begin{block}<2->{Cornfield condition}
+    If a binary hidden factor $U$ fully explains the observed relative
+    risk $\mathit{RR}$ of $X$ on $Y$, then
+    \[ \frac{P(U{=}1 \mid X{=}1)}{P(U{=}1 \mid X{=}0)} \;\geq\; \mathit{RR}. \]
+  \end{block}
+\end{column}
+\end{columns}
+
+\vspace{0.6em}
+\visible<3->{\takeaway{The first sensitivity analysis: how strong must a hidden cause be to explain the data away?}}
+\source{J. Cornfield et al., \emph{Smoking and lung cancer: recent evidence and a discussion of some questions}, JNCI 1959.}
+
+\note{
+  \begin{itemize}
+    \item Every estimate so far rests on the graph. What if a common cause
+          is missing from it? Back to Fisher's gene from the first
+          block: Cornfield and colleagues answered Fisher without measuring
+          any gene. Smokers had about nine times the lung-cancer risk of
+          non-smokers.
+    \item For a hidden factor to explain all of that, it would have to be
+          at least nine times more common among smokers than non-smokers
+          (and itself strongly linked to cancer). No known factor came close.
+    \item This argument moved the debate from ``there could be a confounder''
+          to ``how strong would it have to be?''. The modern version is the
+          next slide.
+  \end{itemize}
+}
+\end{frame}
+
+\begin{frame}{Sensitivity Analysis}
+\begin{columns}[c]
+\begin{column}{0.48\textwidth}
+  \centering
+  \figplaceholder{6}{Sensitivity contour plot}
+\end{column}
+\begin{column}{0.48\textwidth}
+  \plan{6.3}{
+    \item How strong must an unmeasured confounder be to overturn the conclusion?
+    \item Strength relative to observed covariates (benchmarking)
+    \item Marketing: hide recency and see whether the analysis warns us; income: how robust?
+    \item Robustness value and benchmarks (Cinelli and Hazlett, \emph{JRSS-B} 2020)
+  }
+\end{column}
+\end{columns}
+\end{frame}
+
+% notebook: notebooks/src/10_estimation_sensitivity.py
+\begin{frame}{Hands-On: Estimation and Sensitivity}
+\centering
+\handson{10\_estimation\_sensitivity.ipynb}{
+  \item Targeted campaign: four estimators vs.\ the experiment
+  \item Education $\to$ income: the same estimators, no ground truth
+  \item Sensitivity: robustness value and benchmarks for both
+}
+
+\note{
+  \begin{itemize}
+    \item Live (about 12 minutes). Experiment 0.061 (95\% CI 0.055--0.066);
+          naive 0.106, regression 0.060, IPW 0.058, g-computation with
+          boosting 0.051, double ML 0.061, fitted network 0.059 (8 bins;
+          0.053--0.059 for 4 to 32 bins).
+    \item Hiding recency: estimate 0.084, robustness value 0.09; a
+          confounder as strong as past spending gives 0.043, recency's actual
+          strength gives 0.060.
+    \item Education: 0.054 per level (double ML 0.050, fitted network
+          0.048), robustness value
+          0.30; every observed covariate explains under 1\% of education.
+  \end{itemize}
+}
+\end{frame}

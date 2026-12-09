@@ -68,13 +68,13 @@ All three ask: \alert{what happens if we intervene?}
   & \textbf{Marketing} & \textbf{Biology} & \textbf{Society} \\
   \midrule
   Data         & Hillstrom emails   & K562 Perturb-seq & UCI Adult census \\
-  Size         & 64k customers      & 163k cells, 622 genes & 48.8k people \\
+  Size         & 64k customers      & 163k cells, 622 genes & 32.6k people \\
   Treatment    & Email (randomized) & Gene knockdown  & Education \\
   Outcome      & Visit, purchase    & Gene expression & Income $>$ 50K \\
   Ground truth & \textcolor{posgreen}{Experiment} & \textcolor{posgreen}{Knockdowns} & \textcolor{mred}{None} \\
   \bottomrule
 \end{tabular}
-\source{K. Hillstrom, \emph{MineThatData E-Mail Analytics Challenge}, 2008; Replogle et al., \emph{Cell} 2022 (via CausalBench); Becker and Kohavi, \emph{Adult}, UCI ML Repository, 1996.}
+\source{K. Hillstrom, \emph{The MineThatData E-Mail Analytics and Data Mining Challenge}, 2008; Replogle et al., \emph{Cell} 2022 (via CausalBench); Becker and Kohavi, \emph{Adult}, UCI ML Repository, 1996.}
 
 \note{
   \begin{itemize}
@@ -96,7 +96,7 @@ All three ask: \alert{what happens if we intervene?}
 \begin{frame}{A Three-Step Workflow}
 \centering
 \begin{tikzpicture}[node distance=1.0cm]
-  \node[stage] (s1) {\textbf{1. Causal graph}\\[2pt]build, check, discover};
+  \node[stage] (s1) {\textbf{1. Causal model}\\[2pt]graph, then parameters};
   \node[stage,right=of s1] (s2) {\textbf{2. Identification}\\[2pt]can the data answer it?};
   \node[stage,right=of s2] (s3) {\textbf{3. Estimation}\\[2pt]a number, and how robust};
   \draw[->,very thick,mblue!70] (s1) -- (s2);
@@ -112,17 +112,20 @@ All three ask: \alert{what happens if we intervene?}
 \end{tikzpicture}
 
 \vspace{1.5em}
-\visible<3->{\takeaway{The assumptions enter at step 1. Every later answer is only as good as the graph.}}
+\visible<3->{\takeaway{The assumptions enter at step 1. Every later answer is only as good as the model.}}
 
 \note{
   \begin{itemize}
     \item The rest of the workshop follows these three steps.
-    \item Step 1: write down the causal graph, from knowledge, from data,
-          or both, and test it against the data.
-    \item Step 2: use the graph to decide which variables to adjust for
-          (and which not to).
-    \item Step 3: estimate the effect, then ask how strong a hidden common
-          cause would need to be to change the conclusion.
+    \item Step 1 (Part 1, before the break): build the causal model. Write
+          down the graph, from knowledge, from data, or both, and test it
+          against the data; then learn its parameters, one table or
+          regression per node, and simulate from it.
+    \item Steps 2 and 3 (Part 2, after the break): inference. Step 2 uses
+          the graph to decide which variables to adjust for (and which not
+          to). Step 3 estimates the effect, from the fitted model or with
+          flexible estimators, then asks how strong a hidden common cause
+          would need to be to change the conclusion.
     \item Where things enter: knowledge and data at step 1; step 2 is
           reasoning about the graph alone; step 3 brings the data back. Each
           later section opens with this picture, with its step highlighted.
@@ -146,7 +149,8 @@ All three ask: \alert{what happens if we intervene?}
           purchases 0.57\% $\to$ 1.07\%. This is the ground truth for the
           Identification and Estimation sections.
     \item Knockdowns: TPX2 is undetected in all 212 TPX2-knockdown cells;
-          median change of the 19 targets $-95\%$.
+          median change of the 19 targets $-95\%$. Partly by construction:
+          CausalBench drops knockdown cells whose target did not fall.
     \item Over \$50K: 16\% of high-school graduates, 41\% with a bachelor's
           degree, 74\% with a doctorate; not a causal comparison.
   \end{itemize}

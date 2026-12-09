@@ -38,14 +38,16 @@
 
 \note{
   \begin{itemize}
-    \item Data: genome-scale Perturb-seq in K562 (a leukaemia cell line).
-          Each cell gets a CRISPRi guide that represses one gene, and its
+    \item Data: the essential-gene Perturb-seq screen in K562 (a leukaemia
+          cell line). Each cell gets CRISPRi guides that repress one gene, and its
           whole transcriptome is read. The CausalBench subset has 622 genes
           and 162,751 cells: 10,691 unperturbed (non-targeting), 118,787 with
           one of the 622 genes knocked down, and the rest with a knockdown of
-          a gene outside the 622. It loads with
+          a gene outside the 622. CausalBench keeps only knockdown cells in
+          which the target fell below the 10th percentile of control cells,
+          so every kept knockdown worked by construction. It loads with
           \texttt{load\_dataset("causalbench\_k562")}.
-    \item In the kidney stones or the birth weights we could guess the hidden
+    \item In the Whickham survey or the birth weights we could guess the hidden
           variable. Here, nobody can draw the graph: 622 genes give 193,131
           pairs, and for most of them the biology is unknown.
     \item TPX2 and NUF2 are correlated ($r = 0.27$ in unperturbed cells).
@@ -108,7 +110,7 @@
     \item Neither gene drives the other. Both are mitosis genes: in the cells
           without TPX2, every other G2/M gene is 28--60\% lower, S-phase
           genes are not lower, and the median gene changes by $-3\%$. These
-          are simply cells outside mitosis.
+          are mostly cells not in G2/M.
     \item The cell cycle is a known hidden confounder in single-cell data
           (Buettner et al., Nat.\ Biotechnol.\ 2015; G2/M and S genes from
           Tirosh et al., Science 2016).
@@ -268,7 +270,7 @@ NUF2 without TPX2: -45%
 \begin{frame}{Hands-On: When Prediction Misleads}
 \centering
 \handson[Notebooks:]{01\_motivating\_examples.ipynb\\02\_unknown\_graphs.ipynb}{
-  \item Now (01): kidney stones, add stone size
+  \item Now (01): smoking and death, add age group
   \item Later (01): the change that reverses each other model
   \item Later (02): test the TPX2 prediction on knockdown cells
   \item Later (02): correlations vs.\ a known protein network
@@ -277,12 +279,14 @@ NUF2 without TPX2: -45%
 \note{
   \begin{itemize}
     \item Notebook 01 repeats the code of every predictive slide, then asks
-          for a one-line change: add stone size (kidney), drop the
-          conditioning on birth weight, test the toss against 50\%. Two more
-          examples are in the notebook only: chance correlations (Cage) and
-          reverse causation (police and crime).
-    \item Do only the kidney-stone exercise live (about 3 minutes): with
-          stone size in the regression, B's $+0.046$ becomes $-0.054$.
+          for a one-line change: add age group (Whickham), add department
+          (Berkeley), drop the conditioning on birth weight, test the toss
+          against 50\%. The notebook also tests the Cage correlation
+          against chance, and adds one example not on the slides: police and
+          crime (reverse causation, and common causes).
+    \item Do only the smoking exercise live (about 3 minutes): with age
+          group in the regression, the smoker coefficient goes from $-0.075$
+          to $+0.054$.
           Its first cell checks the environment (pandas, statsmodels,
           scikit-learn and a recent enough pgmpy), so broken installs show up
           before the pgmpy notebooks.

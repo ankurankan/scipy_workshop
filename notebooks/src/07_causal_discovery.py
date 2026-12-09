@@ -155,18 +155,21 @@ CELLS = [
         """The learned graph gives {Age, Race, Native}, {Age, Sex, Race} and {Age, Sex,
         Race, Native}: age, as in the hand-drawn graph of notebook 06, plus race and
         country of birth, which that graph left out. Working hours and marital status
-        are children of education here, so no set contains them: the same rule that
-        keeps occupation out in notebook 08. Notebook 09 estimates the effect with
+        are children of education here (because the tiers put them after education,
+        not because the data chose it), so no set contains them: the same rule that
+        keeps occupation out in notebook 09. Notebook 10 estimates the effect with
         {Age, Sex, Race, Native}. (Occupation is categorical and not in this numeric
         extract.)"""),
 
     md("""
         ## 3. Interventional data in discovery
 
-        Notebook 02 showed that correlations among the 11 signalling proteins of
-        Sachs et al. (*Science* 2005) reveal little in the 853 unperturbed cells. The
-        full dataset has 7,466 cells from nine conditions: the standard stimulation
-        alone, or with a drug that inhibits or activates one signalling molecule.
+        Notebook 02 showed that correlations among the 11 signalling molecules of
+        Sachs et al. (*Science* 2005) reveal little in the 853 unperturbed cells. This
+        version of the data has 7,466 cells from nine conditions: the standard
+        stimulation (anti-CD3/CD28) alone or with a drug that inhibits or activates one
+        signalling molecule, ICAM-2 co-stimulation, and PMA or β2cAMP given instead of
+        the standard stimulation. (The full study has five more ICAM-2 combinations.)
         First, PC on the unperturbed cells alone:
     """),
     code('''
@@ -197,7 +200,7 @@ CELLS = [
         pooled = pd.concat([sachs.data[proteins], flags[drugs]], axis=1)
         drugs_first = ExpertKnowledge(temporal_order=[drugs, proteins])
         jci = PC(ci_test="pearsonr", significance_level=0.01, expert_knowledge=drugs_first,
-                 show_progress=False).fit(pooled).causal_graph_  # about 15 seconds
+                 show_progress=False).fit(pooled).causal_graph_  # a few seconds
         print("protein edges, directed:  ", sorted(e for e in jci.directed_edges if e[0] in proteins))
         print("protein edges, undirected:", sorted(e for e in jci.undirected_edges if set(e) <= set(proteins)))
     '''),
@@ -223,10 +226,13 @@ CELLS = [
         ''',
         """The drugs act on a molecule's *activity*, not its measured level, so their
         effects show up downstream: the MEK inhibitor U0126 moves Erk, MEK's
-        substrate; LY294002 moves Akt; the PKC activator PMA moves Raf and PKA, both
-        children of PKC; the PKA activator β2cAMP moves Mek and Jnk, two of PKA's six
-        children in the consensus graph. But G0076 moves 7 of the 11 proteins: real
-        drugs are rarely surgical. With the drugs, PC orients all 8 protein edges it
+        substrate (and also Mek itself, Raf and PKC, plausibly through lost feedback
+        from Erk); LY294002 moves Akt; the PKC activator PMA moves
+        Raf and PKA, both children of PKC; the PKA activator β2cAMP moves Mek and Jnk,
+        two of PKA's six children in the consensus graph (and PKC). The Akt inhibitor
+        moves PIP3, not Akt. And Gö6976 (column `g0076`) moves 7 of the 11 molecules:
+        real drugs are rarely surgical. Mooij et al. (JMLR 2020) use U0126's rise in
+        Raf as evidence against the consensus graph itself. With the drugs, PC orients all 8 protein edges it
         finds, against 4 of 7 from the unperturbed cells. Whether those orientations
         are right is the question of section 5."""),
 
@@ -494,8 +500,8 @@ CELLS = [
                   f"{len(fitted[-1].causal_graph_.edges())} edges, "
                   f"SHD {fitted[-1].score(true_graph=consensus)}")
         ''',
-        """Both scorers select the smallest significance level (0.0001), the sparsest
-        graph. The SHD to the consensus graph hardly changes along the grid (16 to 19):
+        """Both scorers select the smallest significance level (0.0001; it ties with
+        0.001, and `GridSearchCV` keeps the first), the sparsest graph. The SHD to the consensus graph hardly changes along the grid (16 to 19):
         held-out data metrics can tune *how many* edges to keep, but they cannot tell
         which way the arrows point. The same pattern as in section 5."""),
 
@@ -511,5 +517,8 @@ CELLS = [
           as the interventions are targeted), and as the referee for a learned graph.
         * Metrics against data check fit, not direction; only a reference graph or
           experiments check the arrows.
+
+        Next, notebook 08 gives the learned gene network its parameters (one
+        regression per gene) and tests its knockdown predictions.
     """),
 ]

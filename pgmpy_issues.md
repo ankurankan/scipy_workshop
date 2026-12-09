@@ -24,7 +24,7 @@ was run on 2026-12-06 against:
 | 4 | `Adjustment(variant="all")` is not all sets; ignores extra exposures | inconsistency | yes | yes | none needed |
 | 5 | `sachs_mixed` indicator columns are `category` dtype | rough edge | yes | yes | `.astype(int)` |
 | 6 | `causalbench_k562` loader not released | release | missing | present | `data/k562_genes.csv` extract (19 genes) |
-| 7 | No sensitivity analysis | missing feature | | | by hand: E-values (04), Cinelli-Hazlett (09) |
+| 7 | No sensitivity analysis | missing feature | | | by hand: E-values (04), Cinelli-Hazlett (09, now 10) |
 | 8 | No interventional causal discovery | missing feature | | | JCI via `ExpertKnowledge` tiers (07) |
 | 9 | No Hillstrom dataset | missing dataset | | | `data/hillstrom.csv` (licence unconfirmed) |
 | 10 | `DAG.from_dagitty` mis-parses three-member groups | bug, wrong result | yes | yes | not used in the workshop |
@@ -52,7 +52,8 @@ Items 1-9 were found while writing notebooks 01-04; items 10-16 while writing
 items 17-24 while planning identification with hidden variables; items 26-28
 while moving the notebooks to the dev API. Notebook numbers follow the current
 split: 06 building and checking graphs, 07 causal discovery, 08 identification,
-09 estimation and sensitivity.
+09 estimation and sensitivity (renumbered 09 and 10 in 2026-12, when
+notebook 08 became fitting and simulating).
 
 **Rough priority.**
 - Regression on dev that would ship in the release: 26.
@@ -226,7 +227,7 @@ workshop implements it by hand:
 
 - E-values (VanderWeele and Ding 2017) in notebook 04;
 - partial-R² sensitivity analysis (Cinelli and Hazlett, JRSS-B 2020) in
-  notebook 09: robustness value, benchmarks against observed covariates and a
+  notebook 09 (now 10): robustness value, benchmarks against observed covariates and a
   contour plot, written with statsmodels (about 40 lines).
 
 **Candidates:** a robustness value with benchmarking against observed
@@ -253,7 +254,7 @@ discovery estimators, or a wrapper that applies the JCI constraints.
 
 The workshop's randomized marketing benchmark is downloaded from
 minethatdata.com and shipped as `data/hillstrom.csv` (written by
-`data/hillstrom.py`; used in notebooks 05, 08 and 09). Its redistribution terms
+`data/hillstrom.py`; used in notebooks 05, 06, 08 and 09; now 09 and 10). Its redistribution terms
 are unclear, so check the licence before adding it to `pgmpy/datasets` or
 publishing the workshop repository. With its randomized treatment, it would be
 a natural pgmpy dataset for testing estimators against an RCT benchmark.
@@ -518,7 +519,7 @@ identifiable some other way?" Adjustment and front door are special cases.
 
 **Status.** `pgmpy.identification.ID` exists on dev (Shpitser and Pearl,
 AAAI 2006) and gave correct answers on every case above. It is not in 1.1.2.
-The slide "The ID Algorithm: A Formula, or Proof There Is None" and notebook 08
+The slide "The ID Algorithm: A Formula, or Proof There Is None" and notebook 08 (now 09)
 (section 5) use it.
 
 **Proposal.**
@@ -671,6 +672,115 @@ regression test that pins the result.
 
 ---
 
+## Found while fact-checking the workshop examples
+
+### 29. `adult` dataset: unknown values and education order
+
+Found by the fact-check of the workshop's Adult examples (2026-12-09), on dev.
+
+- `pgmpy/datasets/adult.py` declares `"has_missing_data": False`, but UCI's
+  `?` entries are kept as a category `*`: 1,836 rows in `workclass`, 1,843 in
+  `occup`, 583 in `nat-count`. Users who filter or one-hot encode these
+  columns silently treat "unknown" as a real category.
+- `educ` is an ordered categorical whose last levels are `Bachelors, Masters,
+  Doctorate, Prof-school`; UCI's `educ-num` puts Prof-school (15) below
+  Doctorate (16). Ordinal tests on `educ` use a different order from
+  `educ-num`.
+
+The workshop uses `educ-num`, so its results are unaffected; its `Native`
+column (`nat-count == "United-States"`) counts the 583 unknown entries as
+not born in the US. **To do:** mark `*` as missing (or set
+`has_missing_data`) and order `educ` as `educ-num` does.
+
+---
+
+## Found while adding parameter learning (2026-12)
+
+Found by the spikes for the two-part restructure
+(`docs/superpowers/specs/2026-12-09-spike-results.md`), on dev and upstream
+dev (v1.1.2-122).
+
+### 30. `DiscreteEM` drops rows with partly missing values
+
+**Need.** Real data have unknown entries in observed columns: the census has
+1,843 unknown occupations. EM is the standard way to use those rows instead
+of discarding them.
+
+**What happens.** `DiscreteEM.fit` (`parameter_estimator/discrete_em.py:245-264`)
+does three things:
+- treats a column that is entirely NaN as latent;
+- drops every row with a NaN anywhere else, with a `UserWarning`;
+- with Occupation NaN in 1,843 rows, fits exactly the complete-case MLE
+  (maximum CPD difference 0.0000).
+
+`DiscreteBayesianNetwork.fit`'s docstring says missing cells "should be set
+to `numpy.nan`", which suggests they are handled. The old
+`estimators.ExpectationMaximization` (`estimators/EM.py:92`) behaves the same
+way.
+
+**Suggested fix.** In the E-step, treat each row's missing cells as latent
+for that row: weight the completions by their posterior, as is already done
+for latent columns. Until then, say in both docstrings that rows with
+missing values are dropped.
+
+**Test.** Delete 20% of one column at random from data simulated from a known
+network. EM should recover that column's CPD closer to the truth than the
+complete-case MLE does when the deletion depends on another variable
+(missing at random).
+
+### 31. `fit_update` over-weights the old table for nodes with parents
+
+**Need.** Updating a fitted network with a new batch of data, as if it had
+been fitted on both batches, is the use the docstring describes
+(`n_prev_samples` "determines how much weight should the new data be given").
+
+**What happens.** `DiscreteBayesianNetwork.fit_update`
+(`models/DiscreteBayesianNetwork.py:664`) sets every CPD's pseudo-counts to
+`cpd.get_values() * n_prev_samples`. Each column of a CPD therefore gets
+`n_prev_samples` pseudo-counts, as if every previous row had that parent
+combination. For a root node this is exact; for a node with parents, the
+old table outweighs the new data by `n_prev_samples / N(parent combination)`.
+
+Census (30,718 complete rows) split in two halves, MLE on the first, then
+`fit_update(second, n_prev_samples=15,359)`:
+- P(Sex = Male): first half 0.6784, updated 0.6767, all rows 0.6767 (exact).
+- P(Income = 1 | Education 13, Exec-managerial, 30-44, Male): first half
+  0.664 (250 people), updated 0.665, all rows 0.682. The 237 new people
+  (rate 0.70) are weighted as if against 15,359 old ones.
+
+**Suggested fix.** Scale each column by the previous count of its parent
+combination, `N_prev(pa) * P(x | pa)`, which needs those counts: either keep
+them on the model after `fit` (e.g. a `counts_` attribute per CPD) or compute
+them from the model as `n_prev_samples * P(pa)` by inference. Until then, say
+in the docstring that the weight is per parent combination.
+
+**Test.** Fit on half of a dataset, `fit_update` with the other half: every
+CPD should equal the MLE on all rows (to floating-point error).
+
+### 32. PC's graph comes out in a different order in each Python session
+
+**Need.** A seeded analysis should repeat exactly: discovery, then
+`simulate(..., rng=0)` on a network built from the learned graph.
+
+**What happens.** `PC(...).fit(data).causal_graph_` lists its edges (and so
+its nodes) in an order that depends on Python's string hashing, which changes
+per process unless `PYTHONHASHSEED` is fixed. Same data, same graph, but
+`list(dag.edges())` starts with `('TPX2', 'CENPE')`, `('TPX2', 'NUF2')` or
+`('TPX2', 'SMC4')` for hash seeds 1, 2, 3. A `LinearGaussianBayesianNetwork`
+built from those edges then simulates in a different node order, so
+`simulate(100_000, do={"RPS19": ...}, rng=0)` gives NUF2 +0.0015 in one
+session and -0.0006 in another; the printed parent order of a CPD can change
+too. Building the model from `sorted(dag.edges())` makes all of it repeat.
+
+**Suggested fix.** Build `causal_graph_` with the nodes in the data's column
+order and the edges sorted by that order (the sets used inside PC can stay).
+Optionally, have `simulate` draw in a canonical order.
+
+**Test.** Run PC on the same data in two subprocesses with different
+`PYTHONHASHSEED` values: `list(causal_graph_.edges())` should be identical.
+
+---
+
 ## Suggested build order
 
 Dependencies first, then the order in which the workshop material uses the
@@ -683,7 +793,7 @@ independent bugs (2, 5, 10, 16) and the check in 28 fit in anywhere.
 | 2 | Generalized adjustment, amenability (20); fixes 1, 17, 18 | step 1 | "Identification From a Learned Graph" (a backup slide until this lands); correct `validate` for bad controls |
 | 3 | FCI (rest of 19) and PAG metrics | step 1 | "FCI: Discovery That Allows Hidden Causes" placeholder; notebook 07, section 4 |
 | 4 | Discovery API: `scoring` parameter (13), PDAG/PAG scoring (11), node mismatch (12), `CorrelationScore` (14), JCI wrapper (8), Sachs expert knowledge (15), conflict reporting in PC (27) | steps 1, 3 for PAGs | validation and pipeline slides; interventional discovery; the TPX2/NUF2 slide |
-| 5 | Front-door estimator (23), sensitivity analysis (7) | none | front-door example; notebook 09 without hand-written code |
+| 5 | Front-door estimator (23), sensitivity analysis (7) | none | front-door example; notebook 09 (now 10) without hand-written code |
 | 6 | ID return shape and IDC (21), efficient adjustment (22), instruments (24) | step 2 for a shared result type | the ID slide; choosing among valid sets |
 | 7 | Constructor shims (25) | none | needed for the release, not for the material |
 

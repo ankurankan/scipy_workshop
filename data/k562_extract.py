@@ -10,8 +10,9 @@ this extract.
 
 Genes: two modules chosen to contrast what discovery can and cannot do.
   - 9 G2/M cell-cycle genes (Tirosh et al., Science 2016; the TPX2/NUF2 pair of
-    the deck's section 2). Correlated through the cell-cycle phase, but
-    knocking one down barely moves the others.
+    the deck's section 2). Correlated through the cell-cycle phase; knocking
+    one down moves most of the others little (TPX2 knockdown lowers RANGAP1
+    by 38%).
   - 10 ribosomal-protein genes (5 small-subunit RPS, 5 large-subunit RPL).
     Knocking down an RPS gene lowers almost every RP gene; RPL knockdowns
     lower fewer of them.

@@ -10,8 +10,8 @@ TITLE = "Causal Graphs"
 ABOUT = """
 A causal graph is a model of how the data were generated. This notebook reads
 independencies off the income graph, tests them in data, quantifies the arrows of
-the kidney-stone graph with probability tables fitted by pgmpy, and runs the
-tables as a program. About 20 minutes in all; exercise 1 (reading independencies
+the smoking graph (the Whickham survey) with probability tables fitted by pgmpy,
+and runs the tables as a program. About 20 minutes in all; exercise 1 (reading independencies
 off the income graph) is the live part, the rest are take-home.
 """
 SLIDE_SECTIONS = ["3_"]
@@ -137,7 +137,7 @@ CELLS = [
         if the mother smoked, smoking already explains it. Nothing causal changed;
         selecting on the collider created the association."""),
     md("""
-        The same pattern in 2.84 million real births (NCHS 1991; counts by smoking,
+        The same pattern in 2.87 million real births (NCHS 1991; counts by smoking,
         low birth weight and any of 22 recorded congenital anomalies):
     """),
     code('''
@@ -159,79 +159,80 @@ CELLS = [
 
         The sections above used only the shape of a graph. Each arrow also has a
         strength: one table per node, its distribution given its parents. pgmpy
-        estimates the tables from the patients (one row per patient, rebuilt from the
-        counts) and multiplies them back together when we ask a question.
+        estimates the tables from the 1,314 Whickham women (one row per woman, rebuilt
+        from the counts) and multiplies them back together when we ask a question.
     """),
     code('''
-        k = pd.read_csv("../data/kidney_stones.csv")  # counts by treatment, size, success
-        patients = k.loc[k.index.repeat(k.n)].drop(columns="n").reset_index(drop=True)
+        w = pd.read_csv("../data/whickham.csv")  # counts by smoker, age group, died
+        women = w.loc[w.index.repeat(w.n)].drop(columns="n").reset_index(drop=True)
 
-        kidney = DiscreteBayesianNetwork(
-            [("size", "treatment"), ("size", "success"), ("treatment", "success")])
-        kidney.fit(patients)
-        print(kidney.get_cpds("size"))  # no parents: one probability per state
-        for node in ["treatment", "success"]:
-            print(kidney.get_cpds(node).to_dataframe().round(2), end="\\n\\n")
+        whickham = DiscreteBayesianNetwork(
+            [("age", "smoker"), ("age", "died"), ("smoker", "died")])
+        whickham.fit(women)
+        print(whickham.get_cpds("age"))  # no parents: one probability per state
+        for node in ["smoker", "died"]:
+            print(whickham.get_cpds(node).to_dataframe().round(2), end="\\n\\n")
     '''),
     exercise(
-        """Multiply the three tables to get $P(S{=}\\text{small}, T{=}\\text{A},
-        R{=}1)$ and compare it with the share of such patients in the data (81 of
-        700). Use `kidney.get_cpds(node).get_value(**state)`.""",
+        """Multiply the three tables to get $P(A{=}\\text{18-64}, S{=}1, D{=}1)$
+        (a smoker under 65 who died) and compare it with the share of such women in
+        the data (97 of 1,314). Use `whickham.get_cpds(node).get_value(**state)`.""",
         '''
-        cpd = {node: kidney.get_cpds(node) for node in ["size", "treatment", "success"]}
-        print(f"share in the data: {81 / 700:.4f}")
-        # Exercise: P(small) * P(A | small) * P(success | small, A)
+        cpd = {node: whickham.get_cpds(node) for node in ["age", "smoker", "died"]}
+        print(f"share in the data: {97 / 1314:.4f}")
+        # Exercise: P(18-64) * P(smoker | 18-64) * P(died | 18-64, smoker)
         ''',
         '''
-        cpd = {node: kidney.get_cpds(node) for node in ["size", "treatment", "success"]}
-        print(f"share in the data: {81 / 700:.4f}")
-        product = (cpd["size"].get_value(size="small")
-                   * cpd["treatment"].get_value(treatment="A", size="small")
-                   * cpd["success"].get_value(success=1, size="small", treatment="A"))
+        cpd = {node: whickham.get_cpds(node) for node in ["age", "smoker", "died"]}
+        print(f"share in the data: {97 / 1314:.4f}")
+        product = (cpd["age"].get_value(age="18-64")
+                   * cpd["smoker"].get_value(smoker=1, age="18-64")
+                   * cpd["died"].get_value(died=1, age="18-64", smoker=1))
         print(f"product of tables: {product:.4f}")
         ''',
-        """Both are 0.1157: the three tables hold everything in the joint
+        """Both are 0.0738: the three tables hold everything in the joint
         distribution. With three nodes that saves nothing (7 numbers either way); with
         622 genes and at most three parents each it is about 5,000 numbers instead
         of $10^{187}$."""),
     md("""
-        With the tables, pgmpy answers observational questions. *Seeing*: the
-        recovery rate among patients who got A (the same 0.78 as in the data):
+        With the tables, pgmpy answers observational questions. *Seeing*: the death
+        rate among the women who smoked (the same 0.24 as in the data):
     """),
     code('''
-        seeing = VariableElimination(kidney).query(
-            ["success"], evidence={"treatment": "A"}, show_progress=False)
-        print(f"P(success = 1 | treatment = A) = {seeing.get_value(success=1):.2f}")
+        seeing = VariableElimination(whickham).query(
+            ["died"], evidence={"smoker": 1}, show_progress=False)
+        print(f"P(died = 1 | smoker = 1) = {seeing.get_value(died=1):.2f}")
     '''),
 
     md("""
         ## 5. The tables as a simulator
 
-        Stone size $\\rightarrow$ Treatment, Stone size $\\rightarrow$ Recovery,
-        Treatment $\\rightarrow$ Recovery. One line per node, parents first, with the
-        probabilities of the tables above (700 patients; Charig et al., *BMJ*
-        1986). The code is the slide's:
+        Age $\\rightarrow$ Smoking, Age $\\rightarrow$ Death, Smoking $\\rightarrow$
+        Death. One line per node, parents first, with the probabilities of the tables
+        above, to three decimals (1,314 women; Appleton et al., *The American
+        Statistician* 1996). The code is the slide's:
     """),
     slide("3_", "A Causal Graph Is a Simulator"),
     exercise(
-        """The paradox comes from the doctor's rule: A for 77% of large stones but
-        24% of small ones. Make the doctor ignore the stone (a coin decides) and
-        rerun the rest. Which treatment looks better now?""",
+        """The paradox comes from age: half of the women under 65 smoked, a fifth of
+        those 65 and over. Make smoking ignore age (a coin decides) and rerun the
+        rest. Does smoking still look protective?""",
         '''
-        A = coin(np.where(small, 0.24, 0.77))  # <- make the doctor ignore the stone
-        rec = coin(0.69 + 0.18*small + 0.04*A + 0.02*small*A)
-        print(f"P(R | got A) = {rec[A].mean():.2f}")
-        print(f"P(R | got B) = {rec[~A].mean():.2f}")
+        smoke = coin(np.where(old, 0.202, 0.497))  # <- make smoking ignore age
+        died = coin(0.121 + 0.734*old + 0.061*smoke - 0.059*old*smoke)
+        print(f"smokers:     {died[smoke].mean():.2f}")
+        print(f"non-smokers: {died[~smoke].mean():.2f}")
         ''',
         '''
-        A = coin(0.5)  # a coin decides, whatever the stone
-        rec = coin(0.69 + 0.18*small + 0.04*A + 0.02*small*A)
-        print(f"P(R | got A) = {rec[A].mean():.2f}")
-        print(f"P(R | got B) = {rec[~A].mean():.2f}")
+        smoke = coin(0.5)  # a coin decides, whatever the age
+        died = coin(0.121 + 0.734*old + 0.061*smoke - 0.059*old*smoke)
+        print(f"smokers:     {died[smoke].mean():.2f}")
+        print(f"non-smokers: {died[~smoke].mean():.2f}")
         ''',
-        """A now looks better (0.83 vs 0.78), as it is for each stone size. Changing
-        one line of the program, the mechanism for Treatment, removed the paradox:
-        with a coin, both groups have the same mix of stones. This is what a
+        """Now the smokers die more often (0.31 vs 0.26), as they do under 65 (and,
+        barely, at 65 and over).
+        Changing one line of the program, the mechanism for Smoking, removed the
+        paradox: with a coin, both groups have the same mix of ages. This is what a
         randomized trial does, and what the next section calls an intervention."""),
 
     md("""

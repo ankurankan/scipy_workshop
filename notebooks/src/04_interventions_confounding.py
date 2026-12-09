@@ -9,7 +9,7 @@ from _cells import code, exercise, md, slide
 TITLE = "Interventions and Confounding"
 ABOUT = """
 *Seeing* filters the data; *doing* changes the mechanism that sets a variable.
-This notebook intervenes in the kidney-stone simulator, does the same with
+This notebook intervenes in the smoking simulator, does the same with
 pgmpy's do-operator, finds the back door that makes the two differ, and shows
 what happens when the back door runs through a variable nobody recorded. About
 20 minutes, take-home.
@@ -29,31 +29,31 @@ CELLS = [
     md("""
         ## 1. Seeing filters, doing rewrites
 
-        The kidney-stone simulator from the previous notebook (one line per node):
+        The smoking simulator from the previous notebook (one line per node):
     """),
     slide("3_", "A Causal Graph Is a Simulator"),
     md("""
-        *Seeing* keeps the rows where the treatment was A. *Doing* replaces the
-        treatment line, so everyone gets A, and reruns the rest unchanged (the code
-        on the slide):
+        *Seeing* keeps the rows of the smokers. *Doing* replaces the smoking line, so
+        everyone smokes, and reruns the rest unchanged (the code on the slide):
     """),
     slide("4_", "Seeing Filters, Doing Rewrites"),
     exercise(
-        """Intervene the other way: give everyone treatment B. Which treatment is
-        better under intervention, and by how much?""",
+        """Intervene the other way: nobody smokes. Does smoking raise or lower the
+        death rate under intervention, and by how much?""",
         '''
-        A = np.full(n, True)  # <- give everyone B instead
-        rec = coin(0.69 + 0.18*small + 0.04*A + 0.02*small*A)
-        print(f"doing:  {rec.mean():.2f}")
+        smoke = np.full(n, True)  # <- nobody smokes instead
+        died = coin(0.121 + 0.734*old + 0.061*smoke - 0.059*old*smoke)
+        print(f"doing:  {died.mean():.2f}")
         ''',
         '''
-        A = np.full(n, False)  # do(T = B)
-        rec = coin(0.69 + 0.18*small + 0.04*A + 0.02*small*A)
-        print(f"doing:  {rec.mean():.2f}")
+        smoke = np.full(n, False)  # do(S = no)
+        died = coin(0.121 + 0.734*old + 0.061*smoke - 0.059*old*smoke)
+        print(f"doing:  {died.mean():.2f}")
         ''',
-        """$P(R \\mid do(B)) = 0.78$ against $P(R \\mid do(A)) = 0.83$: A is better by
-        5 points. Seeing said the opposite (B better by 5 points), because the
-        patients who *got* A were mostly large-stone cases."""),
+        """$P(D \\mid do(\\text{no})) \\approx 0.26$ against $P(D \\mid do(\\text{yes}))
+        \\approx 0.31$ (0.256 and 0.306 from the tables): smoking adds about 5 points.
+        Seeing said the opposite (smokers 7.5 points less likely to die), because the
+        women who *did* smoke were mostly under 65."""),
 
     md("""
         ## 2. Graph surgery with pgmpy
@@ -62,49 +62,49 @@ CELLS = [
         the surgery; `CausalInference` answers do-queries from the fitted tables.
     """),
     code('''
-        k = pd.read_csv("../data/kidney_stones.csv")
-        patients = k.loc[k.index.repeat(k.n)].drop(columns="n").reset_index(drop=True)
-        kidney = DiscreteBayesianNetwork(
-            [("size", "treatment"), ("size", "success"), ("treatment", "success")])
-        kidney.fit(patients)
+        w = pd.read_csv("../data/whickham.csv")
+        women = w.loc[w.index.repeat(w.n)].drop(columns="n").reset_index(drop=True)
+        whickham = DiscreteBayesianNetwork(
+            [("age", "smoker"), ("age", "died"), ("smoker", "died")])
+        whickham.fit(women)
 
-        print("observed:      ", sorted(kidney.edges()))
-        print("do(treatment): ", sorted(kidney.do(["treatment"]).edges()))
-        doing = CausalInference(kidney).query(
-            ["success"], do={"treatment": "A"}, show_progress=False)
-        print(f"P(success = 1 | do(treatment = A)) = {doing.get_value(success=1):.2f}")
+        print("observed:  ", sorted(whickham.edges()))
+        print("do(smoker):", sorted(whickham.do(["smoker"]).edges()))
+        doing = CausalInference(whickham).query(
+            ["died"], do={"smoker": 1}, show_progress=False)
+        print(f"P(died = 1 | do(smoker = 1)) = {doing.get_value(died=1):.3f}")
     '''),
     exercise(
         """Compute the same number by hand with the truncated factorization: drop the
-        table for treatment and average $P(R \\mid S, T{=}A)$ over $P(S)$.""",
+        table for smoking and average $P(D \\mid A, S{=}1)$ over $P(A)$.""",
         '''
-        p_size = kidney.get_cpds("size")
-        p_success = kidney.get_cpds("success")
-        # Exercise: sum over s of P(s) * P(success = 1 | s, A)
+        p_age = whickham.get_cpds("age")
+        p_died = whickham.get_cpds("died")
+        # Exercise: sum over a of P(a) * P(died = 1 | a, smoker = 1)
         ''',
         '''
-        p_size = kidney.get_cpds("size")
-        p_success = kidney.get_cpds("success")
-        by_hand = sum(p_size.get_value(size=s)
-                      * p_success.get_value(success=1, size=s, treatment="A")
-                      for s in ["small", "large"])
-        print(f"by hand: {by_hand:.2f}")  # .51 x .93 + .49 x .73
+        p_age = whickham.get_cpds("age")
+        p_died = whickham.get_cpds("died")
+        by_hand = sum(p_age.get_value(age=a)
+                      * p_died.get_value(died=1, age=a, smoker=1)
+                      for a in ["18-64", "65+"])
+        print(f"by hand: {by_hand:.3f}")  # .816 x .182 + .184 x .857
         ''',
-        """$0.51 \\times 0.93 + 0.49 \\times 0.73 = 0.83$. The intervention keeps
-        nature's mix of stone sizes and the body's response; only the doctor's rule,
-        $P(T \\mid S)$, is gone."""),
+        """$0.816 \\times 0.182 + 0.184 \\times 0.857 = 0.306$. The intervention keeps the
+        population's mix of ages and the body's response; only the habits of each
+        generation, $P(S \\mid A)$, are gone."""),
 
     md("""
         ## 3. Finding the back door
 
         Seeing and doing differ because association also flows along the back-door
-        path Treatment $\\leftarrow$ Stone size $\\rightarrow$ Recovery. An
+        path Smoking $\\leftarrow$ Age $\\rightarrow$ Death. An
         *adjustment set* blocks every back-door path without touching the causal
         paths. pgmpy finds them from the graph alone, using the variables' roles.
     """),
     code('''
-        kidney_graph = DAG(kidney.edges(), roles={"exposures": "treatment", "outcomes": "success"})
-        sets, found = Adjustment(variant="all").identify(kidney_graph)
+        smoking_graph = DAG(whickham.edges(), roles={"exposures": "smoker", "outcomes": "died"})
+        sets, found = Adjustment(variant="all").identify(smoking_graph)
         print("adjustment sets:", [d.get_role_dict()["adjustment"] for d in sets])
     '''),
     exercise(
@@ -136,46 +136,50 @@ CELLS = [
     md("""
         ## 4. When the back door is hidden
 
-        Add a variable nobody recorded: frailty. Frail patients are more likely to
-        get A (doctors judge them too weak for B) and recover less often, whatever
-        the treatment. The treatment effect itself is unchanged: A adds 4 points for
-        large and 6 points for small stones.
+        Fisher's objection (1958), as a simulation. Add a variable nobody recorded: a
+        gene that makes smoking more likely and death more likely. In this world
+        smoking itself does **nothing**: there is no arrow Smoking $\\rightarrow$
+        Death. Ages and smoking rates are those of the Whickham women.
     """),
     code('''
         rng = np.random.default_rng(3)
-        small = coin(0.51)
-        frail = coin(0.30)                                              # never recorded
-        A = coin(np.where(small, 0.24, 0.77) * np.where(frail, 1.2, 0.9))
-        rec = coin(0.69 + 0.18*small + 0.04*A + 0.02*small*A - 0.25*frail)
+        old = coin(0.18)
+        gene = coin(0.30)                                                # never recorded
+        smoke = coin(np.where(old, 0.21, 0.50) * np.where(gene, 1.6, 0.74))
+        died = coin(0.10 + 0.73*old + 0.15*gene)                         # no smoking term
 
 
-        def recovery_if(a):
-            """Recovery rate if we set the treatment to `a` for everyone."""
-            return coin(0.69 + 0.18*small + 0.04*a + 0.02*small*a - 0.25*frail).mean()
+        def death_rate_if(s):
+            """Death rate if we set smoking to `s` for everyone."""
+            return coin(0.10 + 0.73*old + 0.15*gene + 0*s).mean()
 
 
-        print(f"seeing (A - B): {rec[A].mean() - rec[~A].mean():+.3f}")
-        print(f"doing  (A - B): {recovery_if(np.full(n, True)) - recovery_if(np.full(n, False)):+.3f}")
+        print(f"smoking: {smoke[~old].mean():.2f} under 65, {smoke[old].mean():.2f} at 65+")
+        print(f"seeing (smoker - non-smoker): {died[smoke].mean() - died[~smoke].mean():+.3f}")
+        print(f"doing  (smoker - non-smoker): "
+              f"{death_rate_if(np.full(n, True)) - death_rate_if(np.full(n, False)):+.3f}")
     '''),
     exercise(
-        """Adjust for stone size, the variable we do have: compare A with B within
-        small and within large stones, and average the two differences weighted by
-        how common each size is. Does it recover the doing effect?""",
+        """Adjust for age, the variable we do have: compare smokers with non-smokers
+        within each age group, and average the two differences weighted by how common
+        each group is. Does it recover the doing effect?""",
         '''
-        strata = {"small": small, "large": ~small}
-        # Exercise: sum over sizes of P(size) * (recovery | A, size - recovery | B, size)
+        strata = {"under 65": ~old, "65+": old}
+        # Exercise: sum over groups of P(group) * (death | smoker, group - death | non-smoker, group)
         ''',
         '''
-        strata = {"small": small, "large": ~small}
-        adjusted = sum(s.mean() * (rec[A & s].mean() - rec[~A & s].mean())
-                       for s in strata.values())
-        print(f"adjusted for size (A - B): {adjusted:+.3f}")
+        strata = {"under 65": ~old, "65+": old}
+        adjusted = sum(g.mean() * (died[smoke & g].mean() - died[~smoke & g].mean())
+                       for g in strata.values())
+        print(f"adjusted for age (smoker - non-smoker): {adjusted:+.3f}")
         ''',
-        """Adjusting for size gives $+0.007$: A looks useless, although it truly adds
-        5 points. Within each stone size, the A patients are frailer. The back door
-        Treatment $\\leftarrow$ Frailty $\\rightarrow$ Recovery stays open, and no
-        analysis of the recorded variables can shut it. That is why randomization,
-        or a sensitivity analysis, matters."""),
+        """Adjusting for age gives about $+0.05$, the same as in the real Whickham
+        data, although here smoking does nothing (the doing difference is zero up to
+        simulation noise). Within each age group the smokers carry the gene more
+        often. The back door Smoking $\\leftarrow$ Gene $\\rightarrow$ Death stays
+        open, and no analysis of the recorded variables can shut it: the recorded
+        data cannot tell this world from one where smoking kills. That was Fisher's
+        point, and why randomization, or a sensitivity analysis, matters."""),
 
     md("""
         ## 5. Take-home: how strong would a hidden cause have to be?
@@ -211,7 +215,7 @@ CELLS = [
         """Fisher's gene would need risk ratios of 17.5 with both smoking and lung
         cancer: no known factor comes close, so the conclusion is robust. For infant
         death a hidden cause with risk ratios of 2.5 would suffice, a far weaker
-        requirement. The Estimation and Sensitivity block does this for our own
+        requirement. Part 2 of the workshop (estimation and sensitivity) does this for our own
         estimates."""),
 
     md("""

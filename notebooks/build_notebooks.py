@@ -30,6 +30,7 @@ import os
 import pathlib
 import re
 import sys
+import time
 import traceback
 
 import nbformat
@@ -124,14 +125,16 @@ def run(nb, label, store=False):
                 continue
             count += 1
             out = io.StringIO()
+            start = time.perf_counter()
             try:
                 with contextlib.redirect_stdout(out):
                     exec(compile(cell.source, f"<{label} cell {count}>", "exec"), ns)
                 last = out.getvalue().strip().splitlines()[-1:]
-                print(f"ok    {label} cell {count}: {last[0][:90] if last else ''}")
+                print(f"ok    {label} cell {count} ({time.perf_counter() - start:.1f} s): "
+                      f"{last[0][:90] if last else ''}")
             except Exception:
                 failed += 1
-                print(f"FAIL  {label} cell {count}")
+                print(f"FAIL  {label} cell {count} ({time.perf_counter() - start:.1f} s)")
                 traceback.print_exc()
             if store:
                 cell.execution_count = count

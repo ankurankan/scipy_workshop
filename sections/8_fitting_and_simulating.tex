@@ -1,0 +1,437 @@
+% ============================================================ FITTING AND SIMULATING
+% Part 1, last two steps: the graph gets its parameters (pgmpy.parameter_estimator:
+% counting, priors, EM for a hidden variable, a regression per node), and the fitted
+% model is simulated (simulate, with and without do). Numbers: notebook 08 and
+% docs/superpowers/specs/2026-12-09-spike-results.md.
+
+\subsection{Fitting the Parameters}
+
+% counting: the Whickham tables of section 3, learned from the 8 count rows
+% output checked by check_snippets.py (namespace fit, this file only)
+\begin{frame}[fragile]{Counting Recovers the Tables}
+\begin{lstlisting}[name=fit]
+import pandas as pd
+from pgmpy.models import DiscreteBayesianNetwork
+from pgmpy.parameter_estimator import DiscreteMLE
+
+w = pd.read_csv("data/whickham.csv")  # 8 rows of counts
+whickham = DiscreteBayesianNetwork([("age", "smoker"), ("age", "died"),
+                                    ("smoker", "died")])
+whickham.fit(w[["age", "smoker", "died"]], estimator=DiscreteMLE(),
+             sample_weight=w.n)
+for age in ["18-64", "65+"]:
+    p = whickham.get_cpds("smoker").get_value(smoker=1, age=age)
+    print(f"P(smoker | {age}) = {p:.3f}")
+\end{lstlisting}
+\begin{columns}[c]
+\begin{column}{0.48\textwidth}
+\begin{lstlisting}[style=output]
+P(smoker | 18-64) = 0.497
+P(smoker | 65+) = 0.202
+\end{lstlisting}
+\end{column}
+\begin{column}{0.48\textwidth}
+  \centering
+  {\footnotesize
+  \begin{tabular}{@{}l|cc@{}}
+    \multicolumn{3}{c}{$P(S \mid A)$, as written by hand} \\ \hline
+    $A$ & yes & no \\ \hline
+    under 65 & .497 & .503 \\
+    65+ & .202 & .798
+  \end{tabular}}
+\end{column}
+\end{columns}
+
+\note{
+  \begin{itemize}
+    \item Part 1 so far gave us graphs. A graph says which tables exist; the
+          data fill them in. For discrete variables the maximum-likelihood
+          table is counting: each entry is the share of matching rows.
+    \item The Whickham file has 8 rows of counts, not 1,314 rows of women.
+          \texttt{sample\_weight} lets each row stand for its count, so we
+          never repeat rows.
+    \item The fitted tables are exactly those of ``One Table per Node''
+          (.816/.184; .497/.202; .182/.121/.857/.855). We wrote them down by
+          hand then; pgmpy learns them now.
+  \end{itemize}
+}
+\end{frame}
+
+% priors: one census cell with a single person; numbers from notebook 08
+\begin{frame}{Sparse Cells Need a Prior}
+\begin{columns}[c]
+\begin{column}{0.50\textwidth}
+  \centering
+  {\footnotesize a cell with one person, not a high earner}\\[0.3em]
+  \begin{tikzpicture}
+    \begin{axis}[width=6.0cm,height=5.0cm,ybar,bar width=0.9cm,bar shift=0pt,
+        ymin=0,ymax=0.5,ytick={0,0.25,0.5},axis lines=left,
+        ylabel={$P(\text{Income} > 50\text{K})$},
+        symbolic x coords={MLE,BDeu,K2},xtick={MLE,BDeu,K2},enlarge x limits=0.3]
+      \addplot[fill=black!30,draw=black!55] coordinates {(MLE,0.0)};
+      \addplot[visible on=<2->,fill=black!30,draw=black!55] coordinates {(BDeu,0.001) (K2,0.333)};
+      \node[anchor=south] at (axis cs:MLE,0.0) {0.00};
+      \node[anchor=south,visible on=<2->] at (axis cs:BDeu,0.001) {0.001};
+      \node[anchor=south,visible on=<2->] at (axis cs:K2,0.333) {0.33};
+    \end{axis}
+  \end{tikzpicture}
+\end{column}
+\begin{column}{0.46\textwidth}
+  \begin{itemize}
+    \item Income: 1,792 parent combinations
+    \item 674 empty, 409 with 1--3 people
+    \item<2-> A prior adds pseudo-counts
+    \item<3-> \alert{Too strong:} effect 0.048 $\to$ 0.039
+  \end{itemize}
+\end{column}
+\end{columns}
+\source{K2: Cooper \& Herskovits, \emph{Machine Learning} 1992. BDeu: Heckerman, Geiger \& Chickering, \emph{Machine Learning} 1995. Census: UCI Adult.}
+
+\note{
+  \begin{itemize}
+    \item The census graph from Part 1 (age, sex, education, occupation,
+          income) gives Income four parents: 16 education levels, 14
+          occupations, 4 age groups, 2 sexes, so 1,792 combinations. With
+          30,718 complete rows, 674 combinations are empty and 409 rest on
+          1--3 people.
+    \item Counting then gives extreme answers: one woman with education
+          level 1, a clerical job, aged 30--44, not a high earner, and the
+          MLE says no such woman ever earns over \$50K. Empty cells get 0.5.
+    \item A Dirichlet prior adds pseudo-counts to every cell.
+          \texttt{DiscreteBayesianEstimator} offers K2 (one per cell) and
+          BDeu (an equivalent sample size spread over all cells: here 5
+          over 3,584 cells, so it barely moves).
+    \item The cost: K2 pulls every sparse cell toward 1/3, and the effect
+          of education, read off the fitted model (Part 2), drops from
+          0.048 to 0.039 per level. Choose the prior's strength with the
+          data size in mind.
+  \end{itemize}
+}
+\end{frame}
+
+% a regression per node: the K562 network learned by PC in section 7
+% output checked by check_snippets.py (namespace fit)
+\begin{frame}[fragile]{Continuous Variables: One Regression per Node}
+\begin{lstlisting}[name=fit]
+from pgmpy.causal_discovery import PC
+from pgmpy.models import LinearGaussianBayesianNetwork
+from pgmpy.parameter_estimator import LinearGaussianMLE
+
+cells = pd.read_csv("data/k562_genes.csv")
+control = cells[cells.knockdown == "none"].drop(columns="knockdown")
+pc = PC(ci_test="pearsonr", significance_level=0.001, max_cond_vars=3,
+        return_type="dag", show_progress=False)
+dag = pc.fit(control.sample(3000, random_state=0)).causal_graph_
+genes = LinearGaussianBayesianNetwork(sorted(dag.edges()))
+genes.fit(control, estimator=LinearGaussianMLE())
+print(genes.get_cpds("NUF2"))
+\end{lstlisting}
+\begin{lstlisting}[style=output]
+P(NUF2 | CDK1, TPX2) = N(0.09*CDK1 + 0.152*TPX2 + 0.122; 0.428)
+\end{lstlisting}
+\note{
+  \begin{itemize}
+    \item Continuous variables: a linear Gaussian network. Each node's
+          table becomes a linear regression on its parents plus Gaussian
+          noise, and \texttt{LinearGaussianMLE} fits each one by least
+          squares.
+    \item The graph is the one PC learned from 3,000 control cells in
+          causal discovery (19 genes, 59 edges); the regressions use all 10,691
+          control cells. Structure and parameters are now both learned
+          from data.
+    \item NUF2 has two parents in this graph, CDK1 and TPX2: one more unit
+          of TPX2 adds 0.152 to NUF2, with residual standard deviation
+          0.43. Whether these arrows are causal is another question; the
+          next slides test it with knockdowns.
+    \item Why \texttt{sorted}: PC returns the edges in a different order in
+          each Python session, and \texttt{simulate} draws in node order.
+          Sorting makes \texttt{rng=0} repeat exactly.
+  \end{itemize}
+}
+\end{frame}
+
+% EM with a hidden variable: the cell-cycle phase behind four mitosis genes,
+% checked against five other G2/M genes it never sees; numbers from notebook 08
+\begin{frame}{EM Can Learn a Hidden Cause}
+\begin{columns}[c]
+\begin{column}{0.48\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \node[latvar] (P) at (1.95,1.5) {Phase};
+    \node[var,minimum width=1.0cm] (a) at (0,0) {TPX2};
+    \node[var,minimum width=1.0cm] (b) at (1.3,0) {NUF2};
+    \node[var,minimum width=1.0cm] (c) at (2.6,0) {CDK1};
+    \node[var,minimum width=1.0cm] (d) at (3.9,0) {NDC80};
+    \foreach \x in {a,b,c,d} \draw[latcause] (P) -- (\x);
+    \node[ann,font=\footnotesize] at (1.95,-0.65) {each gene: high or low};
+  \end{tikzpicture}
+\end{column}
+\begin{column}{0.48\textwidth}
+  \centering
+  \visible<2->{%
+  {\footnotesize score of 5 held-out G2/M genes}\\[0.2em]
+  \begin{tikzpicture}
+    \begin{axis}[width=5.2cm,height=4.4cm,ybar,bar width=0.9cm,bar shift=0pt,
+        ymin=0,ymax=0.9,ytick={0,0.4,0.8},axis lines=left,
+        symbolic x coords={low,high},xtick=data,enlarge x limits=0.5,
+        xlabel={learned phase}]
+      \addplot[fill=mpurp!25,draw=mpurp] coordinates {(low,0.492) (high,0.734)};
+      \node[anchor=south] at (axis cs:low,0.492) {0.49};
+      \node[anchor=south] at (axis cs:high,0.734) {0.73};
+    \end{axis}
+  \end{tikzpicture}}
+\end{column}
+\end{columns}
+\vspace{0.4em}
+\visible<3->{\takeaway{EM recovers a phase it never observed: r = 0.49 with genes it never saw}}
+\source{EM: Dempster, Laird \& Rubin, \emph{JRSS-B} 1977. K562 Perturb-seq: Replogle et al., \emph{Cell} 2022. G2/M genes: Tirosh et al., \emph{Science} 2016.}
+
+\note{
+  \begin{itemize}
+    \item The TPX2--NUF2 fork from Part 1 had a hidden common cause, the
+          cell-cycle phase. Here we put it into the model as a latent
+          variable with two states and let \texttt{DiscreteEM} learn its
+          table and its effect on four mitosis genes, each split into high
+          and low at its median.
+    \item Why four genes: with only TPX2 and NUF2, a two-state hidden cause
+          is not identifiable (5 parameters, 3 degrees of freedom).
+    \item The check uses genes EM never saw: five other G2/M markers
+          (SMC4, TTK, RANGAP1, CKAP5, CENPE). Cells EM calls ``high'' (47\%)
+          score 0.73 on them, against 0.49 for ``low''; r = 0.49. The same
+          for other random starts and cut-offs.
+    \item pgmpy's EM learns hidden \emph{columns}. Cells missing here and
+          there in an observed column (such as the census's 1,843 unknown
+          occupations) are dropped, not filled in, for now.
+  \end{itemize}
+}
+\end{frame}
+
+\subsection{Simulating from the Model}
+
+% the section 3 simulator, now learned; output checked by check_snippets.py (namespace fit)
+\begin{frame}[fragile]{The Learned Model Is a Simulator}
+\begin{lstlisting}[name=fit]
+sim = whickham.simulate(1_000_000, rng=0, show_progress=False)
+died = sim.died == 1
+print(f"smokers:     {died[sim.smoker == 1].mean():.2f}")
+print(f"non-smokers: {died[sim.smoker == 0].mean():.2f}")
+\end{lstlisting}
+\begin{columns}[c]
+\begin{column}{0.48\textwidth}
+\begin{lstlisting}[style=output]
+smokers:     0.24
+non-smokers: 0.31
+\end{lstlisting}
+\end{column}
+\begin{column}{0.48\textwidth}
+  \centering
+  {\footnotesize death rate}\\[0.2em]
+  \begin{tabular}{@{}lcc@{}}
+    \toprule
+    & Simulated & Real \\
+    \midrule
+    smokers & .24 & .24 \\
+    non-smokers & .31 & .31 \\
+    \bottomrule
+  \end{tabular}
+\end{column}
+\end{columns}
+
+\note{
+  \begin{itemize}
+    \item A fitted network is a simulator: \texttt{simulate} runs the
+          tables in causal order, parents first, exactly what the hand-written
+          program of the Causal Graphs section did. The difference: nobody typed the
+          probabilities; pgmpy counted them from the data.
+    \item A million simulated women reproduce the paradox of the real 1,314:
+          smokers 0.24, non-smokers 0.31.
+    \item Simulation is also a check of the fitted model: if simulated data
+          do not look like the real data, the graph or the tables are wrong.
+  \end{itemize}
+}
+\end{frame}
+
+% the census network simulated and compared with the data; the misfit exposes a
+% missing arrow (Sex -> Education); numbers from notebook 08
+\begin{frame}{Simulated Data Should Look Like Real Data}
+\centering
+\begin{tikzpicture}
+  \begin{axis}[width=11cm,height=5.6cm,axis lines=left,
+      xmin=0.5,xmax=16.5,ymin=0,ymax=0.8,xtick={1,4,9,13,16},
+      xticklabels={1,4,HS 9,BA 13,16},ytick={0,0.2,0.4,0.6,0.8},
+      xlabel={education level},ylabel={$P(\text{Income} > 50\text{K})$},
+      legend style={draw=none,font=\footnotesize,at={(0.03,0.97)},anchor=north west}]
+    \addplot[thick,black!45,mark=*,mark size=1.6pt] coordinates {
+      (1,0.000) (2,0.038) (3,0.046) (4,0.066) (5,0.056) (6,0.072) (7,0.057) (8,0.079)
+      (9,0.163) (10,0.200) (11,0.263) (12,0.254) (13,0.420) (14,0.562) (15,0.744) (16,0.741)};
+    \addlegendentry{census, 30{,}718 rows}
+    \addplot[visible on=<2->,thick,mblue,dashed,mark=o,mark size=1.8pt] coordinates {
+      (1,0.000) (2,0.036) (3,0.046) (4,0.059) (5,0.052) (6,0.067) (7,0.060) (8,0.075)
+      (9,0.163) (10,0.201) (11,0.267) (12,0.261) (13,0.403) (14,0.554) (15,0.677) (16,0.721)};
+    \only<2->{\addlegendentry{simulated from the fitted network}}
+    \addplot[visible on=<3->,thick,posgreen,dashed,mark=triangle,mark size=1.8pt] coordinates {
+      (1,0.000) (2,0.035) (3,0.043) (4,0.063) (5,0.056) (6,0.067) (7,0.058) (8,0.077)
+      (9,0.160) (10,0.195) (11,0.259) (12,0.250) (13,0.416) (14,0.552) (15,0.737) (16,0.734)};
+    \only<3->{\addlegendentry{simulated, with the missing arrow}}
+    \node[visible on=<2->,anchor=west,align=left,font=\footnotesize,text=mred] at (axis cs:13.0,0.27) {level 15:\\0.68 vs.\ 0.74};
+  \end{axis}
+\end{tikzpicture}
+
+\visible<4->{\takeaway{The misfit exposes a missing arrow: Sex $\to$ Education}}
+
+\note{
+  \begin{itemize}
+    \item The census network: the hand-drawn graph of Part 1, with its
+          tables fitted by counting on the 30,718 rows with a known
+          occupation (age in four groups). Simulate a million people, so
+          that chance plays no part, and compare the share of high earners
+          by education.
+    \item Up to level 14 the curves agree. At levels 15 and 16
+          (professional school, doctorate) the model predicts 0.68 and 0.72
+          against 0.74 and 0.74.
+    \item The graph says sex does not affect education given age. In the
+          data women are 32\% overall but 16\% of level 15. The linear test
+          of Part 1 missed it: mean education is 10.1 for both sexes.
+    \item With Sex $\to$ Education the simulated curve matches within 0.01.
+          The effect of education (Part 2) is unchanged, 0.048 either way:
+          its do-query never uses education's own table. But with this
+          arrow, of the two adjustment sets in Part 2, only \{Age, Sex\} is
+          valid.
+  \end{itemize}
+}
+\end{frame}
+
+% graph surgery by simulation; output checked by check_snippets.py (namespace fit)
+\begin{frame}[fragile]{Simulating an Intervention}
+\begin{lstlisting}[name=fit]
+for s in [1, 0]:
+    sim = whickham.simulate(1_000_000, do={"smoker": s}, rng=0,
+                            show_progress=False)
+    print(f"do(smoker = {s}): {(sim.died == 1).mean():.2f}")
+\end{lstlisting}
+\begin{columns}[c]
+\begin{column}{0.48\textwidth}
+\begin{lstlisting}[style=output]
+do(smoker = 1): 0.31
+do(smoker = 0): 0.26
+\end{lstlisting}
+\end{column}
+\begin{column}{0.48\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \node[var] (A) at (1.2,1.2) {Age};
+    \node[intvar] (S) at (0,0) {Smoking};
+    \node[var] (D) at (2.4,-0.9) {Death};
+    \draw[cause] (A) -- (D); \draw[cause] (S) -- (D);
+  \end{tikzpicture}
+\end{column}
+\end{columns}
+
+\vspace{0.6em}
+\visible<2->{\takeaway{Part 2 turns such what-ifs into estimates, with or without a fitted model}}
+
+\note{
+  \begin{itemize}
+    \item \texttt{simulate(do=...)} performs the graph surgery we did by hand:
+          smoking is set for everyone, the arrow from age is cut, and the
+          rest of the learned model runs unchanged.
+    \item Everyone smoking: 0.31 die; nobody smoking: 0.26. Smoking adds
+          about 5 points, the opposite of what the raw comparison suggested.
+          The exact numbers (0.306 and 0.256) are the do-query of Part 2.
+    \item This answer trusts every table of the fitted model. Part 2 asks
+          when that is justified and what to do when it is not.
+  \end{itemize}
+}
+\end{frame}
+
+% the learned K562 network predicts knockdowns; numbers from notebook 08 (two decimals)
+\begin{frame}{A Learned Model Is Only as Good as Its Graph}
+\centering
+{\footnotesize
+\tikz\draw[fill=mblue!45,draw=mblue] (0,0) rectangle (0.3,0.18); predicted
+\quad
+\tikz\draw[fill=black!35,draw=black!60] (0,0) rectangle (0.3,0.18); observed}\\[0.2em]
+\begin{columns}[T]
+\begin{column}{0.50\textwidth}
+  \centering
+  {\footnotesize RPS12 knocked down}\\
+  \begin{tikzpicture}
+    \begin{axis}[width=6.2cm,height=4.9cm,xbar,bar width=3.5pt,
+        xmin=-1.05,xmax=0.05,xtick={-1,-0.5,0},axis lines=left,
+        symbolic y coords={RPL31,RPS3,RPL23,RPS19,RPS9,RPS6},ytick=data,enlarge y limits=0.15,
+        y tick label style={font=\footnotesize},
+        xlabel={shift in expression}]
+      \addplot[fill=mblue!45,draw=mblue] coordinates {(-0.97,RPS6) (-0.62,RPS9) (-0.76,RPS19) (-0.73,RPL23) (0.00,RPS3) (0.00,RPL31)};
+      \addplot[fill=black!35,draw=black!60] coordinates {(-0.23,RPS6) (-0.52,RPS9) (-0.32,RPS19) (-0.49,RPL23) (-0.51,RPS3) (-0.23,RPL31)};
+    \end{axis}
+  \end{tikzpicture}
+\end{column}
+\begin{column}{0.48\textwidth}
+  \centering
+  \visible<2->{%
+  {\footnotesize TPX2 knocked down}\\
+  \begin{tikzpicture}
+    \begin{axis}[width=6.2cm,height=4.0cm,xbar,bar width=3.5pt,
+        xmin=-1.05,xmax=0.05,xtick={-1,-0.5,0},axis lines=left,
+        symbolic y coords={CENPE,CKAP5,NDC80,NUF2},ytick=data,enlarge y limits=0.15,
+        y tick label style={font=\footnotesize},
+        xlabel={shift in expression}]
+      \addplot[fill=mblue!45,draw=mblue] coordinates {(-0.18,NUF2) (-0.28,NDC80) (-0.32,CKAP5) (-0.38,CENPE)};
+      \addplot[fill=black!35,draw=black!60] coordinates {(-0.02,NUF2) (-0.05,NDC80) (-0.16,CKAP5) (-0.07,CENPE)};
+    \end{axis}
+  \end{tikzpicture}}
+\end{column}
+\end{columns}
+\visible<3->{\takeaway{A fitted model inherits its graph's mistakes}}
+\source{K562 Perturb-seq: Replogle et al., \emph{Cell} 2022. Predicted: \texttt{simulate(do=...)} on the fitted network of the PC graph from causal discovery.}
+
+\note{
+  \begin{itemize}
+    \item The fitted gene network makes quantitative predictions: set a gene
+          to its level in the knockdown cells with \texttt{simulate(do=...)}
+          and read off every other gene. The knockdown cells check them.
+    \item Ribosome (left): the direction is right and, on average over all
+          ribosome knockdowns, so is the size (predicted $-0.26$, observed
+          $-0.27$). But of 65 clear responses among ribosomal genes, the
+          model predicts only 30 (all in the right direction) and no change
+          for 35. Here it misses RPS3 and RPL31, which are not descendants
+          of RPS12 in the learned graph, and overshoots others.
+    \item Cell cycle (right): the model predicts drops that do not happen
+          (NUF2: $-0.18$ predicted, $-0.02$ observed). PC turned the hidden
+          phase's correlations into arrows, and the fitted model inherits
+          them. RPS19, a sink in the learned graph, is predicted to affect
+          nothing, yet its knockdown lowers every ribosomal gene.
+    \item Parameters cannot fix a wrong graph. Validate with interventions
+          where possible.
+  \end{itemize}
+}
+\end{frame}
+
+% notebook: notebooks/src/08_fitting_and_simulating.py
+\begin{frame}{Hands-On: Fitting and Simulating}
+\centering
+\handson{08\_fitting\_and\_simulating.ipynb}{
+  \item Count the Whickham tables; priors for sparse census tables
+  \item Fit the gene network and predict knockdowns
+  \item Simulate, with and without do
+  \item Take-home: EM for a hidden phase; updating with new data
+}
+
+\note{
+  \begin{itemize}
+    \item Live (about 20 minutes). Without \texttt{sample\_weight} the 8
+          count rows give $P(\text{smoker} \mid \text{age}) = 0.5$ for both
+          ages. A stronger BDeu prior: equivalent sample size 500 gives the
+          one-person cell 0.109 and the effect 0.046; 5,000 gives 0.368 and
+          0.035.
+    \item RPS19 has no children in the learned graph, so the fitted model
+          predicts no change; the knockdown cells show every ribosomal gene
+          dropping.
+    \item Simulating given smoking: 0.24 vs.\ 0.31 (seeing); setting it:
+          0.31 vs.\ 0.26 (doing).
+    \item Take-home: EM finds the same phase from every start (r = 0.49);
+          \texttt{fit\_update} is exact for Sex but barely moves a sparse
+          Income cell (0.664 to 0.665; 0.682 refitting on all rows).
+  \end{itemize}
+}
+\end{frame}

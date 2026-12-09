@@ -22,12 +22,15 @@ the deck directory, e.g. `python3 -I data/k562_knockouts.py <download>`.
   and violent crimes (murder + rape + robbery + assault) per 100,000 residents,
   59 US cities; computed by `police_crime.py` from `crime2.dta` in J. McCrary's
   replication archive of Levitt (AER 1997),
-  https://eml.berkeley.edu/replications/mccrary/ . Cross-city r = 0.60. Used in
+  https://eml.berkeley.edu/replications/mccrary/ . Cross-city r = 0.60.
+  City-years with any missing count are dropped first, so a few averages cover
+  fewer years (Chicago 15, without its rape counts for 1986-92; New Orleans 18). Used in
   notebook 01 only (the slides were cut).
 - `ipl_toss.py`: toss statistics from Cricsheet IPL match data
   (https://cricsheet.org/downloads/ipl_csv2.zip, ODC-By). On the download of
-  2026-12-06: 1,218 matches with a result (2008-2026), toss winner won 628
-  (51.6%), toss winner chose to field in 810 (66.5%).
+  2026-12-06: 1,218 matches with an outright winner (2008-2026; 16 super-over
+  ties and 9 no-results left out), toss winner won 628 (51.6%), toss winner
+  chose to field in 810 (66.5%).
 - `k562_knockouts.py` -> `k562_seedo.dat`, `k562_direction.dat`: CausalBench
   K562 Perturb-seq subset (Chevalley et al., Commun. Biol. 2025, from Replogle
   et al., Cell 2022): 622 genes, 162,751 cells (10,691 non-targeting control
@@ -51,23 +54,55 @@ the deck directory, e.g. `python3 -I data/k562_knockouts.py <download>`.
   output with the output box on the slide):
   - `kidney_stones.csv`: Charig et al. (BMJ 1986) as split by stone size in
     Julious & Mullee (BMJ 1994); one row per treatment x size x outcome, `n`
-    patients (700 in all).
+    patients (700 in all). No longer used: replaced by the Whickham survey as
+    the running example (2026-12-08).
+  - `whickham.csv`: written by `whickham.py` from the table of Appleton, French
+    & Vanderpump (Am. Stat. 1996) by smoking, outcome and seven age bands, as
+    transcribed in the R packages faraway (`femsmoke`) and SMPracticals
+    (`smoking`), which agree cell for cell: 1,314 women, current or never
+    smokers, surveyed 1972-74, traced 20 years later. Counts by smoker x age
+    group (18-64, 65+; a band boundary, so exact) x died. The running example
+    for confounding (`sections/` files 1-4 and 8-10; notebooks 01, 03, 04, 08).
+    Died: smokers
+    139/582 (23.9%), non-smokers 230/732 (31.4%); under 65, smokers 97/533
+    (18.2%) vs non-smokers 65/539 (12.1%); 65+, 42/49 (85.7%) vs 165/193
+    (85.5%). Share smoking: .497 under 65, .202 at 65+; .184 of the women were
+    65+. Doing (adjustment formula): everyone smokes 0.306, nobody smokes
+    0.256. Regression: smoker -0.075, +0.054 with age group (the paper:
+    0.0539). The slides use these probabilities to three decimals.
+    `mosaicData::Whickham` (and the identical `Stat2Data::Whickham2`) is not
+    used: its individual ages were "synthesized from the summary description
+    tables" and put three smokers on the wrong side of 65 (giving 95/532 and
+    44/50).
+  - `ucb_admissions.csv`: written by `ucb_admissions.py` from R's
+    `datasets::UCBAdmissions` (Rdatasets CSV, downloaded 2026-12-08): Berkeley
+    graduate admissions, fall 1973, six largest departments (Bickel, Hammel &
+    O'Connell, Science 1975; as tabulated in Freedman, Pisani & Purves,
+    *Statistics*). Counts by female x department x admitted, 4,526 applicants.
+    Admitted: men 1,198/2,691 (44.5%), women 557/1,835 (30.4%); women higher
+    in A, B, D, F. 93% of women applied to C-F. Regression: female -0.142,
+    +0.018 with department.
   - `birthweight_1991.csv`: written by `birthweight_1991.py` from the NCHS
     1991 linked birth/infant death file (NBER copy). Counts of 3,001,621 births
     with smoking and birth weight recorded, by smoker x low_weight (< 2500 g) x
     died. Low-weight babies: 74.9 vs 60.1 deaths per 1000 (RR 0.80); all
     babies RR 1.54. Hernandez-Diaz et al. (AJE 2006) report 0.79.
-  - `ipl_matches.csv`: written by `ipl_toss.py`; one row per IPL match with a
-    result: season, toss decision, `won` (did the toss winner win).
+  - `ipl_matches.csv`: written by `ipl_toss.py`; one row per IPL match with an
+    outright winner: season (Cricsheet's label, e.g. 2007/08 for 2008), toss
+    decision, `won` (did the toss winner win).
   - `k562_tpx2_nuf2.csv`: written by `k562_knockouts.py`; normalized counts of
     TPX2 and NUF2 in control, TPX2-knockdown and NUF2-knockdown cells.
 - Causal Graphs section (collider slide; numbers typed into the bar chart):
   - `birth_defects_1991.csv`: written by `birth_defects_1991.py` from the same
-    NCHS 1991 file. Counts of 2,841,296 births with smoking, birth weight and
+    NCHS 1991 file. Counts of 2,870,468 births with smoking, birth weight and
     all 22 congenital-anomaly check boxes recorded, by smoker x low_weight x
     defect (any box ticked). Defects per 1000, non-smokers vs smokers: all
-    babies 19.5 vs 23.1 (ratio 1.18); low weight 50.1 vs 46.5 (0.93). The
-    summary flag `congan` is not used (it is 1 for 92% of births).
+    babies 18.2 vs 20.6 (ratio 1.13); low weight 48.0 vs 44.5 (0.93). The
+    anomaly box for renal agenesis is `renalage` (`renal` is the mother's renal
+    disease). `congan` is not used: it marks the reporting areas that carry the
+    anomaly items (1 for 92% of births), not whether the baby had an anomaly.
+    Infant deaths per 1000 low-weight babies: 284 with a recorded defect, 60
+    without; without a defect, 51 (smokers) vs 63 (non-smokers).
   - The fork slide uses `k562_genes.csv` (described below): in the 10,691
     control cells r(TPX2, NUF2) = 0.265; partial r given a cell-cycle score (the
     mean of the 7 other G2/M genes CDK1, NDC80, SMC4, TTK, RANGAP1, CKAP5, CENPE)
@@ -76,7 +111,7 @@ the deck directory, e.g. `python3 -I data/k562_knockouts.py <download>`.
 - The fitted line on the Cage plot is computed by pgfplots
   (`create col/linear regression`) from the same `.dat` file.
 
-## Hands-on notebooks 05-09 (sections 5-9)
+## Hands-on notebooks 05-10 (sections 5-10)
 
 - `hillstrom.csv`: written by `hillstrom.py` from
   `Kevin_Hillstrom_MineThatData_E-MailAnalytics_DataMiningChallenge_2008.03.20.csv`
@@ -88,25 +123,29 @@ the deck directory, e.g. `python3 -I data/k562_knockouts.py <download>`.
   is posted publicly for the challenge and widely reused, but confirm the
   terms before publishing `hillstrom.csv` itself (otherwise ship only the
   script).
-- Targeted-campaign subsample (notebooks 08 and 09, function `targeted`, not
+- Targeted-campaign subsample (notebooks 09 and 10, function `targeted`, not
   a file): each customer is kept with probability
   `1 / (1 + exp(-1.5 * s))`, where `s = z(log history) - z(recency)` for
   emailed customers and `-s` for the others; `numpy` seed 3. Keeps 32,034
   customers, 67% emailed (mean history $356 vs. $131). Naive effect on visits
   0.1059; adjusted for {log history, recency}: regression 0.0598, IPW 0.0583,
   double ML 0.0606 (pgmpy dev; 0.0605 with 1.1.2). Over seeds 0-9: naive 0.1045 (SD 0.003), regression
-  0.0567 (SD 0.006).
+  0.0567 (SD 0.006). Fitted discrete network queried with do (notebook 10,
+  log history in 8 equal-size bins): 0.0586; 0.0563, 0.0532, 0.0590 with 4,
+  16, 32 bins.
 - `k562_genes.csv`: written by `k562_extract.py` from the same
   `causalbench/causalbench_k562.tsv.gz` as `k562_knockouts.py`. 9 G2/M
   cell-cycle genes and 10 ribosomal-protein genes; 10,691 control cells plus
   4,513 cells in which one of the 19 genes was knocked down (15,204 rows,
   values rounded to 3 decimals). Used in notebook 07 (discovery, the TPX2/NUF2
-  hidden-cause example, knockdown validation) and on the slide "Two Knockdowns
+  hidden-cause example, knockdown validation), notebook 08 (linear Gaussian
+  network on the control cells, knockdown predictions, EM for a hidden
+  cell-cycle phase) and on the slide "Two Knockdowns
   Disagree About One Arrow" (10,691 control, 212 TPX2-knockdown and 404
   NUF2-knockdown cells). Licence: CausalBench repackages the Replogle
   et al. (Cell 2022) Perturb-seq data; confirm the data licence before
   publishing the extract.
-- Adult census data (notebooks 05-09): `pgmpy.datasets.load_dataset("adult")`
+- Adult census data (notebooks 05-10): `pgmpy.datasets.load_dataset("adult")`
   (UCI Machine Learning Repository, Becker and Kohavi 1996, CC BY 4.0); no
   file in this folder.
 - Sachs data (notebook 07, discovery with interventions and the pipeline):

@@ -1,4 +1,4 @@
-"""Notebook 08 (section 8, Identification): which variables to adjust for.
+"""Notebook 09 (section 9, Identification): which variables to adjust for.
 
 About 15 minutes. Backdoor paths and adjustment sets from the graph, for the
 randomized and the targeted email campaign and for education and income; then
@@ -94,7 +94,7 @@ CELLS = [
         customers. We mimic this by subsampling the experiment. Each customer is kept
         with a probability that depends on the email and on a "best customer" score
         (high past spending, recent purchase): emailed customers are kept when the
-        score is high, customers without an email when it is low. Notebook 09 uses
+        score is high, customers without an email when it is low. Notebook 10 uses
         the same subsample.
     """),
     code('''
@@ -116,7 +116,7 @@ CELLS = [
     md("""
         In the subsample, emailed customers spent \\$356 last year on average against
         \\$131 for the others, and they visit more for reasons unrelated to the email:
-        the naive difference (0.106) is 75% larger than the true effect (0.061). In
+        the naive difference (0.106) is 74% larger than the true effect (0.061). In
         the graph, history and recency now point into `email`. (Strictly, selection
         is a collider `email → kept ← history, recency` that we condition on; the
         adjustment below is valid because selection depends on nothing else.)
@@ -344,12 +344,12 @@ CELLS = [
         common causes are written as bidirected edges (`"<>"`) in an ADMG. The code
         from the slide:
     """),
-    slide("8_", "The ID Algorithm: A Formula, or Proof There Is None"),
+    slide("9_", "The ID Algorithm: A Formula, or Proof There Is None"),
     md("""
         For smoking, `ID` returns the front-door formula. For education with
         ability acting directly, no formula exists: more data on these variables
         cannot answer the question, only an experiment, an instrument, or a
-        sensitivity analysis (notebook 09) can.
+        sensitivity analysis (notebook 10) can.
     """),
 
     md("""
@@ -360,7 +360,7 @@ CELLS = [
         * In an experiment there is nothing to block; once treatment depends on
           customer history, history must be adjusted for.
         * Mediators and colliders are bad controls: "adjust for everything" changed
-          the education estimate by 40%.
+          the education estimate by 38%.
         * With hidden variables, some effects are identified by adjustment, some
           by the front door, some not at all; the ID algorithm decides which.
     """),

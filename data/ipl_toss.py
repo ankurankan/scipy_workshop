@@ -2,7 +2,9 @@
 
 Usage: python -I data/ipl_toss.py /path/to/ipl_csv2.zip
 Data: https://cricsheet.org/downloads/ (ODC-By licence).
-Writes ipl_matches.csv (one row per match with a result) next to this script.
+Writes ipl_matches.csv (one row per match with an outright winner) next to this script.
+Ties (decided by a super over) and no-results are left out; D/L results are kept.
+The season column keeps Cricsheet's labels, e.g. 2007/08 for the 2008 season.
 """
 import csv
 import pathlib
@@ -25,7 +27,7 @@ for name in zf.namelist():
         continue
     d = info(zf.read(name).decode("utf-8").splitlines())
     if "winner" not in d or "toss_winner" not in d:
-        continue  # no result / tie
+        continue  # no result, or a tie decided by a super over
     teams = d["team"]
     toss, decision, winner = d["toss_winner"][0], d["toss_decision"][0], d["winner"][0]
     bat_first = toss if decision == "bat" else [t for t in teams if t != toss][0]
@@ -42,7 +44,7 @@ n = len(rows)
 toss_wins = sum(r[1] for r in rows)
 dec = Counter(r[2] for r in rows)
 bf_wins = sum(r[3] for r in rows)
-print(f"matches with a result: {n}")
+print(f"matches with an outright winner: {n}")
 print(f"toss winner won: {toss_wins} ({toss_wins / n:.1%})")
 print(f"toss decision: field {dec['field']} ({dec['field'] / n:.1%}), bat {dec['bat']} ({dec['bat'] / n:.1%})")
 print(f"team batting first won: {bf_wins} ({bf_wins / n:.1%})")

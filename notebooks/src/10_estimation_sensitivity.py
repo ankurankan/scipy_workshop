@@ -1,4 +1,4 @@
-"""Notebook 09 (section 9, Estimation and Sensitivity).
+"""Notebook 10 (section 10, Estimation and Sensitivity).
 
 About 15 minutes. Several estimators with the same adjustment set on the
 targeted-campaign subsample, checked against the experiment; the effect of
@@ -11,7 +11,7 @@ TITLE = "Estimation and Sensitivity"
 ABOUT = """
 Step 3 of the workflow: estimate the effect, then ask how strong a hidden common
 cause would need to be to change the conclusion. The targeted email campaign
-from notebook 08 has a known answer (the experiment); education and income do
+from notebook 09 has a known answer (the experiment); education and income do
 not. About 15 minutes: exercises marked *live* are done in the session,
 *take-home* ones later.
 """
@@ -27,12 +27,15 @@ CELLS = [
 
         from pgmpy.base import DAG
         from pgmpy.datasets import load_dataset
+        from pgmpy.inference import CausalInference
+        from pgmpy.models import DiscreteBayesianNetwork
+        from pgmpy.parameter_estimator import DiscreteMLE
         from pgmpy.prediction import DoubleMLRegressor, NaiveAdjustmentRegressor
 
         COLOURS = {"naive": "#C82828", "adjusted": "#234BC8", "ML": "#823CAA", "truth": "#148C3C"}
     '''),
     md("""
-        The targeted campaign of notebook 08: a subsample of the experiment in which
+        The targeted campaign of notebook 09: a subsample of the experiment in which
         emailed customers are mostly the best customers (same function, same seed).
         The experiment on all 64,000 customers gives the true effect and its 95%
         confidence interval.
@@ -64,7 +67,7 @@ CELLS = [
     md("""
         ## 1. Same adjustment set, different estimators
 
-        Notebook 08 found the adjustment set {log_history, recency}. pgmpy's
+        Notebook 09 found the adjustment set {log_history, recency}. pgmpy's
         estimators read it from the graph's roles. Each estimator below uses the
         same set; they differ in how they model the data:
 
@@ -124,6 +127,42 @@ CELLS = [
         interval: the regularized model smooths away part of the email effect, the
         bias that DML's cross-fitting and residualization are designed to remove.
         The adjustment set did most of the work; the estimator decides the rest."""),
+    md("""
+        **The other route: query the fitted network.** Part 1 fitted whole networks
+        (notebook 08). Fit one here, on the same graph, and ask it the do-question.
+        The network is discrete, so past spending is cut into 8 bins of equal size.
+    """),
+    code('''
+        def fitted_network_effect(bins):
+            d = obs.assign(history_bin=pd.qcut(obs.log_history, bins, labels=False, duplicates="drop"))
+            network = DiscreteBayesianNetwork([("history_bin", "email"), ("recency", "email"),
+                                               ("history_bin", "visit"), ("recency", "visit"),
+                                               ("email", "visit")])
+            network.fit(d[["history_bin", "recency", "email", "visit"]], estimator=DiscreteMLE())
+            ci = CausalInference(network)
+            p = {e: ci.query(["visit"], do={"email": e}, show_progress=False).get_value(visit=1)
+                 for e in (0, 1)}
+            return p[1] - p[0]
+
+
+        estimates["fitted network"] = fitted_network_effect(bins=8)
+        print(f"fitted network (8 bins): {estimates['fitted network']:.4f}")
+    '''),
+    exercise(
+        """*(take-home)* The fitted network trusts every table, including how past
+        spending was binned. Try 4, 16 and 32 bins.""",
+        '''
+        for bins in [8]:  # <- [4, 16, 32]
+            print(f"{bins} bins: {fitted_network_effect(bins):.4f}")
+        ''',
+        '''
+        for bins in [4, 16, 32]:
+            print(f"{bins} bins: {fitted_network_effect(bins):.4f}")
+        ''',
+        """Between 0.053 and 0.059, and 16 bins falls outside the experiment's
+        interval. The flexible estimators never bin anything; the fitted network
+        has to, and every such choice is part of the model it trusts. In return it
+        answers any query from one fit."""),
     md("Every estimate against the experiment (the green band is its 95% interval):"),
     code('''
         names = list(estimates)
@@ -175,8 +214,8 @@ CELLS = [
         ## 2. Income: the effect of education
 
         No experiment here: the answer rests entirely on the graph. We extend the
-        income graph of notebook 08 with race and country of birth, which also come
-        before education. The valid adjustment set is {Age, Sex, Race, Native}.
+        income graph of notebook 09 with race and country of birth, which also come
+        before education. A valid adjustment set is {Age, Sex, Race, Native}.
     """),
     code('''
         a = load_dataset("adult").data
@@ -201,6 +240,62 @@ CELLS = [
         }
         print(pd.Series(educ).round(4).to_string())
     '''),
+    md("""
+        **The fitted-network route.** Notebook 08 fitted the census network (age in
+        four groups, sex, education, occupation, income). Its do-curve,
+        $P(\\text{Income} = 1 \\mid do(\\text{Education} = e))$, summarised by a
+        slope weighted by how common each level is. (Notebook 08's simulation check
+        adds the arrow Sex → Education; the do-curve is the same with or without
+        it.)
+    """),
+    code('''
+        occupation = a["occup"].astype(str)
+        census = pd.DataFrame({
+            "Age": pd.cut(a["age"], [16, 29, 44, 59, 90],
+                          labels=["17-29", "30-44", "45-59", "60-90"]).astype(str),
+            "Sex": a["sex"].astype(str), "Education": a["educ-num"],
+            "Occupation": occupation.where(occupation != "*"),
+            "Income": (a["Income"] == ">50K").astype(int)}).dropna()
+        states = {"Age": ["17-29", "30-44", "45-59", "60-90"], "Sex": ["Female", "Male"],
+                  "Education": list(range(1, 17)),
+                  "Occupation": sorted(census.Occupation.unique()), "Income": [0, 1]}
+        census_net = DiscreteBayesianNetwork([
+            ("Age", "Education"), ("Education", "Occupation"), ("Sex", "Occupation"),
+            ("Age", "Occupation"), ("Education", "Income"), ("Occupation", "Income"),
+            ("Age", "Income"), ("Sex", "Income")])
+        census_net.fit(census, estimator=DiscreteMLE(state_names=states))
+        ci = CausalInference(census_net)
+        curve = pd.Series({e: ci.query(["Income"], do={"Education": e}, show_progress=False)
+                           .get_value(Income=1) for e in states["Education"]})
+        level = curve.index.to_numpy(float)
+        weight = census.Education.value_counts(normalize=True).sort_index().to_numpy()
+        e_bar, y_bar = np.average(level, weights=weight), np.average(curve, weights=weight)
+        educ["fitted network"] = (np.sum(weight * (level - e_bar) * (curve - y_bar))
+                                  / np.sum(weight * (level - e_bar) ** 2))
+        print(curve.round(3).to_string())
+        print(f"weighted mean point: level {e_bar:.2f}, P(Income = 1) {y_bar:.3f}")
+        print(f"per level: levels 1-8 {(curve[8] - curve[1]) / 7:.3f}, "
+              f"levels 9-16 {(curve[16] - curve[9]) / 7:.3f}")
+        print(pd.Series(educ).round(4).to_string())
+    '''),
+    code('''
+        fig, ax = plt.subplots(figsize=(6, 3.5))
+        ax.plot(curve.index, curve, "o-", color=COLOURS["adjusted"], label="fitted network: do-curve")
+        slope = educ["regression adjustment"]
+        ax.plot(curve.index, y_bar + slope * (curve.index - e_bar), color="grey",
+                label=f"one slope: {slope:.3f} per level")
+        ax.set_xlabel("education level")
+        ax.set_ylabel("P(Income > 50K | do(education))")
+        ax.legend()
+        print("figure: the do-curve vs one slope")
+    '''),
+    md("""
+        The fitted network gives a smaller slope (0.048) than the regression
+        (0.054): its graph leaves out race and country of birth, it cuts age into
+        four groups, and it weights the levels differently. More useful is the
+        curve itself: almost flat up to level 8, then steep from high school (9)
+        on. One slope hides that; the fitted model answers it.
+    """),
     md("""
         One more education level raises the probability of earning over \\$50K by
         about 5 points under every estimator. The estimators agree because they share
@@ -287,7 +382,7 @@ CELLS = [
         contour_plot(short, "email", points, r2_max=(0.4, 0.02))
     '''),
     md("""
-        Without recency the estimate is 0.085, 39% too high. The robustness value is
+        Without recency the estimate is 0.084, 39% too high. The robustness value is
         0.09: a confounder explaining 9% of the residual variance of both email and
         visits would remove the effect. A confounder as strong as purchase history
         would lower it to 0.043. The real hidden confounder, recency, is somewhat

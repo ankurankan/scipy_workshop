@@ -249,7 +249,7 @@
     \ifnum#1=0 \tikzset{wf1/.style=wfon,wf2/.style=wfon,wf3/.style=wfon}%
     \else \tikzset{wf1/.style=wfoff,wf2/.style=wfoff,wf3/.style=wfoff,
                    wf#1/.style={wfon,very thick}}\fi
-    \node[wf1] (w1) {\textbf{1. Causal graph}\\[1pt]build, check, discover};
+    \node[wf1] (w1) {\textbf{1. Causal model}\\[1pt]graph, then parameters};
     \node[wf2,right=of w1] (w2) {\textbf{2. Identification}\\[1pt]can the data answer it?};
     \node[wf3,right=of w2] (w3) {\textbf{3. Estimation}\\[1pt]a number, and how robust};
     \draw[->,very thick,black!30] (w1) -- (w2);
@@ -277,10 +277,9 @@
     \foreach \a/\b/\l/\s [count=\i] in {0/20/{When Prediction Misleads}/1,
                                         20/40/{Causal Graphs and Interventions}/2,
                                         40/45/{Three Questions, Three Datasets}/3,
-                                        45/105/{Building and Discovering the Graph}/4,
+                                        45/105/{Part 1: Building the Model}/4,
                                         105/120/{Break}/-1,
-                                        120/150/{Identification}/5,
-                                        150/170/{Estimation and Sensitivity}/6,
+                                        120/170/{Part 2: Inference}/5,
                                         170/180/{Wrap-up}/0} {
       \ifnum\s=-1 \def\tc{black!40}\def\bc{black!12}%
       \else\ifnum#1=0 \def\tc{black}\def\bc{black!45}%
@@ -308,10 +307,11 @@
   \end{tikzpicture}}
 
 % ---- workshop repository (setup slide) ---------------------------------------
-% TODO: the participants' repository. \repourl feeds the QR code and the clone
-% command; \reponame is the folder that git clone creates.
-\newcommand{\repourl}{https://github.com/ORG/REPO}
-\newcommand{\reponame}{REPO}
+% The participants' repository. \repourl feeds the QR code and the clone
+% command; \reponame is the folder that git clone creates. \_ is needed both
+% in text and in \qrcode, which decodes it to a plain underscore.
+\newcommand{\repourl}{https://github.com/ankurankan/scipy\_workshop}
+\newcommand{\reponame}{scipy\_workshop}
 
 % ---- title ------------------------------------------------------------------
 % title as submitted with the SciPy India 2026 proposal
@@ -331,6 +331,7 @@
 \input{sections/5_three_questions}
 \input{sections/6_building_the_graph}
 \input{sections/7_causal_discovery}
+\input{sections/8_fitting_and_simulating}
 
 % =============================================================== BREAK
 \begin{frame}[plain]
@@ -341,9 +342,9 @@
   \vfill
 \end{frame}
 
-\input{sections/8_identification}
-\input{sections/9_estimation_sensitivity}
-\input{sections/10_wrap_up}
-\input{sections/11_backup}
+\input{sections/9_identification}
+\input{sections/10_estimation_sensitivity}
+\input{sections/11_wrap_up}
+\input{sections/12_backup}
 
 \end{document}

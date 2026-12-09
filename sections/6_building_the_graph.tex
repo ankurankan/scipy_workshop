@@ -1,8 +1,8 @@
-% 6_building_the_graph.tex -- Section 4: Building and Discovering the Graph, part 1:
-% by hand and checking (0:45-1:10). Continues in 7_causal_discovery.tex.
+% 6_building_the_graph.tex -- Part 1: Building the Model, step 1: by hand and
+% checking (0:45-1:10). Continues in 7_causal_discovery.tex and 8_fitting_and_simulating.tex.
 % Included from main.tex via \input.
 
-\section{Building and Discovering the Graph}
+\section{Part 1: Building the Model}
 
 % bridge, merged with "Three Routes to a Causal Graph": the graphs so far were given
 \begin{frame}{We Have Used Graphs. Where Do They Come From?}
@@ -28,7 +28,7 @@
 \note{
   \begin{itemize}
     \item Back to the workflow. Everything so far started from a graph that
-          was simply given: the kidney-stone graph, the income graph. Step 1
+          was simply given: the smoking graph, the income graph. Step 1
           asks where such a graph comes from.
     \item By hand, from domain knowledge: feasible with a handful of
           variables and a clear time order, as for the marketing and the
@@ -42,6 +42,8 @@
 }
 \end{frame}
 
+
+\subsection{By Hand}
 
 \begin{frame}{By Hand: Encoding Domain Knowledge}
 \begin{columns}[c]
@@ -93,7 +95,7 @@
   \end{itemize}
 \end{column}
 \end{columns}
-\source{Data: UCI Adult census extract, 1994 (32,561 people); conditional independence tests with Pillai's trace (\texttt{pgmpy.ci\_tests}).}
+\source{Data: UCI Adult census extract, 1994 (32,561 people); conditional independence tests with Pillai's trace (A. Ankan and J. Textor, AAAI 2023; \texttt{pgmpy.ci\_tests}).}
 
 \note{
   \begin{itemize}
@@ -108,7 +110,7 @@
           here on.
     \item The other two are not missing arrows. Women in the extract are
           younger (36.9 vs.\ 39.4 years) because it keeps only adults in paid
-          work: selection, not causation. Education differs by 0.06 levels
+          work: most likely selection, not causation. Education differs by 0.07 levels
           between women and men: detectable, practically nil.
     \item Passing every test would still not prove the graph; a failed test
           tells us where to look.
@@ -126,8 +128,9 @@
 
 \note{
   \begin{itemize}
-    \item Live (about 20 minutes): two exercises. Marketing: the failed test
-          past spending $\ci$ purchase $\mid$ visit ($p = 0.011$); adding the
+    \item Live (about 20 minutes): two exercises. Marketing: the weakest test
+          is past spending $\ci$ purchase $\mid$ visit ($p = 0.011$, borderline
+          among 7 tests: Fisher's $C$ gives 0.07); adding the
           arrow past spending $\to$ purchase raises the $p$-value of Fisher's
           $C$ test from 0.07 to 0.36.
     \item Income: all three implied independences fail; Age

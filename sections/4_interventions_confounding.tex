@@ -2,8 +2,10 @@
 % interventions and confounding (0:20-0:40). No \section of its own; it is the
 % subsection Intervening on the Causal Graph (graph surgery uses the tables).
 % Included from main.tex via \input.
-% What a graph says when we intervene (seeing vs. doing, graph surgery), why the
-% two differ (back doors), and back doors through variables nobody measured.
+% What a graph says when we intervene (seeing vs. doing, graph surgery), a
+% shortcut that does not transfer to a new setting (out-of-distribution
+% prediction), why seeing and doing differ (back doors), and back doors through
+% variables nobody measured.
 % The code continues the simulator of 3_causal_graphs.tex (listing name=sim).
 
 % ============================================================ subsection 4
@@ -14,39 +16,38 @@
 \begin{columns}[T]
 \begin{column}{0.6\textwidth}
 \begin{lstlisting}[name=sim]
-# seeing: keep the rows where T = A
-print(f"seeing: {rec[A].mean():.2f}")
+# seeing: keep the rows where S = yes
+print(f"seeing: {died[smoke].mean():.2f}")
 
-# doing: replace the line for T, rerun the rest
-A = np.full(n, True)                    # do(T = A)
-rec = coin(0.69 + 0.18*small + 0.04*A
-           + 0.02*small*A)              # unchanged
-print(f"doing:  {rec.mean():.2f}")
+# doing: replace the line for S, rerun the rest
+smoke = np.full(n, True)                  # do(S = yes)
+died = coin(0.121 + 0.734*old + 0.061*smoke
+            - 0.059*old*smoke)            # unchanged
+print(f"doing:  {died.mean():.2f}")
 \end{lstlisting}
 \begin{lstlisting}[style=output]
-seeing: 0.78
-doing:  0.83
+seeing: 0.24
+doing:  0.31
 \end{lstlisting}
 \end{column}
 \begin{column}{0.38\textwidth}
   \centering
   \visible<2->{%
   \begin{tikzpicture}[x=4.4cm,lab/.style={font=\footnotesize,anchor=east}]
-    \node[font=\footnotesize\bfseries] at (0.5,1.75) {Stones of the A patients};
+    \node[font=\footnotesize\bfseries] at (0.5,1.75) {Ages of the smokers};
     % seeing
     \node[lab] at (0,1.1) {seeing};
-    \fill[black!10] (0,0.9) rectangle (0.25,1.3);
-    \fill[black!45] (0.25,0.9) rectangle (1,1.3);
-    \node[font=\scriptsize] at (0.125,1.1) {S};
-    \node[font=\footnotesize,white] at (0.625,1.1) {75\% large};
+    \fill[black!10] (0,0.9) rectangle (0.916,1.3);
+    \fill[black!45] (0.916,0.9) rectangle (1,1.3);
+    \node[font=\footnotesize] at (0.458,1.1) {92\% under 65};
     % doing
     \node[lab] at (0,0.3) {doing};
-    \fill[black!10] (0,0.1) rectangle (0.51,0.5);
-    \fill[black!45] (0.51,0.1) rectangle (1,0.5);
-    \node[font=\footnotesize] at (0.255,0.3) {51\% small};
-    \node[font=\footnotesize,white] at (0.755,0.3) {49\% large};
+    \fill[black!10] (0,0.1) rectangle (0.816,0.5);
+    \fill[black!45] (0.816,0.1) rectangle (1,0.5);
+    \node[font=\footnotesize] at (0.41,0.3) {82\% under 65};
+    \node[font=\footnotesize,white] at (0.91,0.3) {65+};
   \end{tikzpicture}}\\[1.2em]
-  \visible<3->{\takeaway{Seeing picks patients; doing keeps them all}}
+  \visible<3->{\takeaway{Seeing picks a group; doing keeps everyone}}
 \end{column}
 \end{columns}
 
@@ -54,19 +55,20 @@ doing:  0.83
   \begin{itemize}
     \item So far the graph told us what we see: which variables move
           together, and how strongly. Every decision in the motivating
-          examples was about acting instead: give everyone treatment A, knock
-          down TPX2.
-    \item Back to the simulator. Two different questions about treatment A.
-    \item Seeing: ``how did the patients who \emph{got} A do?'' We filter the
-          rows. 78\%.
-    \item Doing: ``how would patients do if we \emph{gave} everyone A?'' We
-          do not filter anything: we rewrite the treatment line and rerun
-          the rest of the program unchanged. 83\%.
-    \item Why they differ: the filter picks a special group. Doctors gave A
-          to hard cases, so 75\% of the A patients had large stones. Under
-          the intervention the stone mix is the population's: 51\% small.
-    \item (Doing B instead gives 78\%: A is better by 5 points, the opposite
-          of what seeing suggests.)
+          examples was about acting instead: make everyone quit smoking,
+          knock down TPX2.
+    \item Back to the simulator. Two different questions about smoking.
+    \item Seeing: ``how did the women who \emph{smoked} do?'' We filter the
+          rows. 24\% died.
+    \item Doing: ``how would women do if \emph{everyone} smoked?'' We do not
+          filter anything: we rewrite the smoking line and rerun the rest of
+          the program unchanged. 31\% die.
+    \item Why they differ: the filter picks a special group. The smokers
+          were mostly the younger women: 92\% of them were under 65, against
+          82\% of all women. Under the intervention the age mix is the
+          population's.
+    \item (Doing ``nobody smokes'' gives 26\%: smoking adds about 5
+          points, the opposite of what seeing suggests.)
   \end{itemize}
 }
 \end{frame}
@@ -77,20 +79,20 @@ doing:  0.83
   \centering
   \textbf{Observed}\\[0.6em]
   \begin{tikzpicture}
-    \node[var] (S) at (0,1.2) {Stone size};
-    \node[var] (T) at (-1.7,0) {Treatment};
-    \node[var] (R) at (1.7,0) {Recovery};
+    \node[var] (S) at (0,1.2) {Age};
+    \node[var] (T) at (-1.7,0) {Smoking};
+    \node[var] (R) at (1.7,0) {Death};
     \draw[cause] (S) -- (T); \draw[cause] (S) -- (R); \draw[cause] (T) -- (R);
   \end{tikzpicture}
 \end{column}
 \begin{column}{0.48\textwidth}
 \begin{uncoverenv}<2->
   \centering
-  \textbf{After} $\cdo(T{=}\text{A})$\\[0.6em]
+  \textbf{After} $\cdo(S{=}\text{yes})$\\[0.6em]
   \begin{tikzpicture}
-    \node[var] (S) at (0,1.2) {Stone size};
-    \node[intvar] (T) at (-1.7,0) {Treatment = A};
-    \node[var] (R) at (1.7,0) {Recovery};
+    \node[var] (S) at (0,1.2) {Age};
+    \node[intvar] (T) at (-1.7,0) {Smoking = yes};
+    \node[var] (R) at (1.7,0) {Death};
     \draw[->,thick,dashed,black!30] (S) -- node[mred,font=\Large\bfseries]{$\times$} (T);
     \draw[cause] (S) -- (R); \draw[cause] (T) -- (R);
     \node[visible on=<4->,var,draw=posgreen,fill=posgreen!8,text=posgreen] (C) at (-1.7,-1.1) {Coin};
@@ -103,38 +105,118 @@ doing:  0.83
 \vspace{0.6em}
 \begin{block}<3->{Truncated factorization}
   \centering
-  $P(s, r \mid \cdo(T{=}t)) = P(s)\; \alert{\cancel{P(t \mid s)}}\; P(r \mid s, t)$
+  $P(a, d \mid \cdo(S{=}s)) = P(a)\; \alert{\cancel{P(s \mid a)}}\; P(d \mid a, s)$
   \qquad
-  $P(R \mid \cdo(\text{A})) = .51 \times .93 + .49 \times .73 = .83$
+  $P(D \mid \cdo(\text{yes})) = .816 \times .182 + .184 \times .857 = .306$
 \end{block}
 
 \note{
   \begin{itemize}
-    \item An intervention is surgery on the graph: setting the treatment
-          ourselves cuts every arrow into it. The doctor's rule no longer
-          matters; everything else (nature's stones, the body's response)
+    \item An intervention is surgery on the graph: setting smoking
+          ourselves cuts every arrow into it. The habits of each generation
+          no longer matter; everything else (the ages, the body's response)
           stays as it was.
-    \item In the factorization, the factor for the treatment drops out; all
-          other tables are reused. For the kidney stones: average the
-          recovery of A over the population's stone sizes,
-          $.51 \times .93 + .49 \times .73 = .83$, the simulator's number.
+    \item In the factorization, the factor for smoking drops out; all other
+          tables are reused. Average the smokers' death rate over the
+          population's ages: $.816 \times .182 + .184 \times .857 = .306$,
+          the simulator's number up to sampling noise.
     \item A randomized trial does the same surgery with a coin: the coin
-          becomes the only parent of treatment. That is why the toss, and
-          later the randomized emails, give causal answers directly.
+          becomes the only parent of the treatment. Nobody may randomize
+          smoking, but the toss, and later the randomized emails, give causal
+          answers directly.
     \item General form: $P(v \mid \cdo(x)) = \prod_{V_i \notin X} P(v_i \mid
           \mathrm{pa}_i)$ for $v$ consistent with $x$.
   \end{itemize}
 }
 \end{frame}
 
-\begin{frame}{Confounding Is an Open Back Door}
+% out-of-distribution prediction (Zech et al. 2018): the pooled test score of a
+% pneumonia model was inflated by a shortcut through the hospital, which carries
+% no information once the model is used inside a single hospital
+\begin{frame}{Out of Distribution: Shortcuts Do Not Transfer}
 \begin{columns}[c]
-\begin{column}{0.52\textwidth}
+\begin{column}{0.44\textwidth}
   \centering
   \begin{tikzpicture}[hl/.style={line width=4pt,line cap=round,opacity=0.35}]
-    \node[var] (S) at (0,1.5) {Stone size};
-    \node[var] (T) at (-2,0) {Treatment};
-    \node[var] (R) at (2,0) {Recovery};
+    \node[var] (H) at (0,1.5) {Hospital};
+    \node[var] (P) at (-1.8,0) {Pneumonia};
+    \node[var] (I) at (1.8,0) {X-ray};
+    \begin{scope}[on background layer]
+      \draw[hl,posgreen,visible on=<3->] (P.east) -- (I.west);
+      \draw[hl,mred,visible on=<2->] (P.north) -- (H.west) -- (H.east) -- (I.north);
+    \end{scope}
+    \draw[cause] (H) -- (P); \draw[cause] (H) -- (I); \draw[cause] (P) -- (I);
+    \node[ann,font=\footnotesize,text=posgreen,below=4pt,visible on=<3->] at ($(P)!0.5!(I)$) {lungs};
+    \node[ann,font=\footnotesize,text=mred,anchor=south,visible on=<2->] at ([yshift=0.1cm]H.north) {shortcut};
+  \end{tikzpicture}
+\end{column}
+\begin{column}{0.54\textwidth}
+  \begin{tabular}{@{}lc@{}}
+    \toprule
+    Pneumonia model tested on & AUC \\
+    \midrule
+    both training hospitals, pooled & 0.93 \\
+    a new hospital & \alert{0.82} \\
+    \visible<3->{each training hospital alone} & \visible<3->{0.73--0.81} \\
+    \bottomrule
+  \end{tabular}
+  \vspace{0.6em}
+  \begin{itemize}
+    \item<2-> Pneumonia: 34\% at one, 1\% at the other
+    \item<2-> The hospital alone scores 0.86
+    \item<2-> A CNN recognizes the hospital: $>$99\%
+    \item<3-> Within one hospital, no shortcut
+  \end{itemize}
+\end{column}
+\end{columns}
+\vspace{0.8em}
+\visible<4->{\takeaway{A shortcut through the setting inflates the score, and a new setting removes it}}
+\source{J.\,R. Zech et al., \emph{Variable generalization performance of a deep learning model to detect pneumonia in chest radiographs: a cross-sectional study}, PLOS Med.\ 2018.}
+
+\note{
+  \begin{itemize}
+    \item Prediction outside the training distribution, the everyday problem
+          of deployed models. A convolutional network was trained on chest
+          X-rays from two hospital systems, the NIH Clinical Center and Mount
+          Sinai, to detect pneumonia. On held-out X-rays pooled from both:
+          AUC 0.93. On X-rays from a third system, the Indiana University
+          Network for Patient Care: 0.82 (P = 0.001). It looks like the
+          model fails at the new site.
+    \item The shortcut: pneumonia labels were common at Mount Sinai (34\%)
+          and rare at NIH (1\%). Ranking the X-rays by their hospital's
+          pneumonia rate alone, ignoring the image, gives AUC 0.86 on the
+          pooled test set. And the hospital is easy to read off the image:
+          a separate network identified it for 99.95\% of NIH and 99.98\% of
+          Mount Sinai X-rays, from laterality tokens but also from most
+          small patches of the image.
+    \item The twist: inside either training hospital, where the hospital
+          carries no information, the same model scored only 0.73 (NIH)
+          and 0.81 (Mount Sinai), no better than at the new site. The 0.93
+          was inflated by the shortcut. In the authors' words: strong
+          internal performance that is not realized on data from new sites.
+    \item In the graph: the lungs path (green) works the same everywhere.
+          The shortcut (red) runs through the hospital and carries
+          information only when hospitals with different pneumonia rates are
+          mixed. Using the model inside one hospital fixes that node, and the
+          shortcut goes silent; the next slide gives such paths a name.
+    \item Evidence, not proof: the authors could not show which image
+          features the model used. Supporting it: when they made the two
+          training hospitals' pneumonia rates differ more, the pooled score
+          rose but the score at the new site did not. Predictions that rely
+          only on mechanisms that stay the same do transfer (invariant
+          prediction; Peters, B\"uhlmann and Meinshausen, JRSS-B 2016).
+  \end{itemize}
+}
+\end{frame}
+
+\begin{frame}{Confounding Is an Open Back Door}
+\begin{columns}[c]
+\begin{column}{0.46\textwidth}
+  \centering
+  \begin{tikzpicture}[hl/.style={line width=4pt,line cap=round,opacity=0.35}]
+    \node[var] (S) at (0,1.5) {Age};
+    \node[var] (T) at (-2,0) {Smoking};
+    \node[var] (R) at (2,0) {Death};
     \begin{scope}[on background layer]
       \draw[hl,posgreen] (T.east) -- (R.west);
       \draw[hl,mred,visible on=<2->] (T.north) -- (S.west) -- (S.east) -- (R.north);
@@ -145,33 +227,32 @@ doing:  0.83
     \node[ann,font=\footnotesize,text=mred,visible on=<2->,anchor=south] at ([yshift=0.75cm]S.north) {back door};
   \end{tikzpicture}
 \end{column}
-\begin{column}{0.46\textwidth}
+\begin{column}{0.52\textwidth}
   \begin{itemize}
-    \item<3-> Seeing mixes both paths: B better
-    \item<4-> Doing cuts the back door: A better
-    \item<4-> Or shut it: same stone size
+    \item<3-> Seeing mixes both paths: smoking helps
+    \item<4-> Doing cuts the back door: it harms
+    \item<4-> Or shut it: same age group
   \end{itemize}
 \end{column}
 \end{columns}
 
 \vspace{0.8em}
 \begin{block}<5->{Back-door path}
-  A path from $T$ to $R$ that starts with an arrow \emph{into} $T$.
+  A path from $S$ to $D$ that starts with an arrow \emph{into} $S$.
 \end{block}
 
 \note{
   \begin{itemize}
-    \item Why do seeing and doing differ? Two paths connect treatment and
-          recovery. The green one is the effect. The red one goes out the
-          back door of treatment, through stone size: a fork, open.
+    \item Why do seeing and doing differ? Two paths connect smoking and
+          death. The green one is the effect. The red one goes out the back
+          door of smoking, through age: a fork, open.
     \item Seeing measures everything that flows between the two variables,
-          so it mixes the effect with the back-door association: B looks 5
-          points better.
-    \item Doing cuts the arrow into treatment, which removes the back door:
-          A is 5 points better.
-    \item Shut the back door instead by conditioning on stone size
-          (compare within small and within large stones), and observational
-          data give the doing answer. Which variables shut every back door
+          so it mixes the effect with the back-door association: smokers
+          look 7.5 points less likely to die.
+    \item Doing cuts the arrow into smoking, which removes the back door:
+          smoking adds about 5 points.
+    \item Shut the back door instead by conditioning on age (compare within
+          each age group), and observational data give the doing answer. Which variables shut every back door
           is the Identification block.
   \end{itemize}
 }
@@ -209,9 +290,9 @@ doing:  0.83
 
 \note{
   \begin{itemize}
-    \item Transition: the kidney back door ran through stone size, which was
+    \item Transition: the Whickham back door ran through age, which was
           recorded. What if the back door runs through something nobody
-          measured?
+          measured? For smoking, that was exactly the debate of the 1950s.
     \item 1958: R.\,A. Fisher, the founder of modern statistics, argued that
           a gene might make people both more likely to smoke and more likely
           to get lung cancer. Then smoking would not cause cancer at all.
@@ -219,10 +300,10 @@ doing:  0.83
           rule it out: a fork with a hidden middle variable.
     \item Notation: a dashed bidirected edge stands for an unmeasured
           common cause.
-    \item Teaser: in 1959 Cornfield showed such a gene would have to be
-          about nine times more common in smokers. That was the first
+    \item Teaser: in 1959 Cornfield and colleagues showed such a gene would
+          have to be at least nine times more common in smokers. That was the first
           sensitivity analysis; we return to it, and to its modern version,
-          in the Estimation and Sensitivity section.
+          in Part 2, under sensitivity.
     \item The same structure sits in our income data: ability and family
           background plausibly raise both education and income, and the
           census records neither.
@@ -248,14 +329,15 @@ doing:  0.83
           prints exactly the three claims of the missing-arrow slide.
     \item Take-home in 03: the TPX2--NUF2 fork with
           \texttt{pgmpy.ci\_tests} (0.27, and 0.13 given the cell-cycle
-          score); a simulated collider; multiply the fitted tables (0.1157);
-          a coin instead of the doctor's rule makes A look better (0.83 vs.\
-          0.78); the faithfulness example (backup slide).
-    \item Take-home in 04: $do(B)$ gives 0.78 against 0.83 for $do(A)$;
-          \texttt{Adjustment} finds \{Age\} and \{Age, Sex\} for Education
-          $\rightarrow$ Income; with unrecorded frailty, adjusting for stone
-          size gives $+0.007$ although A adds 5 points; E-values (17.5 for
-          smoking and lung cancer, 2.5 for infant death).
+          score); a simulated collider; multiply the fitted Whickham tables
+          (0.0738); a coin instead of age deciding who smokes makes smokers
+          die more (0.31 vs.\ 0.26); the faithfulness example (backup slide).
+    \item Take-home in 04: nobody smoking gives 0.26 against 0.31 for
+          everyone smoking; \texttt{Adjustment} finds \{age\} for smoking,
+          and \{Age\} and \{Age, Sex\} for Education $\rightarrow$ Income;
+          Fisher's gene as a simulation: smoking does nothing, yet adjusting
+          for age gives $+0.05$; E-values (17.5 for smoking and lung cancer,
+          2.5 for infant death).
   \end{itemize}
 }
 \end{frame}
