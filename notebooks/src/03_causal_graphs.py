@@ -22,7 +22,7 @@ CELLS = [
         import pandas as pd
         from pgmpy.base import DAG
         from pgmpy.ci_tests import Pearsonr
-        from pgmpy.inference import CausalInference, VariableElimination
+        from pgmpy.inference import VariableElimination
         from pgmpy.models import DiscreteBayesianNetwork
     '''),
 
@@ -203,30 +203,6 @@ CELLS = [
             ["died"], evidence={"smoker": 1}, show_progress=False)
         print(f"P(died = 1 | smoker = 1) = {seeing.get_value(died=1):.2f}")
     '''),
-    md("""
-        **Two graphs, one table** (the second slide on the ladder of causation).
-        Reverse the arrow between age and smoking. Every pair of variables is still
-        joined, so this graph fits the data just as well. Ask both graphs a rung-2
-        question: if every woman smoked, what share would die?
-    """),
-    code('''
-        reversed_graph = DiscreteBayesianNetwork(
-            [("smoker", "age"), ("age", "died"), ("smoker", "died")])
-        reversed_graph.fit(women)
-        for name, model in [("age -> smoker", whickham), ("smoker -> age", reversed_graph)]:
-            q = CausalInference(model).query(["died"], do={"smoker": 1}, show_progress=False)
-            print(f"{name}: P(died | do(smoker = 1)) = {q.get_value(died=1):.3f}")
-        joints = [VariableElimination(m).query(["age", "smoker", "died"], show_progress=False)
-                  for m in (whickham, reversed_graph)]
-        print(f"largest difference in P(age, smoker, died): "
-              f"{abs(joints[0].values - joints[1].values).max():.3f}")
-    '''),
-    md("""
-        The same joint distribution, two answers: 0.31 if age decides who smokes,
-        0.24 if smoking decided age. The data cannot choose between the graphs;
-        knowledge can, since smoking does not change a woman's age.
-    """),
-
     md("""
         ## 5. The tables as a simulator
 

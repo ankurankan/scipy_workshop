@@ -1,4 +1,4 @@
-"""Notebook 05 (section 5, Three Questions, Three Datasets): meet the data.
+"""Notebook 05 (opening of Part 1: three questions, three datasets): meet the data.
 
 About 10 minutes. Loads the three workshop datasets and asks one descriptive
 question of each, so that the later notebooks can start from the analysis.

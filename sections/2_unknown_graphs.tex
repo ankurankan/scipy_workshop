@@ -6,7 +6,7 @@
 % Numbers: data/k562_knockouts.py, Maathuis et al. 2010.
 
 
-\begin{frame}{Which Gene Regulates Which?}
+\begin{frame}{Example 7: Which Gene Regulates Which?}
 \begin{columns}[c]
 \begin{column}{0.48\textwidth}
   \centering
@@ -34,6 +34,8 @@
   \end{itemize}
 \end{column}
 \end{columns}
+\vspace{0.6em}
+\visible<2->{\takeaway{The data fit all three graphs; only knockdowns can choose}}
 \source{Perturb-seq: J.\,M. Replogle et al., Cell 2022; subset from CausalBench (M. Chevalley et al., Commun.\ Biol.\ 2025), in \texttt{pgmpy.datasets}.}
 
 \note{
@@ -57,13 +59,55 @@
 }
 \end{frame}
 
-\begin{frame}{Correlated Genes Without a Causal Link}
+% predictive analysis of the example above (output checked by check_snippets.py)
+% TPX2, the setup: what a predictive model concludes; the twist is the next frame
+\begin{frame}[fragile]{Example 7: Will Knocking Down TPX2 Lower NUF2?}
+\begin{columns}[T]
+\begin{column}{0.64\textwidth}
+\begin{lstlisting}[name=pred]
+# one row per cell: normalized TPX2 and NUF2
+g = pd.read_csv("data/k562_tpx2_nuf2.csv")
+ctrl = g[g.knockdown == "none"]  # unperturbed
+fit = smf.ols("NUF2 ~ I(TPX2 > 0)", data=ctrl).fit()
+no_tpx2 = fit.params["Intercept"]  # if TPX2 = 0
+drop = no_tpx2 / ctrl.NUF2.mean() - 1
+print(f"NUF2 without TPX2: {drop:+.0%}")
+\end{lstlisting}
+\begin{lstlisting}[style=output]
+NUF2 without TPX2: -45%
+\end{lstlisting}
+\end{column}
+\begin{column}{0.33\textwidth}
+  \centering
+  \predictflow[?]{No TPX2\\$\Rightarrow$ 45\% less\\NUF2}
+              {Target TPX2\\to lower NUF2}
+\end{column}
+\end{columns}
+\source{Data: Replogle et al.\ 2022 via CausalBench, 10,691 unperturbed K562 cells.}
+
+\note{
+  \begin{itemize}
+    \item Normalized counts of the two genes, one row per cell
+          (\texttt{data/k562\_tpx2\_nuf2.csv}). The intercept of the
+          regression on the indicator \texttt{TPX2 > 0} is the mean NUF2 in
+          cells without TPX2. A plain linear regression on TPX2 gives a
+          similar answer ($-42\%$).
+    \item Any predictive model trained on unperturbed cells learns that TPX2
+          predicts NUF2, and it predicts well.
+    \item Read as a recipe for action: to lower NUF2, target TPX2.
+          Overlay 2: should we believe it?
+  \end{itemize}
+}
+\end{frame}
+
+
+\begin{frame}{Example 7: Correlated Genes Without a Causal Link}
 \begin{columns}[c]
 \begin{column}{0.5\textwidth}
   \centering
   % data: data/k562_seedo.dat (data/k562_knockouts.py)
   \begin{tikzpicture}
-    \begin{axis}[width=6.6cm,height=6.0cm,ybar,bar width=1.2cm,bar shift=0pt,
+    \begin{axis}[width=6.3cm,height=5.2cm,ybar,bar width=1.2cm,bar shift=0pt,
         ymin=-55,ymax=8,ytick={-40,-20,0},axis lines=left,
         ylabel={Change in NUF2 (\%)},
         symbolic x coords={See,Do},xtick={See,Do},enlarge x limits=0.5,
@@ -97,12 +141,15 @@
   \end{itemize}
 \end{column}
 \end{columns}
+\vspace{0.6em}
+\visible<4->{\takeaway{Seeing and doing disagree: a common cause links the genes}}
 \source{Data: Replogle et al.\ 2022 via CausalBench; computed in \texttt{data/k562\_knockouts.py}.}
 
 \note{
   \begin{itemize}
-    \item Seeing: among unperturbed cells, the 14\% with no TPX2 detected
-          have 45\% less NUF2 than average.
+    \item The twist. Seeing, what the model learned: among unperturbed
+          cells, the 14\% with no TPX2 detected have 45\% less NUF2 than
+          average.
     \item Doing: in the 212 cells where TPX2 is knocked down (TPX2 $-100\%$),
           NUF2 changes by only $-2\%$ ($t = -0.7$). The reverse also holds:
           knocking down NUF2 (404 cells) changes TPX2 by $+3\%$, although
@@ -118,54 +165,14 @@
 }
 \end{frame}
 
-% predictive analysis of the example above (output checked by check_snippets.py)
-\begin{frame}[fragile]{A Model Says: Knock Down TPX2 to Lower NUF2}
-\begin{columns}[T]
-\begin{column}{0.64\textwidth}
-\begin{lstlisting}[name=pred]
-# one row per cell: normalized TPX2 and NUF2
-g = pd.read_csv("data/k562_tpx2_nuf2.csv")
-ctrl = g[g.knockdown == "none"]  # unperturbed
-fit = smf.ols("NUF2 ~ I(TPX2 > 0)", data=ctrl).fit()
-no_tpx2 = fit.params["Intercept"]  # if TPX2 = 0
-drop = no_tpx2 / ctrl.NUF2.mean() - 1
-print(f"NUF2 without TPX2: {drop:+.0%}")
-\end{lstlisting}
-\begin{lstlisting}[style=output]
-NUF2 without TPX2: -45%
-\end{lstlisting}
-\end{column}
-\begin{column}{0.33\textwidth}
-  \centering
-  \predictflow{No TPX2\\$\Rightarrow$ 45\% less\\NUF2}
-              {Target TPX2\\to lower NUF2}
-\end{column}
-\end{columns}
-\vfill
-\evidence{Knocking down TPX2 (212 cells) changes NUF2 by $-2\%$ ($t = -0.7$). Both genes simply follow the cell cycle.}
 
-\note{
-  \begin{itemize}
-    \item Normalized counts of the two genes, one row per cell
-          (\texttt{data/k562\_tpx2\_nuf2.csv}). The intercept of the
-          regression on the indicator \texttt{TPX2 > 0} is the mean NUF2 in
-          cells without TPX2. A plain linear regression on TPX2 gives a
-          similar answer ($-42\%$).
-    \item Any predictive model trained on unperturbed cells learns that TPX2
-          predicts NUF2, and it predicts well.
-    \item Used to choose a drug target, it fails: the association runs
-          through a variable nobody measured directly, the cell-cycle phase.
-  \end{itemize}
-}
-\end{frame}
-
-\begin{frame}{Knockdowns Reveal the Direction}
+\begin{frame}{Example 7: Knockdowns Reveal the Direction}
 \begin{columns}[c]
 \begin{column}{0.5\textwidth}
   \centering
   % data: data/k562_direction.dat (data/k562_knockouts.py)
   \begin{tikzpicture}
-    \begin{axis}[width=6.6cm,height=6.0cm,ybar,bar width=1.2cm,bar shift=0pt,
+    \begin{axis}[width=6.6cm,height=5.2cm,ybar,bar width=1.2cm,bar shift=0pt,
         ymin=-35,ymax=8,ytick={-30,-20,-10,0},axis lines=left,
         ylabel={Change in the other gene (\%)},
         symbolic x coords={S6,L5},xtick={S6,L5},enlarge x limits=0.5,
@@ -195,6 +202,8 @@ NUF2 without TPX2: -45%
   \end{itemize}
 \end{column}
 \end{columns}
+\vspace{0.6em}
+\visible<3->{\takeaway{Correlation cannot give the direction; a knockdown can}}
 \source{Data: Replogle et al.\ 2022 via CausalBench; computed in \texttt{data/k562\_knockouts.py}.}
 
 \note{
@@ -214,12 +223,12 @@ NUF2 without TPX2: -45%
 \end{frame}
 
 
-\begin{frame}{Can Observational Data Predict Knockouts?}
+\begin{frame}{Example 8: Can Observational Data Predict Knockouts?}
 \begin{columns}[c]
 \begin{column}{0.56\textwidth}
   \centering
   \begin{tikzpicture}
-    \begin{axis}[width=7.4cm,height=6.0cm,ybar,bar width=0.9cm,bar shift=0pt,
+    \begin{axis}[width=7.4cm,height=5.2cm,ybar,bar width=0.9cm,bar shift=0pt,
         ymin=0,ymax=40,ytick={0,10,20,30,40},axis lines=left,
         ylabel={True effects in the top 50},
         symbolic x coords={Random,Elastic,Lasso,IDA},
@@ -245,6 +254,8 @@ NUF2 without TPX2: -45%
   \end{itemize}
 \end{column}
 \end{columns}
+\vspace{0.6em}
+\visible<3->{\takeaway{Good predictors are not good guides to interventions}}
 \source{M.\,H. Maathuis et al., \emph{Predicting causal effects in large-scale systems from observational data}, Nat.\ Methods 2010; data: T.\,R. Hughes et al., Cell 2000.}
 
 \note{

@@ -8,9 +8,10 @@ from _cells import code, exercise, md, slide
 TITLE = "When Prediction Misleads"
 ABOUT = """
 Each example fits a predictive model, then asks for **one change** that
-reverses its conclusion. Most models are the ones on the slides; the Cage
-regression (example 1) and the police example (example 2) are in this notebook only. In the session we do the smoking exercise
-(example 3); the rest is take-home. The first cell checks that your environment has
+reverses its conclusion. The examples are numbered as on the slides. Most
+models are the ones on the slides; the Cage regression (example 1) and the
+extra police example at the end are in this notebook only. In the session we
+do the smoking exercise (example 2); the rest is take-home. The first cell checks that your environment has
 everything the workshop needs.
 """
 SLIDE_SECTIONS = ["1_"]
@@ -82,44 +83,7 @@ CELLS = [
         Vigen did, and thousands of such pairs are guaranteed."""),
 
     md("""
-        ## 2. Do police cause crime?
-
-        Police officers and violent crimes per 100,000 residents, averaged over
-        1971-1992 for 59 US cities (Levitt, *AER* 1997; data from J. McCrary's
-        replication archive).
-    """),
-    code('''
-        d = pd.read_csv("../data/police_crime.dat", sep=" ")
-        fit = smf.ols("violent ~ police", data=d).fit()
-        print(fit.params.round(2).to_string())
-        print(f"R2 = {fit.rsquared:.2f}")
-        print(f"p = {fit.pvalues['police']:.0e}")
-    '''),
-    md("""
-        Taken literally: ten fewer officers per 100,000 residents, 36 fewer
-        violent crimes. Cut the police to cut crime?
-    """),
-    exercise(
-        "Swap the roles: regress police on violent crime. Which model fits better?",
-        '''
-        rev = smf.ols("violent ~ police", data=d).fit()  # <- swap the two variables
-        print(f"R2 = {rev.rsquared:.2f}")
-        ''',
-        '''
-        rev = smf.ols("police ~ violent", data=d).fit()
-        print(f"R2 = {rev.rsquared:.2f}")
-        ''',
-        """Both directions fit equally well ($R^2$ is the squared correlation, which
-        is symmetric). The data cannot tell which way the arrow points, and common
-        causes of both (a city's poverty or demographics) also hide in the
-        correlation. Studies look for police increases unrelated to crime: Levitt
-        (*AER* 1997) used election years, but McCrary (*AER* 2002) found those estimates
-        indistinguishable from zero once a weighting error was fixed; Evans and Owens
-        (*J. Public Econ.* 2007), using federal hiring grants, find that more police
-        means *less* robbery and aggravated assault."""),
-
-    md("""
-        ## 3. Does smoking help you live longer? *(live, 3 min)*
+        ## 2. Does smoking help you live longer? *(live, 3 min)*
 
         1,314 women in Whickham, UK, current or never smokers, surveyed in 1972-74 and
         traced 20 years later (Appleton, French and Vanderpump, *The American
@@ -128,7 +92,7 @@ CELLS = [
         linear probability model (weighted least squares on the counts): the
         coefficient is the difference in 20-year death rates.
     """),
-    slide(S, "A Model Says: No Need to Quit Smoking"),
+    slide(S, "Example 2: Does Smoking Help You Live Longer?"),
     exercise(
         "Add age group to the regression. Does smoking still look protective?",
         '''
@@ -148,7 +112,7 @@ CELLS = [
         is not a general rule."""),
 
     md("""
-        ## 4. Was Berkeley biased against women?
+        ## 3. Was Berkeley biased against women?
 
         Graduate admissions at UC Berkeley, fall 1973 (Bickel, Hammel and O'Connell,
         *Science* 1975): the six largest departments, as tabulated by Freedman, Pisani
@@ -186,14 +150,14 @@ CELLS = [
         story does, and here it points elsewhere."""),
 
     md("""
-        ## 5. Does smoking protect low-birth-weight babies?
+        ## 4. Does smoking protect low-birth-weight babies?
 
         All 1991 US births with smoking and birth weight recorded (NCHS linked
         birth/infant death file), as counts by smoking, low birth weight (< 2500 g)
         and death in the first year. See Hernández-Díaz, Schisterman and Hernán,
         *AJE* 2006.
     """),
-    slide(S, "A Model Says: Smoking Protects Low-Weight Babies"),
+    slide(S, "Example 4: Does Smoking Protect Low-Birth-Weight Babies?"),
     exercise(
         """Fit the same regression on *all* babies, without conditioning on birth
         weight. Does smoking still look protective?""",
@@ -217,7 +181,7 @@ CELLS = [
         of a non-smoker more likely has one of those causes."""),
 
     md("""
-        ## 6. Hormone therapy and heart disease
+        ## 5. Does hormone therapy protect the heart?
 
         Observational studies found that women taking estrogen with progestin had 61%
         less heart disease (Nurses' Health Study, RR 0.39; Grodstein et al., *NEJM*
@@ -228,13 +192,13 @@ CELLS = [
     """),
 
     md("""
-        ## 7. Does winning the toss win the match?
+        ## 6. Should the toss winner field first?
 
         All IPL matches with an outright winner, 2008-2026 (Cricsheet, ODC-By licence).
         `won`: did the toss winner win the match? `decision`: did they choose to bat
         or field?
     """),
-    slide(S, "A Model Says: Always Field First"),
+    slide(S, "Example 6: Should the Toss Winner Field First?"),
     exercise(
         """The toss itself is a coin flip. How often does the toss winner win, and is
         that different from 50%? (Hint: `scipy.stats.binomtest`.)""",
@@ -252,6 +216,44 @@ CELLS = [
         comparison is causal because the toss is randomized. The choice to field is
         not randomized: captains field when dew and pitch favour chasing, so the
         9.3-point gap mixes the choice with the conditions."""),
+
+    md("""
+        ## Extra: Do police cause crime?
+
+        Not on the slides.
+        Police officers and violent crimes per 100,000 residents, averaged over
+        1971-1992 for 59 US cities (Levitt, *AER* 1997; data from J. McCrary's
+        replication archive).
+    """),
+    code('''
+        d = pd.read_csv("../data/police_crime.dat", sep=" ")
+        fit = smf.ols("violent ~ police", data=d).fit()
+        print(fit.params.round(2).to_string())
+        print(f"R2 = {fit.rsquared:.2f}")
+        print(f"p = {fit.pvalues['police']:.0e}")
+    '''),
+    md("""
+        Taken literally: ten fewer officers per 100,000 residents, 36 fewer
+        violent crimes. Cut the police to cut crime?
+    """),
+    exercise(
+        "Swap the roles: regress police on violent crime. Which model fits better?",
+        '''
+        rev = smf.ols("violent ~ police", data=d).fit()  # <- swap the two variables
+        print(f"R2 = {rev.rsquared:.2f}")
+        ''',
+        '''
+        rev = smf.ols("police ~ violent", data=d).fit()
+        print(f"R2 = {rev.rsquared:.2f}")
+        ''',
+        """Both directions fit equally well ($R^2$ is the squared correlation, which
+        is symmetric). The data cannot tell which way the arrow points, and common
+        causes of both (a city's poverty or demographics) also hide in the
+        correlation. Studies look for police increases unrelated to crime: Levitt
+        (*AER* 1997) used election years, but McCrary (*AER* 2002) found those estimates
+        indistinguishable from zero once a weighting error was fixed; Evans and Owens
+        (*J. Public Econ.* 2007), using federal hiring grants, find that more police
+        means *less* robbery and aggravated assault."""),
 
     md("""
         ## Take-home

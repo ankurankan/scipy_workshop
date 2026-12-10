@@ -1,10 +1,12 @@
-% 5_three_questions.tex -- Section 3: Three Questions, Three Datasets (0:40-0:45)
+% 5_three_questions.tex -- Part 1: Building the Causal Model, opening: the three
+% questions, the datasets and the workflow (0:40-0:45). Continues in
+% 6_building_the_graph.tex.
 % Included from main.tex via \input.
 
-\section{Three Questions, Three Datasets}
+\section{Part 1: Building the Causal Model}
 
 
-% the three questions of the workshop; opens the datasets section
+% the three questions of the workshop; opens Part 1
 \begin{frame}{Three Causal Questions}
 \centering
 \begin{tikzpicture}
@@ -93,6 +95,31 @@ All three ask: \alert{what happens if we intervene?}
 }
 \end{frame}
 
+% notebook: notebooks/src/05_meet_the_data.py
+\begin{frame}{Take-Home: Meet the Data}
+\centering
+\handson{05\_meet\_the\_data.ipynb}{
+  \item Marketing: visit and purchase rates with vs.\ without an email
+  \item Biology: does a knockdown silence its target gene?
+  \item Income: share earning over \$50K by education level
+}
+
+\note{
+  \begin{itemize}
+    \item Take-home: say the three numbers, do not run the notebook in the
+          session. Email vs.\ none: visits 10.6\% $\to$ 16.7\% (+6.1 points),
+          purchases 0.57\% $\to$ 1.07\%. This is the ground truth for the
+          Identification and Estimation sections.
+    \item Knockdowns: TPX2 is undetected in all 212 TPX2-knockdown cells;
+          median change of the 19 targets $-95\%$. Partly by construction:
+          CausalBench drops knockdown cells whose target did not fall.
+    \item Over \$50K: 16\% of high-school graduates, 41\% with a bachelor's
+          degree, 74\% with a doctorate; not a causal comparison.
+  \end{itemize}
+}
+\end{frame}
+
+
 \begin{frame}{A Three-Step Workflow}
 \centering
 \begin{tikzpicture}[node distance=1.0cm]
@@ -135,30 +162,6 @@ All three ask: \alert{what happens if we intervene?}
     \item Where things enter: knowledge and data at step 1; step 2 is
           reasoning about the graph alone; step 3 brings the data back. Each
           later section opens with this picture, with its step highlighted.
-  \end{itemize}
-}
-\end{frame}
-
-% notebook: notebooks/src/05_meet_the_data.py
-\begin{frame}{Take-Home: Meet the Data}
-\centering
-\handson{05\_meet\_the\_data.ipynb}{
-  \item Marketing: visit and purchase rates with vs.\ without an email
-  \item Biology: does a knockdown silence its target gene?
-  \item Income: share earning over \$50K by education level
-}
-
-\note{
-  \begin{itemize}
-    \item Take-home: say the three numbers, do not run the notebook in the
-          session. Email vs.\ none: visits 10.6\% $\to$ 16.7\% (+6.1 points),
-          purchases 0.57\% $\to$ 1.07\%. This is the ground truth for the
-          Identification and Estimation sections.
-    \item Knockdowns: TPX2 is undetected in all 212 TPX2-knockdown cells;
-          median change of the 19 targets $-95\%$. Partly by construction:
-          CausalBench drops knockdown cells whose target did not fall.
-    \item Over \$50K: 16\% of high-school graduates, 41\% with a bachelor's
-          degree, 74\% with a doctorate; not a causal comparison.
   \end{itemize}
 }
 \end{frame}

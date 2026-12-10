@@ -1,4 +1,4 @@
-% 7_causal_discovery.tex -- Part 1: Building the Model, steps 2 and 3: causal
+% 7_causal_discovery.tex -- Part 1: Building the Causal Model, steps 2 and 3: causal
 % discovery and validation (1:10-1:45). No \section of its own.
 % Included from main.tex via \input.
 % Numbers: notebooks/src/07_causal_discovery.py, run on pgmpy dev.
@@ -44,7 +44,7 @@
     \item Causal discovery learns the graph from data. This block: what
           the data can and cannot decide, how knowledge and interventions
           help, what happens when a common cause is missing from the data,
-          and how to check a learned graph.
+          and how to check a graph, learned or drawn by hand.
   \end{itemize}
 }
 \end{frame}
@@ -64,6 +64,64 @@
   \figplaceholder{6}{Learned gene network}
 \end{column}
 \end{columns}
+\end{frame}
+
+% Markov equivalence on graphs the audience already knows: two complete graphs fit the
+% Whickham table equally well, yet answer the rung-2 question differently. Moved here
+% from the ladder opening (3_causal_graphs.tex) on 2026-12-10: the opening now only says
+% a causal model helps; the difficulty of getting one belongs to discovery.
+% Numbers: notebook 07, section 1 (two graphs, one table): 0.306 and 0.239.
+\begin{frame}{Same Data, Two Graphs, Two Answers}
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+  \centering
+  \begin{tikzpicture}[var/.append style={minimum width=1.5cm}]
+    \node[var] (A) at (1.6,1.2) {Age};
+    \node[var] (S) at (0,0) {Smoking};
+    \node[var] (D) at (3.2,0) {Death};
+    \draw[cause] (A) -- (S); \draw[cause] (A) -- (D); \draw[cause] (S) -- (D);
+  \end{tikzpicture}
+
+  \vspace{0.6em}
+  {\color{black!55}same fit to the data}\\[3pt]
+  \visible<2->{everyone smokes: \textbf{.31} die}
+\end{column}
+\begin{column}{0.48\textwidth}
+  \centering
+  \begin{tikzpicture}[var/.append style={minimum width=1.5cm}]
+    \node[var] (A) at (1.6,1.2) {Age};
+    \node[var] (S) at (0,0) {Smoking};
+    \node[var] (D) at (3.2,0) {Death};
+    \draw[->,thick,mred] (S) -- (A); \draw[cause] (A) -- (D); \draw[cause] (S) -- (D);
+  \end{tikzpicture}
+
+  \vspace{0.6em}
+  {\color{black!55}same fit to the data}\\[3pt]
+  \visible<2->{everyone smokes: \textbf{.24} die}\\[3pt]
+  \visible<3->{\textcolor{mred}{but smoking cannot change age}}
+\end{column}
+\end{columns}
+\vspace{1.8em}
+\visible<4->{\takeaway{Both graphs fit the data; knowledge picks the right one}}
+
+\note{
+  \begin{itemize}
+    \item Back to the Whickham women. Two graphs over the same three
+          variables. Each has an arrow between every pair, so each can fit
+          any table: pgmpy fits both to the 1,314 women, and their joint
+          distributions agree exactly (largest difference 0.000, notebook 07).
+    \item Ask both a rung-2 question: if every woman smoked, what share
+          would die? Left, age is a common cause, and doing removes its
+          influence: 0.31, the answer graph surgery gave earlier. Right,
+          smoking has no parents, so doing is the same as seeing: 0.24.
+    \item No test on these data can choose between the two graphs, and more
+          women would not help. Knowledge can: smoking does not change a
+          woman's age (red arrow). The same lesson as ``Which Table Should
+          We Trust?'', now from the side of discovery.
+    \item The next slide shows which arrows the data can orient and which
+          they cannot.
+  \end{itemize}
+}
 \end{frame}
 
 \begin{frame}{What Data Alone Cannot Determine}
@@ -148,7 +206,7 @@
 \end{frame}
 
 
-% pgmpy's expert-knowledge options; numbers: notebooks/src/07_causal_discovery.py (sections 2 and 3)
+% pgmpy's expert-knowledge options; numbers: notebooks/src/07_causal_discovery.py (sections 2 and 4)
 \begin{frame}{Expert Knowledge Narrows the Search}
 \centering
 \renewcommand{\arraystretch}{1.15}
@@ -203,7 +261,166 @@
 }
 \end{frame}
 
-% hidden common cause in real data: TPX2 and NUF2 (notebook 07, section 4)
+% ExpertInLoop on the census; numbers: notebooks/src/07_causal_discovery.py (section 3)
+\begin{frame}{Expert in the Loop: Data Propose, an Expert Orients}
+\begin{columns}[c]
+\begin{column}{0.56\textwidth}
+  \centering
+  \begin{tikzpicture}[loop/.style={stage,minimum height=1.1cm,text width=3.3cm}]
+    \node[loop] (t) at (0,2.5) {Test every pair,\\given the graph};
+    \node[loop] (s) at (4.1,2.5) {Strongest association\\not yet explained};
+    \node[loop,draw=mpurp!80,fill=mpurp!7] (e) at (4.1,0) {Expert:\\which way?};
+    \node[loop] (a) at (0,0) {Add the arrow};
+    \draw[->,very thick,mblue!70] (t) -- (s);
+    \draw[->,very thick,mblue!70] (s) -- (e);
+    \draw[->,very thick,mblue!70] (e) -- (a);
+    \draw[->,very thick,mblue!70] (a) -- (t);
+    \node[ann,anchor=north] at (e.south) {``don't know'': skip the pair};
+    \node[ann,anchor=south] at (2.05,3.15) {stop: every association explained};
+  \end{tikzpicture}
+\end{column}
+\begin{column}{0.4\textwidth}
+  \begin{itemize}
+    \item<2-> Census: asked 11 of 28 pairs
+    \item<2-> ``Don't know'' for 2 pairs
+    \item<2-> 9 arrows, none against time
+  \end{itemize}
+\end{column}
+\end{columns}
+
+\vspace{1.2em}
+\visible<3->{\takeaway{The data choose which pairs to ask about; the expert chooses the direction}}
+\source{A. Ankan and J. Textor, \emph{Expert-in-the-loop causal discovery: iterative model refinement using expert knowledge}, UAI 2025.}
+
+\note{
+  \begin{itemize}
+    \item PC took the knowledge up front, as tiers. \texttt{ExpertInLoop}
+          asks for it only where the data need it, one pair at a time.
+    \item The loop: test every pair given the current graph (Pillai's
+          trace, as in the checks on the income graph); take the strongest
+          association the graph does not explain yet; ask the expert which
+          way the arrow points; add it; repeat. Arrows the data no longer
+          support are removed. It stops when the graph explains every
+          association above the threshold ($|r| \geq 0.1$ here).
+    \item Overlay 2, the census: 8 variables, 28 pairs, and the expert was
+          asked about 11. Our expert knows only the time order. It answered
+          9 and said ``don't know'' for race and birthplace and for sex and
+          race (same tier), so those pairs stay unlinked. The result: 9
+          arrows, none pointing back in time (PC from data alone: 4 of 16).
+    \item The expert can be a person (the paper has a graphical
+          interface), a rule like the time order, or a language model: next
+          slide.
+  \end{itemize}
+}
+\end{frame}
+
+% LLMPairwise: the prompt pgmpy sends (pgmpy/causal_discovery/LLMPairwise.py, _build_prompt);
+% the accuracy numbers are from the cited papers, not from the workshop
+\begin{frame}{A Language Model as the Expert}
+\begin{columns}[c]
+\begin{column}{0.44\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \node[var] (a) at (0,2.4) {Education};
+    \node[var] (b) at (3.4,2.4) {Income};
+    \node[ann,anchor=north] at (a.south) {``years of education''};
+    \node[ann,anchor=north] at (b.south) {``earns over \$50K a year''};
+    \node[stage,draw=mpurp!80,fill=mpurp!7,text width=3.4cm,minimum height=0.9cm] (m) at (1.7,0.4)
+      {language model};
+    \draw[->,thick,black!45] (a.south) ++(0,-0.45) -- (m);
+    \draw[->,thick,black!45] (b.south) ++(0,-0.45) -- (m);
+    \node[font=\footnotesize,align=left,anchor=north] at (1.7,-0.35)
+      {1. Education causes Income\\2. Income causes Education};
+  \end{tikzpicture}
+\end{column}
+\begin{column}{0.54\textwidth}
+  \begin{itemize}
+    \item<2-> Reads descriptions, never the data
+    \item<2-> Must pick one of the two
+    \item<3-> Tübingen pairs: 97\% (data methods: 83\%)
+    \item<3-> Repeating text, or reasoning?
+  \end{itemize}
+\end{column}
+\end{columns}
+
+\vspace{1.2em}
+\visible<4->{\takeaway{A language model knows what has been written, not this dataset}}
+\source{E. K\i{}c\i{}man, R. Ness, A. Sharma and C. Tan, arXiv:2305.00050, 2023; M. Ze\v{c}evi\'c et al., \emph{Causal parrots}, TMLR 2023.}
+
+\note{
+  \begin{itemize}
+    \item pgmpy's \texttt{LLMPairwise} plugs a language model into the loop
+          as the expert, through LiteLLM (any hosted or local model). For each
+          pair the loop asks about, it sends the two variable names with a
+          one-line description each, and asks: does A cause B, or B cause A?
+    \item Overlay 2: it never sees the data, only the descriptions. And it
+          must answer 1 or 2. It cannot say ``don't know'', so it orients
+          pairs like race and birthplace that the time-order expert left
+          out.
+    \item Overlay 3: on the Tübingen cause--effect pairs, GPT-4 orients
+          97\% correctly; the best method that uses the data reached 83\%
+          (Kıcıman et al.). But those pairs are public and well known.
+          Zečević et al.\ argue that language models repeat causal facts
+          from their training text (``causal parrots''); Kıcıman et al.\
+          argue that memorization alone does not explain the results.
+    \item Either way it is an expert that has read about the variables, not
+          one that has seen this population. In the notebook, switch it on
+          with an API key and compare its graph with the time-order expert's.
+  \end{itemize}
+}
+\end{frame}
+
+% one wrong answer; numbers: notebooks/src/07_causal_discovery.py (section 3, exercise)
+\begin{frame}{One Wrong Answer Changes the Graph}
+\centering
+\begin{tikzpicture}[var/.append style={minimum width=1.3cm}]
+  \node[font=\small\bfseries] at (2.0,2.6) {Expert: Married $\to$ Income};
+  \node[var] (s1) at (0,1.6) {Sex};
+  \node[var] (m1) at (2.0,0.4) {Married};
+  \node[var] (i1) at (4.0,1.6) {Income};
+  \draw[cause] (s1) -- (m1);
+  \draw[cause] (m1) -- (i1);
+  \begin{scope}[visible on=<2->]
+    \node[font=\small\bfseries] at (8.6,2.6) {Expert: \textcolor{mred}{Income $\to$ Married}};
+    \node[var] (s2) at (6.6,1.6) {Sex};
+    \node[var] (m2) at (8.6,0.4) {Married};
+    \node[var] (i2) at (10.6,1.6) {Income};
+    \draw[cause] (s2) -- (m2);
+    \draw[->,thick,mred] (i2) -- (m2);
+  \end{scope}
+  \draw[->,thick,mred,visible on=<3->] (s2) -- node[above,font=\footnotesize,text=mred] {added by the loop} (i2);
+\end{tikzpicture}
+
+\vspace{1em}
+\begin{itemize}
+  \item<2-> The loop accepts the wrong arrow
+  \item<3-> Married no longer links sex to income: Sex $\to$ Income
+\end{itemize}
+
+\vspace{0.6em}
+\visible<4->{\takeaway{The data check which pairs are linked, not which way: a wrong answer stays}}
+
+\note{
+  \begin{itemize}
+    \item The live exercise: the expert gives one wrong answer, income
+          causes marriage. Everything else is as before.
+    \item Overlay 2: the loop accepts it. Married $\to$ Income and Income
+          $\to$ Married explain the association between the two equally
+          well, so the data cannot object. The same limit as on the
+          equivalence slide.
+    \item Overlay 3: the wrong answer changes later rounds. Before, the
+          path Sex $\to$ Married $\to$ Income explained why sex and income
+          are associated. Now Married is a common effect of the two and
+          passes nothing on, so that association is unexplained and the
+          loop adds Sex $\to$ Income. One wrong answer, two changed arrows.
+    \item A person or a language model, the expert alone decides the
+          directions. To catch a wrong one we need an intervention: the next
+          slide.
+  \end{itemize}
+}
+\end{frame}
+
+% hidden common cause in real data: TPX2 and NUF2 (notebook 07, section 5)
 \begin{frame}{Two Knockdowns Disagree About One Arrow}
 \begin{columns}[c]
 \begin{column}{0.52\textwidth}
@@ -325,8 +542,58 @@
 
 \subsection{Validating the Graph}
 
-% numbers: notebooks/src/07_causal_discovery.py (sections 5-6); BIC on 3,000 held-out control cells
-\begin{frame}{Validating a Learned Graph}
+% any graph, drawn by hand or learned, gets the same checks; the data decide which ones
+% we can run. Numbers: notebooks/src/06_building_the_graph.py (income, ImpliedCIs) and
+% notebooks/src/07_causal_discovery.py (sections 6-7: Fisher's C, BIC, knockdowns)
+\begin{frame}{The Same Checks for Any Graph}
+\centering
+\renewcommand{\arraystretch}{1.5}
+\begin{tabular}{@{}lll@{}}
+  \toprule
+  & \textbf{Drawn by hand:} income & \textbf{Learned:} genes \\
+  \midrule
+  Against data
+    & \begin{tabular}[t]{@{}l@{}}3 implied independences fail\\
+        add \textcolor{posgreen}{Age $\to$ Occupation}\end{tabular}
+    & \begin{tabular}[t]{@{}l@{}}Fisher's $C$ rejects both graphs\\
+        BIC prefers hill climbing\end{tabular} \\
+  \visible<2->{Against interventions}
+    & \visible<2->{\color{black!45}no experiments in the census}
+    & \visible<2->{PC 40\% right, hill climbing 23\%} \\
+  \bottomrule
+\end{tabular}
+
+\vspace{2.5em}
+\visible<3->{\takeaway{Hand-drawn or learned: test against data, and against interventions when we have them}}
+
+\note{
+  \begin{itemize}
+    \item Where the graph came from does not change how we check it. A graph
+          drawn by an expert is as much an assumption as one learned by PC.
+    \item Overlay 1, against data: the independences the graph implies
+          (\texttt{ImpliedCIs}, Fisher's $C$) and its score on held-out data
+          (BIC). We ran this on the hand-drawn income graph: all three implied
+          independences failed, and Age $\to$ Occupation was missing. On the
+          learned gene graphs, Fisher's $C$ rejects both ($p < 0.001$), and
+          BIC prefers hill climbing ($-21{,}062$ vs.\ $-21{,}138$).
+    \item Overlay 2, against interventions: predict what an intervention
+          does and compare with an experiment. The census has no experiments,
+          so the income graph cannot get this check. The gene data have
+          knockdowns: PC's graph is right for 40\% of its predictions, hill
+          climbing's for 23\% (next slide).
+    \item Which checks we can run depends on the data, not on how the graph
+          was made. With a known reference graph (simulations, the Sachs
+          proteins), compare edges as well: SHD, adjacency and orientation
+          confusion matrices (notebook 07).
+    \item After fitting, one more check for any graph: simulate from the
+          model and compare with the real data. For the hand-drawn income
+          graph it finds a second missing arrow, Sex $\to$ Education.
+  \end{itemize}
+}
+\end{frame}
+
+% numbers: notebooks/src/07_causal_discovery.py (sections 6-7); BIC on 3,000 held-out control cells
+\begin{frame}{Scores Can Disagree with Interventions}
 \centering
 \renewcommand{\arraystretch}{1.35}
 \begin{tabular}{@{}lccc@{}}
@@ -351,10 +618,9 @@
 
 \note{
   \begin{itemize}
-    \item Two ways to validate. Without a reference, score the graph on
-          held-out data: BIC, or the independences it implies (Fisher's
-          $C$). With a reference graph, compare edges (SHD, adjacency and
-          orientation confusion matrices), as for Sachs in the notebook.
+    \item The gene column of the previous slide in detail. Nothing here
+          depends on how the graphs were made: a hand-drawn gene network from
+          an expert would get the same scorecard.
     \item On 3,000 held-out control cells, BIC prefers hill climbing
           ($-21{,}062$ vs.\ $-21{,}138$).
     \item The knockdowns say otherwise. Predict that the descendants of a
@@ -385,16 +651,20 @@
 \begin{frame}{Hands-On: Causal Discovery}
 \centering
 \handson{07\_causal\_discovery.ipynb}{
-  \item Learn graphs with time tiers and with drug indicators
-  \item Two knockdowns and a hidden common cause
-  \item Check the learned gene network against knockdown cells
+  \item Census: time tiers, then an expert in the loop
+  \item Drug indicators; two knockdowns and a hidden cause
+  \item Check the learned gene network against knockdowns
   \item Take-home: validation metrics; discovery in a pipeline
 }
 
 \note{
   \begin{itemize}
-    \item Live (about 25 minutes). Census: 4 of 16 PC edges point back in time
-          without tiers, none of 19 with them. Take-home: the learned graph
+    \item Live (about 30 minutes). Census: 4 of 16 PC edges point back in time
+          without tiers, none of 19 with them. Expert in the loop: asked 11
+          of 28 pairs, 9 arrows, none against time; with one wrong answer
+          (Income $\to$ Married) the loop also adds Sex $\to$ Income. Each
+          run takes about a minute. Optional: a language model as the expert
+          (needs an API key). Take-home: the learned graph
           gives the adjustment sets \{Age, Race, Native\}, \{Age, Sex,
           Race\} and \{Age, Sex, Race, Native\} for education and income;
           hours and marital status are downstream of education because the

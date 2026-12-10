@@ -156,17 +156,18 @@
   alt/.code args={<#1>#2#3}{\alt<#1>{\pgfkeysalso{#2}}{\pgfkeysalso{#3}}},
 }
 
-% takeaway banner for the bottom of a slide
+% takeaway banner for the bottom of a slide: full text width, text centred
 \newcommand{\takeaway}[1]{%
-  \begin{beamercolorbox}[wd=\dimexpr\textwidth-8pt\relax,sep=4pt,rounded=true]{block title}
+  \begin{beamercolorbox}[wd=\textwidth,sep=4pt,rounded=true,center]{block title}
     \small #1
   \end{beamercolorbox}}
 
-% citation line at the bottom-left of a frame
+% citation line at the bottom-left of a frame, under a footnote-style rule
 \newcommand{\source}[1]{%
   \begin{tikzpicture}[remember picture,overlay]
-    \node[anchor=south west,font=\tiny,text=black!55,inner sep=0pt]
+    \node[anchor=south west,font=\tiny,text=black!55,inner sep=0pt] (src)
       at ([xshift=0.35cm,yshift=0.62cm]current page.south west) {#1};
+    \draw[black!35,line width=0.4pt] ([yshift=3pt]src.north west) -- ++(0.4\textwidth,0);
   \end{tikzpicture}}
 
 % gray placeholder box for figures/plots to be produced later.
@@ -277,10 +278,9 @@
   \begin{tikzpicture}[x=0.045cm,y=0.6cm]
     \foreach \a/\b/\l/\s [count=\i] in {0/20/{When Prediction Misleads}/1,
                                         20/40/{Causal Graphs and Interventions}/2,
-                                        40/45/{Three Questions, Three Datasets}/3,
-                                        45/105/{Part 1: Building the Model}/4,
+                                        40/105/{Part 1: Building the Causal Model}/3,
                                         105/120/{Break}/-1,
-                                        120/170/{Part 2: Inference}/5,
+                                        120/170/{Part 2: Inference}/4,
                                         170/180/{Wrap-up}/0} {
       \ifnum\s=-1 \def\tc{black!40}\def\bc{black!12}%
       \else\ifnum#1=0 \def\tc{black}\def\bc{black!45}%
@@ -292,7 +292,7 @@
       \node[anchor=west,text=\tc] at (-112,-\i) {\l};
       \draw[line width=6pt,\bc] (\a,-\i) -- (\b,-\i);
     }
-    \node[anchor=north,text=black!55] at (180,-8.3) {3:00};
+    \node[anchor=north,text=black!55] at (180,-7.3) {3:00};
   \end{tikzpicture}}
 
 % hands-on box; optional #1 = label (Notebooks: for two names, given as

@@ -781,6 +781,82 @@ Optionally, have `simulate` draw in a canonical order.
 
 ---
 
+## Found while adding expert-in-the-loop discovery (2026-12-10)
+
+Found while adding `ExpertInLoop` and `LLMPairwise` to the Causal Discovery
+section (notebook 07, section 3), on dev (`21b1a75f`) and upstream dev. PyPI
+1.1.2 has the same comparison in its `ExpertInLoop`.
+
+### 33. `ExpertInLoop` ignores negative associations with signed tests
+
+**Need.** Any association, positive or negative, whose effect size exceeds
+`effect_size_threshold` should be proposed as an edge.
+
+**What happens.** `_test_all` stores the first value of `ci_test.run_test`,
+the test *statistic*, as `effect`, and `_fit` compares it with the threshold
+with its sign: `effect >= effect_size_threshold` to add an edge,
+`effect < effect_size_threshold` (and a large p-value) to remove one. For
+`pearsonr` the statistic is the signed correlation, so every negative
+association counts as no effect. On the census, sex is never linked to
+marriage (r = -0.42) or hours (r = -0.23). Minimal repro (both pgmpy
+checkouts):
+
+```python
+import numpy as np
+import pandas as pd
+from pgmpy.base import DAG
+from pgmpy.causal_discovery import ExpertInLoop
+
+rng = np.random.default_rng(0)
+x, noise = rng.normal(size=2000), rng.normal(size=2000)
+
+
+class Order:
+    def fit(self, X):
+        self.causal_graph_ = DAG([tuple(X.columns)])
+        return self
+
+
+for sign in [1, -1]:
+    df = pd.DataFrame({"X": x, "Y": sign * x + noise})
+    g = ExpertInLoop(pairwise_estimator=Order(), ci_test="pearsonr", show_progress=False).fit(df).causal_graph_
+    print(list(g.edges()))  # [('X', 'Y')], then []
+```
+
+Tests whose statistic is never negative (Pillai's trace, chi-square) are not
+affected. `Pearsonr` already reports `effect_size=abs(coef)` in its result.
+
+**Suggested fix.** Compare the test's effect size (`effect_size`, or
+`abs(statistic)` for tests without one), not the raw statistic.
+
+**Test.** The repro above should give `[('X', 'Y')]` for both signs.
+
+**Workshop workaround.** `ci_test="pillai"` with `effect_size_threshold=0.01`
+(Pillai's trace for two variables is r², so this is |r| >= 0.1). It gives
+the same 9 census edges as a Pearson test on |r| >= 0.1, but takes about a
+minute instead of 0.2 s.
+
+### 34. `LLMPairwise` cannot answer "no direction"
+
+**Need.** An expert in `ExpertInLoop` may answer "don't know" or "neither
+causes the other"; the loop then leaves the pair out (it treats a graph
+without the edge as no orientation and blacklists the pair).
+
+**What happens.** `LLMPairwise` offers only "1. A causes B" and "2. B causes
+A" and always returns one edge. In the census it would have to orient race
+and country of birth, or sex and race, pairs that no one would connect by an
+arrow; the time-order expert in notebook 07 answers "don't know" for both.
+
+**Suggested feature.** A third option in the prompt ("neither / not sure"),
+parsed to an empty graph, so the loop skips the pair as for a human expert.
+Optionally return the model's stated confidence.
+
+**Test.** With a mocked `litellm.completion` that returns "3", `fit` should
+give a graph with both nodes and no edge, and `ExpertInLoop` should leave the
+pair out.
+
+---
+
 ## Suggested build order
 
 Dependencies first, then the order in which the workshop material uses the

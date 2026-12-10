@@ -4,13 +4,13 @@
 
 \section{When Prediction Misleads}
 
-\begin{frame}{Nicolas Cage and Swimming Pool Drownings}
+\begin{frame}{Example 1: Nicolas Cage and Swimming Pool Drownings}
 \begin{columns}[c]
-\begin{column}{0.6\textwidth}
+\begin{column}{0.54\textwidth}
   \centering
   % data: data/cage_drownings.dat (see data/README.md)
   \begin{tikzpicture}
-    \begin{axis}[width=7.6cm,height=5.8cm,
+    \begin{axis}[width=7.0cm,height=5.4cm,
         xmin=1998.5,xmax=2009.5,ymin=0,ymax=5,
         axis y line*=left,axis x line*=bottom,
         xtick={1999,2001,...,2009},
@@ -21,7 +21,7 @@
       \addplot[black!70,very thick,mark=*,mark size=1.8pt]
         table[x=year,y=films] {data/cage_drownings.dat};
     \end{axis}
-    \begin{axis}[width=7.6cm,height=5.8cm,
+    \begin{axis}[width=7.0cm,height=5.4cm,
         xmin=1998.5,xmax=2009.5,ymin=80,ymax=130,
         axis y line*=right,axis x line=none,ylabel near ticks,
         ylabel={Drowned falling into a pool (US)},ylabel style={text=mblue},
@@ -35,16 +35,17 @@
     \end{axis}
   \end{tikzpicture}
 \end{column}
-\begin{column}{0.36\textwidth}
+\begin{column}{0.44\textwidth}
   \begin{itemize}
-    \item 11 years of data
-    \item Pearson correlation $r = 0.67$
-    \item<2-> \textcolor{mred}{Dashed}: predicted from films
+    \item 11 years, correlation $r = 0.67$
+    \item<2-> \textcolor{mred}{Dashed fit}: 6 drownings per film
+    \item<3-> \alert{Should Nicolas Cage stop acting?}
   \end{itemize}
-  \vspace{1.2em}
-  \visible<2->{\alert{Should Nicolas Cage stop acting?}}
 \end{column}
 \end{columns}
+
+\vspace{0.6em}
+\visible<4->{\takeaway{A good fit does not say what happens if we act}}
 \source{T. Vigen, \emph{Spurious Correlations}, Hachette 2015; data: CDC WONDER (drownings), IMDb (films).}
 
 \note{
@@ -53,101 +54,35 @@
           Cage appeared in, and the number of people who drowned by falling
           into a pool in the US. Pearson $r = 0.666$ over 11 points
           ($p = 0.025$). Fragile too: without 2007 alone, $r$ drops to 0.49.
-    \item Dashed: a regression of drownings on films ($R^2 = 0.44$). Read
-          as a recipe for action it says each film Cage skips saves about
-          six lives. Nothing about the fit is wrong; the question is.
-    \item No common cause, no mechanism: pure coincidence. Vigen compared
-          thousands of yearly series and kept the best matches; search that
-          many pairs and some pass $p < 0.05$ by chance alone.
-    \item The next examples are not coincidences, which makes them more
-          dangerous. For each we fit the predictive model and read off the
-          decision it suggests.
+    \item Overlay 2, dashed: a regression of drownings on films
+          ($R^2 = 0.44$, slope 5.8). The model predicts well enough.
+    \item Overlay 3: read as a recipe for action, it says each film Cage
+          skips saves about six lives. Nothing about the fit is wrong; the
+          question is.
+    \item Say, not on the slide: no common cause, no mechanism, pure
+          coincidence. Among 10,000 pairs of unrelated 11-year series, 2.7\%
+          correlate this strongly (notebook 01), in line with $p = 0.025$.
+          Vigen compared thousands of yearly series and kept the best
+          matches.
+    \item Overlay 4: a prediction answers ``what will we see?'', not ``what
+          happens if we act?''. The next examples are not coincidences, which
+          makes them more dangerous. For each we fit the predictive model and
+          read off the decision it suggests.
   \end{itemize}
 }
 \end{frame}
 
 
-% Simpson's paradox (1): Whickham, as a slope plot of 20-year deaths by smoking,
-% overall and by age group. Dot area ~ number of women (radius 0.2 sqrt(n) pt;
-% non-smokers 539/193, smokers 533/49). Data: data/whickham.csv.
-\begin{frame}{Does Smoking Help You Live Longer?}
-\begin{columns}[c]
-\begin{column}{0.56\textwidth}
-  \centering
-  \begin{tikzpicture}
-    \begin{axis}[width=6.3cm,height=6.2cm,
-        xmin=0.55,xmax=2.3,xtick={1,2},xticklabels={Non-smokers,Smokers},
-        ymin=0,ymax=1.0,ytick={0,0.25,0.5,0.75,1.0},
-        yticklabels={0\%,25\%,50\%,75\%,100\%},ylabel={died within 20 years},
-        axis lines=left,clip=false,
-        tick label style={font=\footnotesize},label style={font=\footnotesize}]
-      % all women
-      \addplot[very thick,black,mark=*,mark size=2.2pt] coordinates {(1,0.314) (2,0.239)};
-      \node[anchor=east,font=\footnotesize] at (axis cs:0.95,0.314) {31\%};
-      \node[anchor=west,font=\footnotesize] at (axis cs:2.05,0.255) {24\% all women};
-      % by age group; dot area ~ women
-      \begin{scope}[visible on=<2->]
-        \addplot[thick,black!40] coordinates {(1,0.121) (2,0.182)};
-        \addplot[thick,black!40] coordinates {(1,0.855) (2,0.857)};
-        \fill[black!40] (axis cs:1,0.121) circle (4.6pt);
-        \fill[black!40] (axis cs:2,0.182) circle (4.6pt);
-        \fill[black!40] (axis cs:1,0.855) circle (2.8pt);
-        \fill[black!40] (axis cs:2,0.857) circle (1.4pt);
-        \node[anchor=east,font=\footnotesize,text=black!60] at (axis cs:0.93,0.121) {12\%};
-        \node[anchor=east,font=\footnotesize,text=black!60] at (axis cs:0.93,0.855) {85\%};
-        \node[anchor=west,font=\footnotesize,text=black!60] at (axis cs:2.07,0.165) {18\% under 65};
-        \node[anchor=west,font=\footnotesize,text=black!60] at (axis cs:2.05,0.857) {86\% aged 65+};
-      \end{scope}
-    \end{axis}
-  \end{tikzpicture}
-\end{column}
-\begin{column}{0.40\textwidth}
-  \only<1>{1,314 women (current or never smokers), surveyed in 1972--74 and traced 20 years later}%
-  \only<2->{%
-  \begin{itemize}
-    \item Under 65: smokers died more
-    \item Overall: smokers died less
-    \item Smokers were younger
-  \end{itemize}
-  \vspace{0.6em}
-  {\footnotesize\color{black!55} dot size: number of women}}
-  \par\vspace{1em}
-  \visible<3->{\alert{Simpson's paradox}}
-\end{column}
-\end{columns}
-\source{D.\,R. Appleton, J.\,M. French and M.\,P.\,J. Vanderpump, \emph{Ignoring a covariate: an example of Simpson's paradox}, Am.\ Stat.\ 1996; E.\,H. Simpson, JRSS-B 1951.}
-
-\note{
-  \begin{itemize}
-    \item Real data: the 1,314 women who were current smokers or had never
-          smoked, in a survey of Whickham, near Newcastle, in 1972--74 for a
-          study of thyroid and heart disease, traced again 20 years later.
-    \item Overlay 1: 24\% of the smokers had died (139 of 582), against 31\%
-          of the non-smokers (230 of 732). Read naively, smoking helps you
-          live longer.
-    \item Overlay 2: split by age at the survey. Under 65, smokers died
-          more often: 18.2\% vs.\ 12.1\% (97/533 vs.\ 65/539). At 65 and
-          over, both died at about the same rate: 85.7\% vs.\ 85.5\% (42/49
-          vs.\ 165/193). In the paper's seven age bands, smokers died more in
-          five, less in one, and in the oldest everyone died.
-    \item The reversal has a name: Simpson's paradox (Simpson 1951).
-    \item The dot sizes give the hint: few of the older women smoked (20\%
-          of those 65 and over, against half of the younger ones; they grew up
-          when few women smoked), and the older women were the most likely to
-          die within 20 years. Age decides both who smokes and who dies.
-  \end{itemize}
-}
-\end{frame}
-
-% predictive analysis of the example above (output checked by check_snippets.py)
-\begin{frame}[fragile]{A Model Says: No Need to Quit Smoking}
+% Whickham, the setup: what a predictive model concludes (output checked by
+% check_snippets.py); the twist is the next frame
+\begin{frame}[fragile]{Example 2: Does Smoking Help You Live Longer?}
 \begin{columns}[T]
 \begin{column}{0.64\textwidth}
 \begin{lstlisting}[name=pred]
 import pandas as pd
 import statsmodels.formula.api as smf
 
-# women by smoking, age group and outcome
+# 1,314 women, followed for 20 years
 w = pd.read_csv("data/whickham.csv")
 fit = smf.wls("died ~ smoker", data=w,
               weights=w.n).fit()
@@ -160,55 +95,140 @@ smoker      -0.075
 \end{column}
 \begin{column}{0.33\textwidth}
   \centering
-  \predictflow{Smokers:\\7.5 points lower\\death rate}
+  \predictflow[?]{Smokers:\\7.5 points lower\\death rate}
               {No need to\\quit smoking}
 \end{column}
 \end{columns}
-\vfill
-\evidence{Simpson's paradox: adding age group to the regression flips the sign (smoker:~$+0.054$). Smokers died more under 65, as often at 65+.}
+\source{Data: D.\,R. Appleton, J.\,M. French and M.\,P.\,J. Vanderpump, Am.\ Stat.\ 1996 (the Whickham survey, 1972--74).}
 
 \note{
   \begin{itemize}
+    \item Real data: the 1,314 women who were current smokers or had never
+          smoked, in a survey of Whickham, near Newcastle, in 1972--74 for a
+          study of thyroid and heart disease, traced again 20 years later.
     \item The survey as counts: one row per smoking status, age group and
-          outcome, weighted by the number of women (1,314 in all). A linear
-          probability model with \texttt{statsmodels}' formula interface (the
-          same syntax as R's \texttt{lm}): the coefficient is the difference
-          in 20-year death rates, 24\% vs.\ 31\%.
-    \item The comparison mixes smoking with age: the non-smokers were older,
-          and older women die sooner.
-    \item Adding age group fixes it here (smoker: $+5.4$ points). Is adding
-          the extra variable always the right move? The next example has the
-          same reversal.
+          outcome, weighted by the number of women. A linear probability
+          model with \texttt{statsmodels}' formula interface (the same syntax
+          as R's \texttt{lm}): the coefficient is the difference in 20-year
+          death rates, 24\% for smokers vs.\ 31\% for non-smokers.
+    \item Read as a recipe for action: no need to quit. Overlay 2: should we
+          believe it?
   \end{itemize}
 }
 \end{frame}
 
+
+% Whickham, the twist. Simpson's paradox (1): as a slope plot of 20-year deaths by smoking,
+% overall and by age group. Dot area ~ number of women (radius 0.2 sqrt(n) pt;
+% non-smokers 539/193, smokers 533/49). Data: data/whickham.csv.
+\begin{frame}{Example 2: The Smokers Were Younger}
+\begin{columns}[c]
+\begin{column}{0.56\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=6.0cm,height=5.4cm,
+        xmin=0.55,xmax=2.3,xtick={1,2},xticklabels={Non-smokers,Smokers},
+        ymin=0,ymax=1.0,ytick={0,0.25,0.5,0.75,1.0},
+        yticklabels={0\%,25\%,50\%,75\%,100\%},ylabel={died within 20 years},
+        axis lines=left,clip=false,
+        legend cell align=left,
+        legend style={at={(xticklabel cs:0.5)},anchor=north,yshift=-3pt,legend columns=2,/tikz/every even column/.append style={column sep=6pt},
+          font=\footnotesize,draw=none,inner sep=2pt,row sep=-1pt},
+        tick label style={font=\footnotesize},label style={font=\footnotesize}]
+      % all women
+      \addplot[very thick,black,mark=*,mark size=2.2pt,forget plot] coordinates {(1,0.314) (2,0.239)};
+      \node[anchor=east,font=\footnotesize] at (axis cs:0.95,0.314) {31\%};
+      \node[anchor=west,font=\footnotesize] at (axis cs:2.05,0.255) {24\%};
+      % by age group; dot area ~ women
+      \begin{scope}[visible on=<2->]
+        \addplot[thick,black!40,forget plot] coordinates {(1,0.121) (2,0.182)};
+        \addplot[thick,black!40,forget plot] coordinates {(1,0.855) (2,0.857)};
+        \fill[black!40] (axis cs:1,0.121) circle (4.6pt);
+        \fill[black!40] (axis cs:2,0.182) circle (4.6pt);
+        \fill[black!40] (axis cs:1,0.855) circle (2.8pt);
+        \fill[black!40] (axis cs:2,0.857) circle (1.4pt);
+        \node[anchor=east,font=\footnotesize,text=black!60] at (axis cs:0.93,0.121) {12\%};
+        \node[anchor=east,font=\footnotesize,text=black!60] at (axis cs:0.93,0.855) {85\%};
+        \node[anchor=west,font=\footnotesize,text=black!60] at (axis cs:2.07,0.165) {18\% under 65};
+        \node[anchor=west,font=\footnotesize,text=black!60] at (axis cs:2.05,0.857) {86\% aged 65+};
+      \end{scope}
+      % legend: entries from step 2 are reserved (invisible) on step 1 so the layout does not move
+      \addlegendimage{very thick,black,mark=*,mark size=2.2pt}\addlegendentry{all women}
+      \alt<2->{\addlegendimage{thick,black!40}\addlegendentry{one age group}}
+              {\addlegendimage{thick,white}\addlegendentry{\phantom{one age group}}}
+      \alt<2->{\addlegendimage{only marks,mark=*,mark size=3pt,black!40}\addlegendentry{size: number of women}}
+              {\addlegendimage{only marks,mark=*,mark size=3pt,white}\addlegendentry{\phantom{size: number of women}}}
+    \end{axis}
+  \end{tikzpicture}
+\end{column}
+\begin{column}{0.40\textwidth}
+  \begin{itemize}
+    \item<2-> Under 65: smokers died more
+    \item<2-> 65 and over: about the same
+    \item<3-> Smokers were younger
+    \item<3-> A reversal: Simpson's paradox
+  \end{itemize}
+\end{column}
+\end{columns}
+\vspace{0.6em}
+\visible<4->{\takeaway{The model answered ``who died?'', not ``what does smoking do?''}}
+\source{D.\,R. Appleton, J.\,M. French and M.\,P.\,J. Vanderpump, \emph{Ignoring a covariate: an example of Simpson's paradox}, Am.\ Stat.\ 1996; E.\,H. Simpson, JRSS-B 1951.}
+
+\note{
+  \begin{itemize}
+    \item The twist. Overlay 1: the comparison the model made, 24\% of the
+          smokers dead (139 of 582) against 31\% of the non-smokers (230 of
+          732).
+    \item Overlay 2: split by age at the survey. Under 65, smokers died
+          more often: 18.2\% vs.\ 12.1\% (97/533 vs.\ 65/539). At 65 and
+          over, both died at about the same rate: 85.7\% vs.\ 85.5\% (42/49
+          vs.\ 165/193). In the paper's seven age bands, smokers died more in
+          five, less in one, and in the oldest everyone died.
+    \item Overlay 3: the dot sizes explain it. Few of the older women smoked
+          (20\% of those 65 and over, against half of the younger ones; they
+          grew up when few women smoked), and the older women were the most
+          likely to die within 20 years. Age decides both who smokes and who
+          dies. The reversal has a name: Simpson's paradox (Simpson 1951).
+    \item Overlay 4: the model was right as a prediction: among these women,
+          smokers did die less often. It answered a seeing question, ``who
+          died?'', and we used it for a doing question, ``what does smoking
+          do?''. Adding age to the regression flips the sign (smoker: $+5.4$
+          points, notebook 01). Is adding a variable always the right move?
+          The next example has the same reversal.
+  \end{itemize}
+}
+\end{frame}
+
+
 % Simpson's paradox (2): Berkeley 1973, six largest departments, as a slope
 % plot of admission rates. Dot area ~ applicants (radius 0.17 sqrt(n) pt).
 % Data: data/ucb_admissions.csv.
-\begin{frame}{Was Berkeley Biased Against Women?}
+\begin{frame}{Example 3: Was Berkeley Biased Against Women?}
 \begin{columns}[c]
 \begin{column}{0.50\textwidth}
   \centering
   \begin{tikzpicture}
-    \begin{axis}[width=6.3cm,height=6.2cm,
+    \begin{axis}[width=6.0cm,height=5.4cm,
         xmin=0.55,xmax=2.3,xtick={1,2},xticklabels={Men,Women},
         ymin=0,ymax=1.0,ytick={0,0.25,0.5,0.75,1.0},
         yticklabels={0\%,25\%,50\%,75\%,100\%},ylabel={admitted},
         axis lines=left,clip=false,
+        legend cell align=left,
+        legend style={at={(xticklabel cs:0.5)},anchor=north,yshift=-3pt,legend columns=2,/tikz/every even column/.append style={column sep=6pt},
+          font=\footnotesize,draw=none,inner sep=2pt,row sep=-1pt},
         tick label style={font=\footnotesize},label style={font=\footnotesize}]
       % all applicants
-      \addplot[very thick,black,mark=*,mark size=2.2pt] coordinates {(1,0.445) (2,0.304)};
+      \addplot[very thick,black,mark=*,mark size=2.2pt,forget plot] coordinates {(1,0.445) (2,0.304)};
       \node[anchor=east,font=\footnotesize] at (axis cs:0.95,0.445) {45\%};
-      \node[anchor=west,font=\footnotesize] at (axis cs:2.05,0.304) {30\% all};
+      \node[anchor=west,font=\footnotesize] at (axis cs:2.05,0.304) {30\%};
       % by department A-F; dot area ~ applicants
       \begin{scope}[visible on=<2->]
-        \addplot[thick,black!40] coordinates {(1,0.621) (2,0.824)};
-        \addplot[thick,black!40] coordinates {(1,0.630) (2,0.680)};
-        \addplot[thick,black!40] coordinates {(1,0.369) (2,0.341)};
-        \addplot[thick,black!40] coordinates {(1,0.331) (2,0.349)};
-        \addplot[thick,black!40] coordinates {(1,0.277) (2,0.239)};
-        \addplot[thick,black!40] coordinates {(1,0.059) (2,0.070)};
+        \addplot[thick,black!40,forget plot] coordinates {(1,0.621) (2,0.824)};
+        \addplot[thick,black!40,forget plot] coordinates {(1,0.630) (2,0.680)};
+        \addplot[thick,black!40,forget plot] coordinates {(1,0.369) (2,0.341)};
+        \addplot[thick,black!40,forget plot] coordinates {(1,0.331) (2,0.349)};
+        \addplot[thick,black!40,forget plot] coordinates {(1,0.277) (2,0.239)};
+        \addplot[thick,black!40,forget plot] coordinates {(1,0.059) (2,0.070)};
         \fill[black!40] (axis cs:1,0.621) circle (4.9pt);
         \fill[black!40] (axis cs:1,0.630) circle (4.0pt);
         \fill[black!40] (axis cs:1,0.369) circle (3.1pt);
@@ -222,6 +242,12 @@ smoker      -0.075
         \fill[black!40] (axis cs:2,0.239) circle (3.4pt);
         \fill[black!40] (axis cs:2,0.070) circle (3.1pt);
       \end{scope}
+      % legend: entries from step 2 are reserved (invisible) on step 1 so the layout does not move
+      \addlegendimage{very thick,black,mark=*,mark size=2.2pt}\addlegendentry{all six departments}
+      \alt<2->{\addlegendimage{thick,black!40}\addlegendentry{one department}}
+              {\addlegendimage{thick,white}\addlegendentry{\phantom{one department}}}
+      \alt<2->{\addlegendimage{only marks,mark=*,mark size=3pt,black!40}\addlegendentry{size: applicants}}
+              {\addlegendimage{only marks,mark=*,mark size=3pt,white}\addlegendentry{\phantom{size: applicants}}}
     \end{axis}
   \end{tikzpicture}
 \end{column}
@@ -229,17 +255,15 @@ smoker      -0.075
   \only<1>{Graduate applicants, fall 1973, six largest departments}%
   \only<2->{%
   \begin{itemize}
-    \item Overall: women 14 points lower
+    \item All six: women 14 points lower
     \item 4 of 6 departments: women higher
     \item Women applied where few got in
-  \end{itemize}
-  \vspace{0.6em}
-  {\footnotesize\color{black!55} black: all; grey: departments A--F\\ dot size: applicants}}
-  \par\vspace{1em}
-  \visible<3->{\alert{Simpson's paradox again}}
+  \end{itemize}}
 \end{column}
 \end{columns}
-\source{P.\,J. Bickel, E.\,A. Hammel and J.\,W. O'Connell, \emph{Sex bias in graduate admissions: data from Berkeley}, Science 1975; six largest departments as in Freedman, Pisani and Purves, \emph{Statistics}.}
+\vspace{0.6em}
+\visible<3->{\takeaway{Simpson's paradox again: the gap comes from where women applied}}
+\source{P.\,J. Bickel, E.\,A. Hammel and J.\,W. O'Connell, \emph{Sex bias in graduate admissions}, Science 1975; six largest departments as in Freedman, Pisani and Purves, \emph{Statistics}.}
 
 \note{
   \begin{itemize}
@@ -254,8 +278,15 @@ smoker      -0.075
           women $+1.8$ points; without it, $-14.2$.
     \item The dot sizes give the hint: 93\% of the women applied to C--F,
           which admitted at most 35\%; half of the men applied to A and B,
-          which admitted over 60\%. Bickel et al.\ concluded that the
-          admission decisions were not biased against women.
+          which admitted over 60\%.
+    \item Bickel et al.'s conclusion, from all departments, not only these
+          six: few departments depart significantly from equal treatment,
+          about as many favour women as men, and pooled properly there is
+          ``a small but statistically significant bias in favor of women''.
+          The gap comes ``not from any pattern of discrimination on the part
+          of admissions committees'' but ``apparently from prior screening at
+          earlier levels of the educational system'': women were steered
+          toward more crowded, less well-funded fields.
   \end{itemize}
 }
 \end{frame}
@@ -292,7 +323,8 @@ smoker      -0.075
 \end{column}
 \end{columns}
 \vspace{1.6em}
-\visible<4->{\takeaway{Same reversal, different mechanisms: the data alone cannot pick the table}}
+\visible<4->{\takeaway{Same reversal, different causal stories: the graph picks the table}}
+\source{J. Pearl, \emph{Understanding Simpson's paradox}, Am.\ Stat.\ 2014; J. Pearl and D. Mackenzie, \emph{The Book of Why}, 2018, ch.~6.}
 
 \note{
   \begin{itemize}
@@ -307,9 +339,15 @@ smoker      -0.075
           assumption Bickel et al.\ state and Kruskal questioned). The overall
           rate answers ``are fewer women admitted, whatever the route?''
           (yes, because they applied where few got in). Both are right; they
-          answer different questions.
+          answer different questions. Bickel et al.\ traced the overall gap
+          to the arrow from gender to department, to the screening that
+          steered women toward crowded fields before they applied, not to the
+          admissions committees.
     \item The numbers cannot tell the two situations apart: what decides is
-          how the data were generated. And adjusting can also be plainly
+          how the data were generated, and that is what the small graphs
+          draw. Simpson's paradox is a paradox only for causal questions:
+          both tables predict correctly; they disagree about what to do
+          (Pearl, Am.\ Stat.\ 2014). And adjusting can also be plainly
           wrong, as the next example shows. (Pearl and Mackenzie, \emph{The
           Book of Why}, chs.~6 and~9.)
   \end{itemize}
@@ -317,56 +355,9 @@ smoker      -0.075
 \end{frame}
 
 
-% collider: conditioning on birth weight
-\begin{frame}{Does Smoking Protect Low-Birth-Weight Babies?}
-\begin{columns}[c]
-\begin{column}{0.52\textwidth}
-  \centering
-  \begin{tikzpicture}
-    \node[var] (S) at (0,0) {Smoking};
-    \node[var] (L) at (2.4,1.4) {Low weight};
-    \node[obsvar,visible on=<2->] at (2.4,1.4) {Low weight};
-    \node[var] (M) at (4.8,0) {Death};
-    \draw[cause] (S) -- (L);
-    \draw[cause] (S) -- (M);
-    \draw[cause] (L) -- (M);
-    \begin{scope}[visible on=<3->]
-      \node[latvar] (D) at (2.4,2.9) {Birth defects};
-      \draw[latcause] (D) -- (L);
-      \draw[latcause] (D) to[out=0,in=90] (M);
-    \end{scope}
-  \end{tikzpicture}
-\end{column}
-\begin{column}{0.44\textwidth}
-  \begin{itemize}
-    \item Smokers' babies: more deaths
-    \item<2-> Low-weight only: \alert{RR = 0.80}
-    \item<3-> Other causes are deadlier
-  \end{itemize}
-\end{column}
-\end{columns}
-\source{S. Hern\'andez-D\'iaz, E.\,F. Schisterman, M.\,A. Hern\'an, \emph{The birth weight ``paradox'' uncovered?}, AJE 2006; data: NCHS 1991 linked births (via NBER).}
-
-\note{
-  \begin{itemize}
-    \item US births in 1991 with the mother's smoking recorded, 3.0 of
-          4.1 million (linked birth and infant death records, public from
-          the National Center for Health Statistics). Babies of
-          smokers are more often born with low birth weight, and more of them
-          die in their first year.
-    \item Yet among low-birth-weight babies, those of smokers die
-          \emph{less} often: relative risk 0.80 (60.1 vs.\ 74.9 deaths per 1000;
-          the paper reports 0.79). Does smoking protect them?
-    \item No. Restricting to low-weight babies conditions on a variable
-          that both smoking and other causes (e.g.\ birth defects) produce.
-          A low-weight baby of a non-smoker is more likely to have one of
-          those other, deadlier causes. Returns as a \emph{collider}.
-  \end{itemize}
-}
-\end{frame}
-
-% predictive analysis of the example above (output checked by check_snippets.py)
-\begin{frame}[fragile]{A Model Says: Smoking Protects Low-Weight Babies}
+% birth weight, the setup: what a predictive model concludes (output checked by
+% check_snippets.py); the twist is the next frame
+\begin{frame}[fragile]{Example 4: Does Smoking Protect Low-Birth-Weight Babies?}
 \begin{columns}[T]
 \begin{column}{0.64\textwidth}
 \begin{lstlisting}[name=pred]
@@ -384,43 +375,93 @@ smoker      -14.7
 \end{column}
 \begin{column}{0.33\textwidth}
   \centering
-  \predictflow{Low-weight babies\\of smokers: 14.7\\fewer deaths per 1k}
+  \predictflow[?]{Low-weight babies\\of smokers: 14.7\\fewer deaths per 1k}
               {Smoking protects\\low-weight babies}
 \end{column}
 \end{columns}
-\vfill
-\evidence{Across all babies, smokers' infants die more often (RR $= 1.54$). Conditioning on birth weight, a collider, reverses the sign.}
+\source{Data: NCHS 1991 linked birth and infant death records (via NBER); see S. Hern\'andez-D\'iaz et al., AJE 2006.}
 
 \note{
   \begin{itemize}
-    \item All 1991 US births with smoking and birth weight recorded
-          (3{,}001{,}621), aggregated to counts by smoking, low birth weight
-          ($< 2500$\,g) and infant death; \texttt{data/birthweight\_1991.py}.
-          Weighted least squares on the counts gives the difference in death
-          rates.
-    \item Among low-weight babies, smokers' infants die less often: 60.1 vs.\
-          74.9 per 1000 ($74.9 - 14.7$), relative risk 0.80 (Hern\'andez-D\'iaz et al.\
-          report 0.79). The same regression on all
-          babies gives 1.54.
-    \item Adding birth weight improves prediction of infant death, and
-          creates the bias: birth weight is a collider between smoking and
-          other causes such as birth defects.
+    \item US births in 1991 with the mother's smoking recorded, 3.0 of 4.1
+          million (linked birth and infant death records, public from the
+          National Center for Health Statistics), aggregated to counts by
+          smoking, low birth weight ($< 2500$\,g) and infant death;
+          \texttt{data/birthweight\_1991.py}.
+    \item Babies of smokers are more often born with low birth weight, and
+          low-weight babies are the ones at risk. So compare like with like:
+          only the low-weight babies. Among them, smokers' infants die less
+          often: 60.1 vs.\ 74.9 per 1000 ($74.9 - 14.7$), relative risk 0.80
+          (Hern\'andez-D\'iaz et al.\ report 0.79).
+    \item Read as a recipe for action: smoking protects low-weight babies.
+          Overlay 2: should we believe it?
   \end{itemize}
 }
 \end{frame}
 
 
-\begin{frame}{Does Hormone Therapy Protect the Heart?}
+% birth weight, the twist: conditioning on a collider
+\begin{frame}{Example 4: Other Causes of Low Weight Are Deadlier}
 \begin{columns}[c]
 \begin{column}{0.52\textwidth}
   \centering
   \begin{tikzpicture}
-    \begin{axis}[width=6.6cm,height=6.0cm,ybar,bar width=1.2cm,bar shift=0pt,
+    \node[var] (S) at (0,0) {Smoking};
+    \node[var] (L) at (2.4,1.4) {Low weight};
+    \node[obsvar] at (2.4,1.4) {Low weight};
+    \node[var] (M) at (4.8,0) {Death};
+    \draw[cause] (S) -- (L);
+    \draw[cause] (S) -- (M);
+    \draw[cause] (L) -- (M);
+    \begin{scope}[visible on=<2->]
+      \node[latvar] (D) at (2.4,2.9) {Birth defects};
+      \draw[latcause] (D) -- (L);
+      \draw[latcause] (D) to[out=0,in=90] (M);
+    \end{scope}
+  \end{tikzpicture}
+\end{column}
+\begin{column}{0.44\textwidth}
+  \begin{itemize}
+    \item All babies: smokers' die more
+    \item<2-> Low weight has other causes
+    \item<2-> Other causes are deadlier
+  \end{itemize}
+\end{column}
+\end{columns}
+\vspace{0.6em}
+\visible<3->{\takeaway{Selecting on a common effect makes smoking look protective}}
+\source{S. Hern\'andez-D\'iaz, E.\,F. Schisterman, M.\,A. Hern\'an, \emph{The birth weight ``paradox'' uncovered?}, AJE 2006; data: NCHS 1991 linked births (via NBER).}
+
+\note{
+  \begin{itemize}
+    \item The twist. Across all babies, smokers' infants die more often:
+          11.9 vs.\ 7.7 deaths per 1000, relative risk 1.54 (notebook 01).
+    \item The model compared only low-weight babies; the shaded node is that
+          selection. Overlay 2: a baby can be small because the mother
+          smoked, or for other reasons such as birth defects, which are far
+          more often fatal. A low-weight baby of a non-smoker is more likely
+          to have one of those other, deadlier causes.
+    \item Overlay 3: low birth weight is a common effect of smoking and the
+          other causes. Comparing only within it makes smoking look
+          protective. It returns as a \emph{collider}. Unlike Whickham, here
+          adding the variable creates the bias.
+  \end{itemize}
+}
+\end{frame}
+
+
+\begin{frame}{Example 5: Does Hormone Therapy Protect the Heart?}
+\begin{columns}[c]
+\begin{column}{0.52\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[width=6.3cm,height=5.2cm,ybar,bar width=1.2cm,bar shift=0pt,
         ymin=0,ymax=1.55,ytick={0,0.5,1,1.5},axis lines=left,
         ylabel={Heart-disease risk ratio},
         symbolic x coords={Obs,RCT},xtick={Obs,RCT},enlarge x limits=0.5,
         xticklabels={Observational\\(1996),Randomized\\trial (2002)},
-        xticklabel style={align=center}]
+        xticklabel style={align=center},
+        title={estrogen + progestin},title style={font=\footnotesize}]
       \addplot[fill=black!30,draw=black!55] coordinates {(Obs,0.39)};
       \addplot[visible on=<2->,fill=posgreen!55,draw=posgreen] coordinates {(RCT,1.29)};
       \draw[dashed,black!60] ({rel axis cs:0,0} |- {axis cs:Obs,1})
@@ -429,8 +470,7 @@ smoker      -14.7
       \node[anchor=south] at (axis cs:Obs,0.39) {0.39};
       \node[visible on=<2->,anchor=south] at (axis cs:RCT,1.29) {1.29};
     \end{axis}
-  \end{tikzpicture}\\
-  {\footnotesize\color{black!60} both: estrogen + progestin}
+  \end{tikzpicture}
 \end{column}
 \begin{column}{0.44\textwidth}
   \centering
@@ -440,6 +480,8 @@ smoker      -14.7
   \visible<3->{\alert{Users were not like non-users}}
 \end{column}
 \end{columns}
+\vspace{0.6em}
+\visible<4->{\takeaway{Adjusted for risk factors, and still the wrong sign}}
 \source{Grodstein et al., NEJM 1996 (Nurses' Health Study); Rossouw et al., JAMA 2002 (Women's Health Initiative).}
 
 \note{
@@ -471,7 +513,47 @@ smoker      -14.7
 \end{frame}
 
 
-\begin{frame}{Does Winning the Toss Win the Match?}
+% toss, the setup: what a predictive model concludes (output checked by
+% check_snippets.py); the twist is the next frame
+\begin{frame}[fragile]{Example 6: Should the Toss Winner Field First?}
+\begin{columns}[T]
+\begin{column}{0.64\textwidth}
+\begin{lstlisting}[name=pred]
+# IPL 2008-2026; won: did the toss winner win?
+t = pd.read_csv("data/ipl_matches.csv")
+fit = smf.ols("won ~ decision", data=t).fit()
+print(fit.params.round(3).to_string())
+print(f"p = {fit.pvalues['decision[T.field]']:.3f}")
+\end{lstlisting}
+\begin{lstlisting}[style=output]
+Intercept            0.453
+decision[T.field]    0.093
+p = 0.002
+\end{lstlisting}
+\end{column}
+\begin{column}{0.33\textwidth}
+  \centering
+  \predictflow[?]{Fielding first:\\win rate 9.3 points\\higher}
+              {Always choose\\to field}
+\end{column}
+\end{columns}
+\source{Cricsheet IPL match data (cricsheet.org): 1,218 matches with an outright winner, 2008--2026.}
+
+\note{
+  \begin{itemize}
+    \item Cricket: the toss winner chooses to bat or to field first.
+          Cricsheet, IPL 2008--2026: toss winners who fielded won 443 of 810
+          (54.7\%); those who batted won 185 of 408 (45.3\%). Significant at
+          $p = 0.002$.
+    \item Read as a recipe for action: always choose to field. Overlay 2:
+          should we believe it?
+  \end{itemize}
+}
+\end{frame}
+
+
+% toss, the twist: the toss is randomized, the choice after it is not
+\begin{frame}{Example 6: The Toss Is Random; the Choice Is Not}
 \centering
 \begin{tikzpicture}
   % left: the toss is randomized
@@ -506,58 +588,24 @@ smoker      -14.7
 \source{Cricsheet IPL match data (cricsheet.org): 1,218 matches with an outright winner, 2008--2026; computed in \texttt{data/ipl\_toss.py}.}
 \note{
   \begin{itemize}
-    \item The toss is decided by a coin, so nothing else influences who wins
-          it. Comparing toss winners and losers is a fair, causal
-          comparison: a natural randomized experiment.
-    \item IPL 2008--2026 (Cricsheet): toss winners won 628 of 1,218
-          matches with an outright winner (no tie or no result), 51.6\%. The standard error is about 1.4
-          points, so the toss barely matters.
-    \item The captain's choice to bat or field is not random: 66.5\% chose
-          to field, up from 47\% in 2009--2013 to 78\% in 2022--2026. Captains cite the pitch and the evening dew,
-          which also affect who wins. Comparing bat-first and field-first teams mixes the effect
-          of the choice with the conditions.
-    \item Preview of two datasets we use later: the marketing emails were
-          randomized, like the toss; education, in the income data, was
-          chosen, like the decision to field.
+    \item The twist. The toss is decided by a coin, so nothing else
+          influences who wins it. Comparing toss winners and losers is a
+          fair, causal comparison: a natural randomized experiment. Toss
+          winners won 628 of 1,218 matches with an outright winner (no tie or
+          no result), 51.6\%. The standard error is about 1.4 points, so the
+          toss barely matters.
+    \item Overlay 2: the captain's choice to bat or field is not random:
+          66.5\% chose to field, up from 47\% in 2009--2013 to 78\% in
+          2022--2026. Captains field when the conditions favour chasing (the
+          pitch, the evening dew), and the same conditions affect who wins.
+          The model's 9.3 points mix the effect of the choice with the
+          conditions; these data cannot separate them.
+    \item Overlay 3: the model may even be right, but only a randomized
+          choice could tell. Preview of two datasets we use later: the
+          marketing emails were randomized, like the toss; education, in the
+          income data, was chosen, like the decision to field.
   \end{itemize}
 }
 \end{frame}
 
-% predictive analysis of the example above (output checked by check_snippets.py)
-\begin{frame}[fragile]{A Model Says: Always Field First}
-\begin{columns}[T]
-\begin{column}{0.64\textwidth}
-\begin{lstlisting}[name=pred]
-# IPL 2008-2026; won: did the toss winner win?
-t = pd.read_csv("data/ipl_matches.csv")
-fit = smf.ols("won ~ decision", data=t).fit()
-print(fit.params.round(3).to_string())
-print(f"p = {fit.pvalues['decision[T.field]']:.3f}")
-\end{lstlisting}
-\begin{lstlisting}[style=output]
-Intercept            0.453
-decision[T.field]    0.093
-p = 0.002
-\end{lstlisting}
-\end{column}
-\begin{column}{0.33\textwidth}
-  \centering
-  \predictflow[?]{Fielding first:\\win rate 9.3 points\\higher}
-              {Always choose\\to field}
-\end{column}
-\end{columns}
-\vfill
-\evidence{Captains field when conditions (dew, pitch) favour chasing, and the same conditions affect the result. The data cannot separate the choice from the conditions.}
 
-\note{
-  \begin{itemize}
-    \item Cricsheet, 2008--2026: toss winners who fielded won 443 of 810
-          (54.7\%); those who batted won 185 of 408 (45.3\%). Significant at
-          $p = 0.002$.
-    \item A predictive model would recommend fielding. It may even be right,
-          but these data cannot tell: the choice was not randomized.
-    \item Contrast with the toss itself, which \emph{was} randomized: that
-          comparison (51.6\%) is causal.
-  \end{itemize}
-}
-\end{frame}

@@ -1,8 +1,9 @@
 """Notebook 07 (section 7, Causal Discovery).
 
-About 25 minutes of hands-on (sections 5 and 7 are take-home). The second and
+About 30 minutes of hands-on (sections 6 and 8 are take-home). The second and
 third routes to a causal graph: from data (PC on unperturbed cells) and
-combined with knowledge (temporal tiers on the census data). Then interventional
+combined with knowledge (temporal tiers on the census data, and an expert, or a
+language model, in the loop). Then interventional
 data in discovery (Joint Causal Inference on the Sachs conditions), a hidden
 common cause that PC cannot represent (TPX2 and NUF2), validation metrics with
 and without a reference graph, the knockdown check of the learned gene network,
@@ -14,11 +15,13 @@ TITLE = "Causal Discovery"
 ABOUT = """
 When no one can draw the graph, learn it from data. We learn a gene network from
 unperturbed cells, add domain knowledge and interventional data to causal
-discovery, meet a hidden common cause that discovery must allow for, validate
-learned graphs with pgmpy's metrics, check the gene network against knockdown
-cells, and tune discovery in a scikit-learn pipeline. About 25 minutes:
+discovery (two graphs of the Whickham women show why data alone are not
+enough), put an expert (or a language model) in the loop, meet a hidden
+common cause that discovery must allow for, validate
+graphs with pgmpy's metrics, check the gene network against knockdown
+cells, and tune discovery in a scikit-learn pipeline. About 30 minutes:
 exercises marked *live* are done in the session, *take-home* ones (including
-sections 5 and 7) later.
+sections 6 and 8) later.
 """
 
 CELLS = [
@@ -29,7 +32,7 @@ CELLS = [
         from scipy import stats
 
         from pgmpy.base import DAG
-        from pgmpy.causal_discovery import PC, ExpertKnowledge, HillClimbSearch
+        from pgmpy.causal_discovery import PC, ExpertInLoop, ExpertKnowledge, HillClimbSearch, LLMPairwise
         from pgmpy.ci_tests import Pearsonr
         from pgmpy.datasets import load_dataset
         from pgmpy.metrics import (SHD, AdjacencyConfusionMatrix, CorrelationScore, FisherC,
@@ -83,7 +86,39 @@ CELLS = [
         cell-cycle genes and ribosomal genes to ribosomal genes. `return_type="dag"`
         picks one graph of the Markov equivalence class; `return_type="pdag"` would
         leave undirected the edges whose direction the data cannot determine.
-        Section 5 compares this graph with one learned by a different algorithm.
+        Section 6 compares this graph with one learned by a different algorithm.
+    """),
+    md("""
+        **Two graphs, one table** (the slide "Same
+        Data, Two Graphs, Two Answers"): the Whickham women of notebook 03, with the
+        arrow between age and smoking drawn both ways. Every pair of variables is
+        joined in both graphs, so both fit the data equally well. Ask both a rung-2
+        question: if every woman smoked, what share would die?
+    """),
+    code('''
+        from pgmpy.inference import CausalInference, VariableElimination
+        from pgmpy.models import DiscreteBayesianNetwork
+
+        w = pd.read_csv("../data/whickham.csv")  # counts by smoker, age group, died
+        women = w.loc[w.index.repeat(w.n)].drop(columns="n").reset_index(drop=True)
+        graphs = {"age -> smoker": [("age", "smoker"), ("age", "died"), ("smoker", "died")],
+                  "smoker -> age": [("smoker", "age"), ("age", "died"), ("smoker", "died")]}
+        models = {}
+        for name, edges in graphs.items():
+            models[name] = DiscreteBayesianNetwork(edges)
+            models[name].fit(women)
+            q = CausalInference(models[name]).query(["died"], do={"smoker": 1}, show_progress=False)
+            print(f"{name}: P(died | do(smoker = 1)) = {q.get_value(died=1):.3f}")
+        joints = [VariableElimination(m).query(["age", "smoker", "died"], show_progress=False)
+                  for m in models.values()]
+        print(f"largest difference in P(age, smoker, died): "
+              f"{abs(joints[0].values - joints[1].values).max():.3f}")
+    '''),
+    md("""
+        The same joint distribution, two answers: 0.31 if age decides who smokes,
+        0.24 if smoking decided age. No amount of data can choose between the two
+        graphs; knowledge can, since smoking does not change a woman's age. Section 2
+        adds knowledge of this kind to discovery.
     """),
     md("""
         ## 2. Combining knowledge and data: the census
@@ -162,7 +197,108 @@ CELLS = [
         extract.)"""),
 
     md("""
-        ## 3. Interventional data in discovery
+        ## 3. Expert in the loop
+
+        PC asked for the time order up front. `ExpertInLoop` asks one pair at a
+        time instead (Ankan and Textor, UAI 2025). In each round it tests every
+        pair of variables given the current graph, takes the strongest association
+        the graph does not explain, and asks an expert which way the arrow points.
+        It stops when the graph explains every association. The expert can answer
+        "don't know"; the pair is then left out.
+
+        Our expert knows only the time order, and does not know within a tier. The
+        tests are Pillai's trace, as in notebook 06; for two variables it is the
+        squared correlation, so a threshold of 0.01 means |r| of at least 0.1. Each
+        run takes about a minute.
+    """),
+    code('''
+        from math import comb
+
+
+        class TimeOrderExpert:
+            """Orients one pair the way an expert who knows only the tiers would."""
+
+            def __init__(self, wrong=()):
+                self.wrong = {frozenset(edge): edge for edge in wrong}  # answers the expert gets wrong
+                self.answers = []
+
+            def fit(self, X):
+                u, v = X.columns
+                answer = self.wrong.get(frozenset((u, v)))
+                if answer is None and rank[u] != rank[v]:
+                    answer = (u, v) if rank[u] < rank[v] else (v, u)
+                self.answers.append((u, v, answer))
+                self.causal_graph_ = DAG([answer] if answer else [])
+                self.causal_graph_.add_nodes_from([u, v])
+                return self
+
+
+        def expert_in_loop(expert):
+            return ExpertInLoop(pairwise_estimator=expert, ci_test="pillai", effect_size_threshold=0.01,
+                                show_progress=False).fit(numeric).causal_graph_
+
+
+        expert = TimeOrderExpert()
+        loop_graph = expert_in_loop(expert)
+        print(f"asked {len(expert.answers)} of {comb(numeric.shape[1], 2)} pairs:")
+        for u, v, answer in expert.answers:
+            print(f"  {u} - {v}: " + (f"{answer[0]} -> {answer[1]}" if answer else "don't know"))
+        print(f"{len(loop_graph.edges())} edges; against time:", against_time(loop_graph))
+    '''),
+    exercise(
+        """*(live, 5 min)* Make the expert give one wrong answer: income causes
+        marriage (`("Income", "Married")`). Does the loop object? Which other
+        arrows change?""",
+        '''
+        wrong = []  # <- [("Income", "Married")]
+        wrong_graph = expert_in_loop(TimeOrderExpert(wrong=wrong))
+        print("wrong:", ", ".join(f"{u} -> {v}" for u, v in wrong))
+        ''',
+        '''
+        wrong = [("Income", "Married")]
+        wrong_graph = expert_in_loop(TimeOrderExpert(wrong=wrong))
+        print("wrong:", ", ".join(f"{u} -> {v}" for u, v in wrong))
+        print("only with the wrong answer:", [f"{u} -> {v}" for u, v in sorted(set(wrong_graph.edges()) - set(loop_graph.edges()))])
+        print("only with the right answer:", [f"{u} -> {v}" for u, v in sorted(set(loop_graph.edges()) - set(wrong_graph.edges()))])
+        ''',
+        """The loop accepts the wrong arrow: either direction explains the
+        association between marriage and income equally well, so the data cannot
+        object. The wrong answer also changes the next rounds. With Married ->
+        Income, the path Sex -> Married -> Income explained why sex and income are
+        associated. With the arrow reversed, Married is a common effect of sex and
+        income and passes nothing on, so the loop adds Sex -> Income. The data check
+        which pairs are linked; the expert alone decides the directions, so wrong
+        answers stay until an intervention or another expert catches them."""),
+
+    md("""
+        **A language model as the expert** *(optional: needs an API key)*. pgmpy's
+        `LLMPairwise` asks a language model, through LiteLLM, which of two
+        variables causes the other. It sees only the names and the descriptions
+        below, never the data, and it always picks a direction: it cannot answer
+        "don't know". Set `USE_LLM = True` with a provider key (for the default
+        model, `GEMINI_API_KEY`; see the LiteLLM documentation for others), then
+        compare its graph with `loop_graph`.
+    """),
+    code('''
+        USE_LLM = False  # True sends the variable descriptions below to the language model
+        descriptions = {
+            "Age": "age in years", "Sex": "whether the person is female",
+            "Race": "whether the person is white",
+            "Native": "whether the person was born in the United States",
+            "Education": "years of education", "Married": "whether the person is married",
+            "Hours": "hours worked per week", "Income": "whether the person earns more than $50K a year"}
+        if USE_LLM:
+            llm = LLMPairwise(descriptions=descriptions, llm_kwargs={"temperature": 0})
+            llm_graph = ExpertInLoop(pairwise_estimator=llm, ci_test="pillai", effect_size_threshold=0.01,
+                                     show_progress=False).fit(numeric).causal_graph_
+            print(f"{len(llm_graph.edges())} edges; against time:", against_time(llm_graph))
+            print("only in the language model's graph:", sorted(set(llm_graph.edges()) - set(loop_graph.edges())))
+        else:
+            print("Set USE_LLM = True to ask a language model.")
+    '''),
+
+    md("""
+        ## 4. Interventional data in discovery
 
         Notebook 02 showed that correlations among the 11 signalling molecules of
         Sachs et al. (*Science* 2005) reveal little in the 853 unperturbed cells. This
@@ -234,10 +370,10 @@ CELLS = [
         real drugs are rarely surgical. Mooij et al. (JMLR 2020) use U0126's rise in
         Raf as evidence against the consensus graph itself. With the drugs, PC orients all 8 protein edges it
         finds, against 4 of 7 from the unperturbed cells. Whether those orientations
-        are right is the question of section 5."""),
+        are right is the question of section 6."""),
 
     md("""
-        ## 4. A hidden common cause: TPX2 and NUF2
+        ## 5. A hidden common cause: TPX2 and NUF2
 
         Notebook 02 found TPX2 and NUF2 correlated in the control cells, yet
         silencing TPX2 left NUF2 unchanged. Both are G2/M cell-cycle genes (Tirosh
@@ -291,9 +427,11 @@ CELLS = [
         one knockdown.)"""),
 
     md("""
-        ## 5. Validating a learned graph *(take-home)*
+        ## 6. Validating a graph *(take-home)*
 
-        Two situations. With a trusted reference graph (here the Sachs consensus;
+        These checks work for any graph, learned or drawn by hand: notebook 06
+        tested the hand-drawn marketing and income graphs against data with
+        `ImpliedCIs` and Fisher's C. Two situations. With a trusted reference graph (here the Sachs consensus;
         often a simulation), compare graphs: the structural Hamming distance (SHD:
         edge insertions, deletions and reversals) and confusion matrices for
         adjacencies and orientations. Without one, the usual case, compare the graph
@@ -386,7 +524,7 @@ CELLS = [
         do."""),
 
     md("""
-        ## 6. Checking the learned gene network with knockdowns
+        ## 7. Checking the learned gene network with knockdowns
 
         The learned graph makes a causal prediction: silencing gene A changes its
         **descendants**. The knockdown cells show what actually responds. We call a
@@ -442,11 +580,11 @@ CELLS = [
         (RPS) lowers all nine other ribosomal genes. Overall
         the PC graph is right 40% of the time against a base rate of 26%: better
         than chance, far from reliable. Hill climbing, which BIC preferred in
-        section 5, is right 23% of the time (34 of 145), below the base rate.
+        section 6, is right 23% of the time (34 of 145), below the base rate.
         Observational discovery proposes; experiments decide."""),
 
     md("""
-        ## 7. Discovery in a scikit-learn pipeline *(take-home)*
+        ## 8. Discovery in a scikit-learn pipeline *(take-home)*
 
         pgmpy's discovery algorithms are scikit-learn estimators: `fit`, `score`,
         `get_params`/`set_params`, `clone`. They can be the last step of a
@@ -503,7 +641,7 @@ CELLS = [
         """Both scorers select the smallest significance level (0.0001; it ties with
         0.001, and `GridSearchCV` keeps the first), the sparsest graph. The SHD to the consensus graph hardly changes along the grid (16 to 19):
         held-out data metrics can tune *how many* edges to keep, but they cannot tell
-        which way the arrows point. The same pattern as in section 5."""),
+        which way the arrows point. The same pattern as in section 6."""),
 
     md("""
         ## Take-home
