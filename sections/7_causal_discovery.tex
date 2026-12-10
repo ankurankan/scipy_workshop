@@ -334,7 +334,7 @@
   K562, 19 genes & PC & Hill climbing & Correlation \\
   \midrule
   BIC on held-out cells & $-21{,}138$ & \alert<2>{$-21{,}062$} & -- \\
-  \visible<3->{Knockdown responses right} & \visible<3->{40\%} & \visible<3->{\alert<3>{23\%}} & \visible<3->{53\%} \\
+  \visible<3->{Knockdown responses right} & \visible<3->{40\%} & \visible<3->{\alert<3>{23\%}} & \visible<3->{\alert<4>{53\%}} \\
   \bottomrule
 \end{tabular}
 \par\vspace{0.3em}
@@ -343,8 +343,9 @@
 \vspace{1.4em}
 \begin{itemize}
   \item<2-> The score prefers hill climbing
-  \item<3-> The knockdowns prefer PC, and plain correlation
-  \item<4-> Check against interventions, not only scores
+  \item<3-> The knockdowns prefer PC
+  \item<4-> Correlation beats both: 53\%
+  \item<5-> Check against interventions, not only scores
 \end{itemize}
 \source{Score vs.\ accuracy: Constantinou et al., IJAR 2021. Causal vs.\ non-causal methods: Chevalley et al.\ (CausalBench), Commun.\ Biol.\ 2025.}
 
@@ -367,6 +368,14 @@
           more accurate graph (Constantinou et al.), and causal methods need
           not beat non-causal ones on real data (CausalBench). Interventions
           are the test that counts.
+    \item Section 1 showed a causal method finding three times as many true
+          effects as regression on yeast deletions. Here, on 19 human genes
+          with a strong hidden cause, plain correlation wins. Which method
+          wins depends on the data, and only interventions tell.
+    \item This scorecard asks only which genes respond, which the graph
+          alone answers. After fitting, the model also says how much: the
+          same PC graph then predicts 30 of 65 clear ribosomal responses
+          (Simulating from the Model).
   \end{itemize}
 }
 \end{frame}

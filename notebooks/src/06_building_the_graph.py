@@ -145,13 +145,15 @@ CELLS = [
         ''',
         """The largest effect (0.028) is age on occupation given education: people
         move into other jobs with experience, so `Age → Occupation` belongs in the
-        graph. The other two are not missing arrows. Women in the data are younger
+        graph. Age and sex are not a missing arrow. Women in the data are younger
         (36.9 vs. 39.4 years), yet sex does not cause age: the extract keeps only
         adults who worked (hours > 0) and had some income (the extraction conditions
         in the UCI documentation), and in 1994 fewer older women were in paid work. Selecting on a common
         *effect* of age and sex, a collider, most likely creates the dependence. Women's and
         men's mean education levels differ by 0.07 (10.036 vs. 10.103; effect size
-        0.0002): statistically detectable, practically nil."""),
+        0.0002): tiny on average, so we keep the graph for now and revisit it.
+        Notebook 08's simulation check shows where the difference hides (the highest
+        education levels) and adds `Sex → Education`."""),
 
     md("""
         ## Take-home

@@ -12,8 +12,8 @@
 \begin{tabular}{@{}llll@{}}
   & \textbf{Model} & \textbf{Identification} & \textbf{Result} \\ \hline
   \onslide<2->{Marketing & one arrow added & spending, recency & 0.060, network 0.059 (truth 0.061)} \\
-  \onslide<3->{Income & Age $\to$ Occupation & age & 0.054 per level, or the whole curve} \\
-  \onslide<4->{Biology & hidden cell cycle & -- & 40\% of predictions right}
+  \onslide<3->{Income & \begin{tabular}[t]{@{}l@{}}Age $\to$ Occupation\\Sex $\to$ Education\end{tabular} & age, sex & 0.054 per level, or the whole curve} \\
+  \onslide<4->{Biology & hidden cell cycle & -- & \begin{tabular}[t]{@{}l@{}}PC 40\%, correlation 53\%\\validate with interventions\end{tabular}}
 \end{tabular}
 
 \note{
@@ -23,20 +23,22 @@
           ($p = 0.011$), and one arrow fixed it; adjusting for past spending and recency recovered the
           experiment's effect from targeted data (0.060 vs.\ 0.061); querying
           the fitted network gives 0.059.
-    \item Income: the checks added Age $\to$ Occupation; adjust for age; under
+    \item Income: checking the graph added Age $\to$ Occupation, simulating
+          it added Sex $\to$ Education; adjust for age and sex; under
           the graph, one more education level raises the chance of earning over
           \$50K by 5.4 points. To explain it away, a hidden cause would have to
           explain 30\% of the residual variance of both education and income
           (robustness value 0.30). The fitted census network gives the whole
-          curve: almost flat before high school, steep after. Simulating it
-          exposed one more missing arrow, Sex $\to$ Education; with it, only
-          \{Age, Sex\} is a valid adjustment set (the fitted model's curve
-          does not change).
+          curve: almost flat before high school, steep after (the same with
+          or without Sex $\to$ Education).
     \item Biology: the graph had to be learned, and a hidden common cause (the
           cell cycle) misled discovery; the knockdowns showed the learned
           graph right for 40\% of its predictions. Fitted as a linear
           Gaussian network, it predicted only 30 of 65 clear responses among
           ribosomal genes: a fitted model inherits its graph's mistakes.
+          Plain correlation did better (53\%). The lesson: validate with
+          interventions; neither learned graph predicts the cell-cycle
+          knockdowns (PC: 0 of 32).
   \end{itemize}
 }
 \end{frame}

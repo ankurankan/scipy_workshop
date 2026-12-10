@@ -113,6 +113,7 @@ All three ask: \alert{what happens if we intervene?}
 
 \vspace{1.5em}
 \visible<3->{\takeaway{The assumptions enter at step 1. Every later answer is only as good as the model.}}
+\source{The steps follow Pearl's inference engine: J. Pearl and D. Mackenzie, \emph{The Book of Why}, 2018, Introduction.}
 
 \note{
   \begin{itemize}
@@ -126,6 +127,11 @@ All three ask: \alert{what happens if we intervene?}
           to). Step 3 estimates the effect, from the fitted model or with
           flexible estimators, then asks how strong a hidden common cause
           would need to be to change the conclusion.
+    \item This is Pearl's inference engine (\emph{The Book of Why},
+          Introduction): assumptions (the model) and a query go in; the
+          engine says whether the query can be answered and gives an
+          estimand, a formula (step 2); data turn it into an estimate
+          (step 3).
     \item Where things enter: knowledge and data at step 1; step 2 is
           reasoning about the graph alone; step 3 brings the data back. Each
           later section opens with this picture, with its step highlighted.

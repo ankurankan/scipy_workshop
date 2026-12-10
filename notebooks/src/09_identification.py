@@ -194,7 +194,8 @@ CELLS = [
     md("""
         ## 4. Income: good and bad controls
 
-        The income graph as revised in notebook 06 (with `Age → Occupation`). The
+        The income graph as revised in notebook 06 (with `Age → Occupation`) and
+        notebook 08 (with `Sex → Education`, found by the simulation check). The
         exposure is `Education` (level 1-16), the outcome `Income` (1 = over \\$50K).
         Occupation lies on a causal path from education to income, and it is also a
         collider between age and sex.
@@ -213,7 +214,7 @@ CELLS = [
         income_graph = DAG([
             ("Age", "Education"), ("Education", "Occupation"), ("Sex", "Occupation"),
             ("Age", "Occupation"), ("Education", "Income"), ("Occupation", "Income"),
-            ("Age", "Income"), ("Sex", "Income"),
+            ("Age", "Income"), ("Sex", "Income"), ("Sex", "Education"),
         ], roles={"exposures": "Education", "outcomes": "Income"})
         print("backdoor paths from Education to Income:")
         backdoor_paths(income_graph, "Education", "Income")
@@ -255,7 +256,7 @@ CELLS = [
             estimates[name] = fit.params["Education"]
         print(pd.Series(estimates).round(4).to_string())
 
-        is_valid = [name in ("Age", "Age, Sex") for name in estimates]
+        is_valid = [name == "Age, Sex" for name in estimates]
         fig, ax = plt.subplots(figsize=(6, 2.8))
         ax.scatter(list(estimates.values()), list(estimates), s=60,
                    c=["#148C3C" if v else "#C82828" for v in is_valid])
@@ -263,8 +264,11 @@ CELLS = [
         ax.set_xlabel("effect of one education level on P(income > $50K)")
         ax.set_title("green: valid adjustment set, red: invalid")
         ''',
-        """Without adjustment the estimate is 0.056; the two valid sets give 0.054
-        (age is a weak confounder here). Adding occupation drops it to 0.038, about
+        """Without adjustment the estimate is 0.056; the one valid set, {Age, Sex},
+        gives 0.054. {Age} alone also gives 0.054 but is not valid: it leaves the
+        backdoor paths through sex open (`Education ← Sex → Income` and
+        `Education ← Sex → Occupation → Income`), which happen to be weak
+        here. Adding occupation drops it to 0.038, about
         30% less: much of what education does for income works through the job it
         leads to, and conditioning on the job removes that part. Hours worked (0.051)
         and "everything" (0.034, 38% below the valid estimate) do the same. More controls is not more careful:
@@ -283,11 +287,11 @@ CELLS = [
         print("adjust for Age, Sex, Occupation:")
         backdoor_paths(income_graph, "Education", "Income", adjust=["Age", "Sex", "Occupation"])
         ''',
-        """Adjusting for Occupation alone blocks the path through it as a mediator
-        of age, leaves the direct age path open, and opens the path through the
-        collider: age and sex become associated among people in the same
-        occupation. {Age, Sex, Occupation}
-        blocks all three backdoor paths and is still invalid: the backdoor criterion
+        """Adjusting for Occupation alone blocks the two paths through it as a
+        mediator (from age and from sex), leaves the direct paths from age and sex
+        open, and opens the two paths through the collider: age and sex become
+        associated among people in the same occupation. {Age, Sex, Occupation}
+        blocks all six backdoor paths and is still invalid: the backdoor criterion
         also requires that the set contain no descendant of the exposure, and
         Occupation is one. Blocking backdoor paths is necessary, not sufficient."""),
 

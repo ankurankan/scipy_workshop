@@ -290,13 +290,15 @@ non-smokers: 0.31
           (professional school, doctorate) the model predicts 0.68 and 0.72
           against 0.74 and 0.74.
     \item The graph says sex does not affect education given age. In the
-          data women are 32\% overall but 16\% of level 15. The linear test
-          of Part 1 missed it: mean education is 10.1 for both sexes.
+          data women are 32\% overall but 16\% of level 15. Part 1's test
+          flagged it, and we set it aside because the average difference is
+          tiny (mean education 10.1 for both sexes); the simulation shows
+          where it hides. From here on, the census graph has this arrow.
     \item With Sex $\to$ Education the simulated curve matches within 0.01.
           The effect of education (Part 2) is unchanged, 0.048 either way:
-          its do-query never uses education's own table. But with this
-          arrow, of the two adjustment sets in Part 2, only \{Age, Sex\} is
-          valid.
+          its do-query never uses education's own table. The adjustment
+          sets do change: with this arrow only \{Age, Sex\} is valid, the set
+          Part 2 uses.
   \end{itemize}
 }
 \end{frame}
@@ -328,7 +330,7 @@ do(smoker = 0): 0.26
 \end{columns}
 
 \vspace{0.6em}
-\visible<2->{\takeaway{Part 2 turns such what-ifs into estimates, with or without a fitted model}}
+\visible<2->{\takeaway{\texttt{do} replaces one table; the rest of the model runs unchanged}}
 
 \note{
   \begin{itemize}
@@ -338,8 +340,6 @@ do(smoker = 0): 0.26
     \item Everyone smoking: 0.31 die; nobody smoking: 0.26. Smoking adds
           about 5 points, the opposite of what the raw comparison suggested.
           The exact numbers (0.306 and 0.256) are the do-query of Part 2.
-    \item This answer trusts every table of the fitted model. Part 2 asks
-          when that is justified and what to do when it is not.
   \end{itemize}
 }
 \end{frame}
@@ -387,6 +387,9 @@ do(smoker = 0): 0.26
 
 \note{
   \begin{itemize}
+    \item The same PC graph as in Validating the Graph, where 40\% of its
+          predictions of which genes respond were right. Fitted, it also
+          predicts how much.
     \item The fitted gene network makes quantitative predictions: set a gene
           to its level in the knockdown cells with \texttt{simulate(do=...)}
           and read off every other gene. The knockdown cells check them.
@@ -403,6 +406,9 @@ do(smoker = 0): 0.26
           nothing, yet its knockdown lowers every ribosomal gene.
     \item Parameters cannot fix a wrong graph. Validate with interventions
           where possible.
+    \item Every answer of a fitted model trusts its graph and every table.
+          After the break, Part 2 asks when that is justified and what to do
+          when it is not.
   \end{itemize}
 }
 \end{frame}

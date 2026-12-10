@@ -225,7 +225,7 @@ CELLS = [
             "Native": (a["nat-count"] == "United-States").astype(int),
             "Education": a["educ-num"], "Income": (a["Income"] == ">50K").astype(int)})
         confounders = ["Age", "Sex", "Race", "Native"]
-        income_graph = DAG([(c, "Education") for c in ["Age", "Race", "Native"]]
+        income_graph = DAG([(c, "Education") for c in confounders]
                            + [(c, "Income") for c in confounders] + [("Education", "Income")],
                            roles={"exposures": "Education", "outcomes": "Income",
                                   "adjustment": confounders})
@@ -242,11 +242,10 @@ CELLS = [
     '''),
     md("""
         **The fitted-network route.** Notebook 08 fitted the census network (age in
-        four groups, sex, education, occupation, income). Its do-curve,
+        four groups, sex, education, occupation, income), with the arrow
+        Sex → Education that its simulation check found. Its do-curve,
         $P(\\text{Income} = 1 \\mid do(\\text{Education} = e))$, summarised by a
-        slope weighted by how common each level is. (Notebook 08's simulation check
-        adds the arrow Sex → Education; the do-curve is the same with or without
-        it.)
+        slope weighted by how common each level is.
     """),
     code('''
         occupation = a["occup"].astype(str)
@@ -262,7 +261,7 @@ CELLS = [
         census_net = DiscreteBayesianNetwork([
             ("Age", "Education"), ("Education", "Occupation"), ("Sex", "Occupation"),
             ("Age", "Occupation"), ("Education", "Income"), ("Occupation", "Income"),
-            ("Age", "Income"), ("Sex", "Income")])
+            ("Age", "Income"), ("Sex", "Income"), ("Sex", "Education")])
         census_net.fit(census, estimator=DiscreteMLE(state_names=states))
         ci = CausalInference(census_net)
         curve = pd.Series({e: ci.query(["Income"], do={"Education": e}, show_progress=False)

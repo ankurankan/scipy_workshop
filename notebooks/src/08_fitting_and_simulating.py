@@ -374,8 +374,8 @@ CELLS = [
     md("""
         Up to level 14 the curves agree; at levels 15 and 16 (professional school,
         doctorate) the model predicts too few high earners. The graph says that
-        sex does not affect education given age. The data disagree, in a way a
-        test of means cannot see:
+        sex does not affect education given age. The data disagree, in a way the
+        averages hide:
     """),
     code('''
         women = census.groupby("Education").Sex.apply(lambda s: (s == "Female").mean())
@@ -399,6 +399,7 @@ CELLS = [
         never uses education's own table, which is the only table the arrow
         changes. The adjustment sets do change: with `Sex → Education`, sex is a
         common cause of education and income, so a valid set must contain it.
+        Notebooks 09 and 10 use the graph with this arrow.
     """),
     md("`simulate(do=...)` cuts the arrows into the intervened variable and runs the rest unchanged:"),
     slide("8_", "Simulating an Intervention"),

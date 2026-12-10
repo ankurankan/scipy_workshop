@@ -14,7 +14,7 @@
   \node[t] (l) at (0,0) {$P(y \mid \cdo(x)) = \displaystyle\sum_{z}$};
   \node[t,anchor=base west] (a) at ([xshift=0.1cm]l.base east) {$P(y \mid x, z)$};
   \node[t,anchor=base west] (b) at ([xshift=0.1cm]a.base east) {$P(z)$};
-  \node[lab,text=mblue,visible on=<2->] at ([yshift=-0.75cm]a.south) {fit a model:\\regression, ML};
+  \node[lab,text=mblue,visible on=<2->] at ([yshift=-0.75cm]a.south) {fitted model, or\\regression, ML};
   \node[lab,text=mblue,visible on=<3->] at ([yshift=-0.75cm,xshift=0.9cm]b.south) {average over\\the population};
   \node[lab,text=mred,visible on=<4->] at ([yshift=-0.75cm,xshift=-0.6cm]l.south) {and if $z$ misses\\a hidden cause?};
   \draw[->,thick,mblue!70,visible on=<2->] ([yshift=-0.7cm]a.south) -- (a.south);
@@ -29,9 +29,11 @@
     \item Step 3. Identification handed us a formula, for example the
           adjustment formula. It contains probabilities we have to learn from
           data.
-    \item $P(y \mid x, z)$ is a prediction problem: any model from linear
-          regression to gradient boosting can fit it. Then average over the
-          distribution of $z$ in the population.
+    \item Two ways to fill it in, the two routes of the next slide: read
+          every term off Part 1's fitted model, or treat $P(y \mid x, z)$ as a
+          prediction problem that any model from linear regression to
+          gradient boosting can fit. Then average over the distribution of
+          $z$ in the population.
     \item The formula is only as good as the graph: if a hidden common cause
           is missing from $z$, the number is biased. The second half of this
           section asks how strong such a cause would have to be.
@@ -40,31 +42,30 @@
 \end{frame}
 
 
-% the two estimation routes of Part 2 (design doc, "Framing for Part 2")
+% the two estimation routes of Part 2 (design doc, "Framing for Part 2"), drawn on the
+% smoking graph that the next slide queries
 \begin{frame}{Two Routes From a Model to a Number}
 \centering
 \begin{tikzpicture}[mini/.style={var,font=\footnotesize,minimum width=1.2cm},
                     trusted/.style={draw=mblue,very thick},
                     lab/.style={font=\footnotesize,align=center}]
   \begin{scope}
-    \node[mini,trusted] (h1) at (0,1.3) {History};
-    \node[mini,trusted] (r1) at (2.6,1.3) {Recency};
-    \node[mini,trusted] (e1) at (0,0) {Email};
-    \node[mini,trusted] (v1) at (2.6,0) {Visit};
-    \foreach \a/\b in {h1/e1,r1/e1,h1/v1,r1/v1,e1/v1} \draw[cause,mblue,thick] (\a) -- (\b);
+    \node[mini,trusted] (a1) at (1.3,1.3) {Age};
+    \node[mini,trusted] (s1) at (0,0) {Smoking};
+    \node[mini,trusted] (d1) at (2.6,0) {Death};
+    \foreach \a/\b in {a1/s1,a1/d1,s1/d1} \draw[cause,mblue,thick] (\a) -- (\b);
     \node[lab] at (1.3,-0.9) {\textbf{Query the fitted model}};
     \node[lab] at (1.3,-1.45) {trusts every arrow and table};
     \node[lab] at (1.3,-1.9) {answers any query};
   \end{scope}
   \begin{scope}[xshift=6.4cm,visible on=<2->]
-    \node[mini,trusted] (h2) at (0,1.3) {History};
-    \node[mini,trusted] (r2) at (2.6,1.3) {Recency};
-    \node[mini] (e2) at (0,0) {Email};
-    \node[mini] (v2) at (2.6,0) {Visit};
-    \foreach \a/\b in {h2/e2,r2/e2,h2/v2,r2/v2,e2/v2} \draw[cause] (\a) -- (\b);
+    \node[mini,trusted] (a2) at (1.3,1.3) {Age};
+    \node[mini] (s2) at (0,0) {Smoking};
+    \node[mini] (d2) at (2.6,0) {Death};
+    \foreach \a/\b in {a2/s2,a2/d2,s2/d2} \draw[cause] (\a) -- (\b);
     \node[lab] at (1.3,-0.9) {\textbf{Double ML}};
     \node[lab] at (1.3,-1.45) {trusts the adjustment set};
-    \node[lab] at (1.3,-1.9) {answers one effect, with a CI};
+    \node[lab] at (1.3,-1.9) {answers one effect};
   \end{scope}
 \end{tikzpicture}
 
@@ -82,9 +83,10 @@
           every arrow and every table, including how continuous variables were
           binned. When the model is right, it is the most precise.
     \item Route 2, flexible estimators such as double ML: they need only a
-          valid adjustment set from the graph and learn the rest with
-          machine-learning models. One number per fit, with a valid
-          confidence interval.
+          valid adjustment set from the graph (here \{Age\}) and learn the
+          rest with machine-learning models. One number per fit. (Double ML
+          supports valid confidence intervals in theory; pgmpy's estimator
+          returns the point estimate only.)
     \item Both fail if the graph misses a hidden common cause: that is where
           sensitivity analysis comes in, at the end of this section.
   \end{itemize}
