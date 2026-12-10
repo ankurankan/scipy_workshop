@@ -831,7 +831,7 @@ p = 0.008
 
 % ---------------------------------------------------------------------------
 % CUT (section 2 restructure: folded into 'Seeing Filters, Doing Rewrites'; the
-% subsection divider 'Intervening on the Causal Graph' marks the turn) from sections/4_interventions_confounding.tex
+% subsection divider 'Seeing Versus Doing' marks the turn) from sections/4_interventions_confounding.tex
 % bridge: a graph predicts what we see; decisions are about acting
 \begin{frame}{What Does a Graph Say About Acting?}
 \centering
@@ -867,6 +867,56 @@ p = 0.008
           happened to get A) is not doing (giving A to everyone).
     \item Next: what the graph says when we intervene, and why the
           two answers differ.
+  \end{itemize}
+}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% CUT (2026-12-10) from sections/5_three_questions.tex: a plan for Parts 1 and 2 did not
+% fit under 'Part 1: Building the Causal Model'. The workflow strip on 'Where Does the
+% Model Come From?' now introduces the three steps; its banner and source moved there.
+\begin{frame}{A Three-Step Workflow}
+\centering
+\begin{tikzpicture}[node distance=1.0cm]
+  \node[stage] (s1) {\textbf{1. Causal model}\\[2pt]graph, then parameters};
+  \node[stage,right=of s1] (s2) {\textbf{2. Identification}\\[2pt]can the data answer it?};
+  \node[stage,right=of s2] (s3) {\textbf{3. Estimation}\\[2pt]a number, and how robust};
+  \draw[->,very thick,mblue!70] (s1) -- (s2);
+  \draw[->,very thick,mblue!70] (s2) -- (s3);
+  \node[ann,font=\footnotesize,below=0.25cm of s1] (d1) {all datasets};
+  \node[ann,font=\footnotesize,below=0.25cm of s2] (d2) {marketing, income};
+  \node[ann,font=\footnotesize,below=0.25cm of s3] (d3) {marketing, income};
+  \begin{scope}[visible on=<2->,need/.style={font=\footnotesize,text=mblue,align=center}]
+    \node[need,below=0.35cm of d1] {needs: knowledge, data};
+    \node[need,below=0.35cm of d2] {needs: the graph, no data};
+    \node[need,below=0.35cm of d3] {needs: data};
+  \end{scope}
+\end{tikzpicture}
+
+\vspace{1.5em}
+\visible<3->{\takeaway{The assumptions enter at step 1. Every later answer is only as good as the model.}}
+\source{The steps follow Pearl's inference engine: J. Pearl and D. Mackenzie, \emph{The Book of Why}, 2018, Introduction.}
+
+\note{
+  \begin{itemize}
+    \item The rest of the workshop follows these three steps.
+    \item Step 1 (Part 1, before the break): build the causal model. Write
+          down the graph, from knowledge, from data, or both, and test it
+          against the data; then learn its parameters, one table or
+          regression per node, and simulate from it.
+    \item Steps 2 and 3 (Part 2, after the break): inference. Step 2 uses
+          the graph to decide which variables to adjust for (and which not
+          to). Step 3 estimates the effect, from the fitted model or with
+          flexible estimators, then asks how strong a hidden common cause
+          would need to be to change the conclusion.
+    \item This is Pearl's inference engine (\emph{The Book of Why},
+          Introduction): assumptions (the model) and a query go in; the
+          engine says whether the query can be answered and gives an
+          estimand, a formula (step 2); data turn it into an estimate
+          (step 3).
+    \item Where things enter: knowledge and data at step 1; step 2 is
+          reasoning about the graph alone; step 3 brings the data back. Each
+          later section opens with this picture, with its step highlighted.
   \end{itemize}
 }
 \end{frame}

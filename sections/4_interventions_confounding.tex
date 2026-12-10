@@ -1,15 +1,15 @@
 % 4_interventions_confounding.tex -- Section 2: Causal Graphs and Interventions, part 2:
-% interventions and confounding (0:20-0:40). No \section of its own; it is the
-% subsection Intervening on the Causal Graph (graph surgery uses the tables).
+% seeing versus doing (0:20-0:40). No \section of its own; it is the
+% subsection Seeing Versus Doing (graph surgery uses the tables).
 % Included from main.tex via \input.
-% What a graph says when we intervene (seeing vs. doing, graph surgery), a
-% shortcut that does not transfer to a new setting (out-of-distribution
-% prediction), why seeing and doing differ (back doors), and back doors through
-% variables nobody measured.
+% What a graph says when we intervene (seeing vs. doing, graph surgery), why
+% seeing and doing differ (back doors), and back doors through variables nobody
+% measured. (The out-of-distribution shortcut moved to the opening examples as
+% Example 9 on 2026-12-10.)
 % The code continues the simulator of 3_causal_graphs.tex (listing name=sim).
 
 % ============================================================ subsection 4
-\subsection{Intervening on the Causal Graph}
+\subsection{Seeing Versus Doing}
 
 % output checked by check_snippets.py (continues the simulator slide)
 \begin{frame}[fragile]{Seeing Filters, Doing Rewrites}
@@ -131,85 +131,6 @@ doing:  0.31
 }
 \end{frame}
 
-% out-of-distribution prediction (Zech et al. 2018): the pooled test score of a
-% pneumonia model was inflated by a shortcut through the hospital, which carries
-% no information once the model is used inside a single hospital
-\begin{frame}{Out of Distribution: Shortcuts Do Not Transfer}
-\begin{columns}[c]
-\begin{column}{0.44\textwidth}
-  \centering
-  \begin{tikzpicture}[hl/.style={line width=4pt,line cap=round,opacity=0.35}]
-    \node[var] (H) at (0,1.5) {Hospital};
-    \node[var] (P) at (-1.8,0) {Pneumonia};
-    \node[var] (I) at (1.8,0) {X-ray};
-    \begin{scope}[on background layer]
-      \draw[hl,posgreen,visible on=<3->] (P.east) -- (I.west);
-      \draw[hl,mred,visible on=<2->] (P.north) -- (H.west) -- (H.east) -- (I.north);
-    \end{scope}
-    \draw[cause] (H) -- (P); \draw[cause] (H) -- (I); \draw[cause] (P) -- (I);
-    \node[ann,font=\footnotesize,text=posgreen,below=4pt,visible on=<3->] at ($(P)!0.5!(I)$) {lungs};
-    \node[ann,font=\footnotesize,text=mred,anchor=south,visible on=<2->] at ([yshift=0.1cm]H.north) {shortcut};
-  \end{tikzpicture}
-\end{column}
-\begin{column}{0.54\textwidth}
-  \begin{tabular}{@{}lc@{}}
-    \toprule
-    Pneumonia model tested on & AUC \\
-    \midrule
-    both training hospitals, pooled & 0.93 \\
-    a new hospital & \alert{0.82} \\
-    \visible<3->{each training hospital alone} & \visible<3->{0.73--0.81} \\
-    \bottomrule
-  \end{tabular}
-  \vspace{0.6em}
-  \begin{itemize}
-    \item<2-> Pneumonia: 34\% at one, 1\% at the other
-    \item<2-> The hospital alone scores 0.86
-    \item<2-> A CNN recognizes the hospital: $>$99\%
-    \item<3-> Within one hospital, no shortcut
-  \end{itemize}
-\end{column}
-\end{columns}
-\vspace{0.8em}
-\visible<4->{\takeaway{A shortcut through the setting inflates the score, and a new setting removes it}}
-\source{J.\,R. Zech et al., \emph{Variable generalization performance of a deep learning model to detect pneumonia in chest radiographs: a cross-sectional study}, PLOS Med.\ 2018.}
-
-\note{
-  \begin{itemize}
-    \item Prediction outside the training distribution, the everyday problem
-          of deployed models. A convolutional network was trained on chest
-          X-rays from two hospital systems, the NIH Clinical Center and Mount
-          Sinai, to detect pneumonia. On held-out X-rays pooled from both:
-          AUC 0.93. On X-rays from a third system, the Indiana University
-          Network for Patient Care: 0.82 (P = 0.001). It looks like the
-          model fails at the new site.
-    \item The shortcut: pneumonia labels were common at Mount Sinai (34\%)
-          and rare at NIH (1\%). Ranking the X-rays by their hospital's
-          pneumonia rate alone, ignoring the image, gives AUC 0.86 on the
-          pooled test set. And the hospital is easy to read off the image:
-          a separate network identified it for 99.95\% of NIH and 99.98\% of
-          Mount Sinai X-rays, from laterality tokens but also from most
-          small patches of the image.
-    \item The twist: inside either training hospital, where the hospital
-          carries no information, the same model scored only 0.73 (NIH)
-          and 0.81 (Mount Sinai), no better than at the new site. The 0.93
-          was inflated by the shortcut. In the authors' words: strong
-          internal performance that is not realized on data from new sites.
-    \item In the graph: the lungs path (green) works the same everywhere.
-          The shortcut (red) runs through the hospital and carries
-          information only when hospitals with different pneumonia rates are
-          mixed. Using the model inside one hospital fixes that node, and the
-          shortcut goes silent; the next slide gives such paths a name.
-    \item Evidence, not proof: the authors could not show which image
-          features the model used. Supporting it: when they made the two
-          training hospitals' pneumonia rates differ more, the pooled score
-          rose but the score at the new site did not. Predictions that rely
-          only on mechanisms that stay the same do transfer (invariant
-          prediction; Peters, B\"uhlmann and Meinshausen, JRSS-B 2016).
-  \end{itemize}
-}
-\end{frame}
-
 \begin{frame}{Confounding Is an Open Back Door}
 \begin{columns}[c]
 \begin{column}{0.46\textwidth}
@@ -262,6 +183,10 @@ doing:  0.31
           The overall table goes through the back door, the age-group table
           shuts it. The graph says which table answers ``what does smoking
           do?''
+    \item The pneumonia shortcut of Example 9 was a back door too:
+          Pneumonia $\leftarrow$ Hospital $\rightarrow$ X-ray. Inside one
+          hospital it is shut, which is why the pooled score did not
+          survive.
   \end{itemize}
 }
 \end{frame}

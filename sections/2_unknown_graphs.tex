@@ -1,9 +1,11 @@
 % 2_unknown_graphs.tex -- Section 1: When Prediction Misleads, part 2: when the causes
 % are unknown (0:00-0:20). No \section of its own: the outline is compressed.
 % Included from main.tex via \input.
-% Gene regulation: K562 Perturb-seq, yeast knockouts. (The Sachs signalling
-% proteins are introduced in section 7; their slide is in cut_for_length.tex.)
-% Numbers: data/k562_knockouts.py, Maathuis et al. 2010.
+% Gene regulation: K562 Perturb-seq, yeast knockouts (Examples 7 and 8); a pneumonia
+% model that does not transfer to a new hospital (Example 9, published numbers, no
+% notebook). (The Sachs signalling proteins are introduced in section 7; their slide
+% is in cut_for_length.tex.)
+% Numbers: data/k562_knockouts.py, Maathuis et al. 2010; Zech et al. 2018.
 
 
 \begin{frame}{Example 7: Which Gene Regulates Which?}
@@ -273,6 +275,87 @@ NUF2 without TPX2: -45%
           words they are ``not designed for causal inference''. The authors
           add that such predictions cannot replace experiments, but can
           choose which experiments to run.
+  \end{itemize}
+}
+\end{frame}
+
+% Example 9, out-of-distribution prediction (Zech et al. 2018): the pooled test score
+% of a pneumonia model was inflated by a shortcut through the hospital, which carries
+% no information once the model is used inside a single hospital. Moved here from
+% 4_interventions_confounding.tex on 2026-12-10; the back-door slide explains it.
+\begin{frame}{Example 9: Does a Pneumonia Model Transfer to a New Hospital?}
+\begin{columns}[c]
+\begin{column}{0.44\textwidth}
+  \centering
+  \begin{tikzpicture}[hl/.style={line width=4pt,line cap=round,opacity=0.35}]
+    \node[var] (H) at (0,1.5) {Hospital};
+    \node[var] (P) at (-1.8,0) {Pneumonia};
+    \node[var] (I) at (1.8,0) {X-ray};
+    \begin{scope}[on background layer]
+      \draw[hl,posgreen,visible on=<3->] (P.east) -- (I.west);
+      \draw[hl,mred,visible on=<2->] (P.north) -- (H.west) -- (H.east) -- (I.north);
+    \end{scope}
+    \draw[cause] (H) -- (P); \draw[cause] (H) -- (I); \draw[cause] (P) -- (I);
+    \node[ann,font=\footnotesize,text=posgreen,below=4pt,visible on=<3->] at ($(P)!0.5!(I)$) {lungs};
+    \node[ann,font=\footnotesize,text=mred,anchor=south,visible on=<2->] at ([yshift=0.1cm]H.north) {shortcut};
+  \end{tikzpicture}
+\end{column}
+\begin{column}{0.54\textwidth}
+  \begin{tabular}{@{}lc@{}}
+    \toprule
+    Pneumonia model tested on & AUC \\
+    \midrule
+    both training hospitals, pooled & 0.93 \\
+    a new hospital & \alert{0.82} \\
+    \visible<3->{each training hospital alone} & \visible<3->{0.73--0.81} \\
+    \bottomrule
+  \end{tabular}
+  \vspace{0.6em}
+  \begin{itemize}
+    \item<2-> Pneumonia: 34\% at one, 1\% at the other
+    \item<2-> The hospital alone scores 0.86
+    \item<2-> A CNN recognizes the hospital: $>$99\%
+    \item<3-> Within one hospital, no shortcut
+  \end{itemize}
+\end{column}
+\end{columns}
+\vspace{0.8em}
+\visible<4->{\takeaway{A shortcut through the setting inflates the score, and a new setting removes it}}
+\source{J.\,R. Zech et al., \emph{Variable generalization performance of a deep learning model to detect pneumonia in chest radiographs: a cross-sectional study}, PLOS Med.\ 2018.}
+
+\note{
+  \begin{itemize}
+    \item Prediction outside the training distribution, the everyday problem
+          of deployed models. A convolutional network was trained on chest
+          X-rays from two hospital systems, the NIH Clinical Center and Mount
+          Sinai, to detect pneumonia. On held-out X-rays pooled from both:
+          AUC 0.93. On X-rays from a third system, the Indiana University
+          Network for Patient Care: 0.82 (P = 0.001). It looks like the
+          model fails at the new site.
+    \item The shortcut: pneumonia labels were common at Mount Sinai (34\%)
+          and rare at NIH (1\%). Ranking the X-rays by their hospital's
+          pneumonia rate alone, ignoring the image, gives AUC 0.86 on the
+          pooled test set. And the hospital is easy to read off the image:
+          a separate network identified it for 99.95\% of NIH and 99.98\% of
+          Mount Sinai X-rays, from laterality tokens but also from most
+          small patches of the image.
+    \item The twist: inside either training hospital, where the hospital
+          carries no information, the same model scored only 0.73 (NIH)
+          and 0.81 (Mount Sinai), no better than at the new site. The 0.93
+          was inflated by the shortcut. In the authors' words: strong
+          internal performance that is not realized on data from new sites.
+    \item In the graph: the lungs path (green) works the same everywhere.
+          The shortcut (red) runs through the hospital and carries
+          information only when hospitals with different pneumonia rates are
+          mixed. Using the model inside one hospital fixes that node, and the
+          shortcut goes silent. Section 2 gives such paths a name: a back
+          door (``Confounding Is an Open Back Door'').
+    \item Evidence, not proof: the authors could not show which image
+          features the model used. Supporting it: when they made the two
+          training hospitals' pneumonia rates differ more, the pooled score
+          rose but the score at the new site did not. Predictions that rely
+          only on mechanisms that stay the same do transfer (invariant
+          prediction; Peters, B\"uhlmann and Meinshausen, JRSS-B 2016).
   \end{itemize}
 }
 \end{frame}

@@ -798,8 +798,9 @@ with its sign: `effect >= effect_size_threshold` to add an edge,
 `effect < effect_size_threshold` (and a large p-value) to remove one. For
 `pearsonr` the statistic is the signed correlation, so every negative
 association counts as no effect. On the census, sex is never linked to
-marriage (r = -0.42) or hours (r = -0.23). Minimal repro (both pgmpy
-checkouts):
+marriage (r = -0.42) or hours (r = -0.23). Minimal repro (the local dev
+checkout and upstream dev; PyPI 1.1.2's `ExpertInLoop` has an older API without
+`pairwise_estimator`, so this code needs dev in any case):
 
 ```python
 import numpy as np

@@ -1,4 +1,4 @@
-"""Notebook 04 (section 4, Interventions and Confounding): seeing vs doing.
+"""Notebook 04 (section 4, Seeing Versus Doing).
 
 Interventions in the simulator (from the slides), graph surgery and do-queries
 with pgmpy, back-door adjustment sets, a hidden common cause that defeats
@@ -6,7 +6,7 @@ adjustment, and (take-home) Cornfield's question as an E-value.
 """
 from _cells import code, exercise, md, slide
 
-TITLE = "Interventions and Confounding"
+TITLE = "Seeing Versus Doing"
 ABOUT = """
 *Seeing* filters the data; *doing* changes the mechanism that sets a variable.
 This notebook intervenes in the smoking simulator, does the same with

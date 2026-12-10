@@ -63,8 +63,9 @@ CELLS = [
         algorithm: start from a complete graph, delete every edge whose endpoints
         are independent given some set of other genes, then orient what the
         independences allow. We use only the **control cells**; the knockdown cells
-        are kept aside to check the result. (PC on all 10,691 cells takes about two
-        minutes; 3,000 cells take seconds.)
+        are kept aside to check the result. PC takes about a second on 3,000 of the
+        10,691 control cells (a few seconds on all of them, where even very weak
+        dependences pass the test and the graph gets denser).
     """),
     code('''
         sample = control.sample(3000, random_state=0)
@@ -83,11 +84,17 @@ CELLS = [
     '''),
     md("""
         The learned graph splits into the two groups: cell-cycle genes connect to
-        cell-cycle genes and ribosomal genes to ribosomal genes. `return_type="dag"`
-        picks one graph of the Markov equivalence class; `return_type="pdag"` would
-        leave undirected the edges whose direction the data cannot determine.
+        cell-cycle genes and ribosomal genes to ribosomal genes, with no edge between
+        them. `return_type="dag"` picks one graph of the Markov equivalence class;
+        `return_type="pdag"` leaves undirected the edges whose direction the data
+        cannot determine (the slide "From Data: Causal Discovery" draws this PDAG).
         Section 6 compares this graph with one learned by a different algorithm.
     """),
+    code('''
+        pdag = PC(ci_test="pearsonr", significance_level=0.001, max_cond_vars=3,
+                  return_type="pdag", show_progress=False).fit(sample).causal_graph_
+        print(f"{len(pdag.undirected_edges)} of {len(learned.edges())} edges undirected")
+    '''),
     md("""
         **Two graphs, one table** (the slide "Same
         Data, Two Graphs, Two Answers"): the Whickham women of notebook 03, with the

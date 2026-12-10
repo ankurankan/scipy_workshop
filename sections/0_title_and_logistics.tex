@@ -13,11 +13,15 @@
 \begin{columns}[T]
 \begin{column}{0.62\textwidth}
 \begin{lstlisting}[style=shell,escapeinside={(*}{*)}]
+# 1. get the workshop materials
 git clone (*\repourl*)
 cd (*\reponame*)
-python -m venv .venv   # Python 3.10 or newer
+# 2. create and activate an environment (Python 3.10+)
+python -m venv .venv
 source .venv/bin/activate
+# 3. install pgmpy and the other packages
 pip install -r notebooks/requirements.txt
+# 4. open the notebooks
 jupyter lab notebooks/
 \end{lstlisting}
   \vspace{1.2em}
@@ -37,7 +41,8 @@ jupyter lab notebooks/
   \begin{itemize}
     \item Setup instructions went out before the workshop; this slide is for
           anyone who has not done it yet. Scan the code or type the address.
-    \item Windows: activate with \texttt{.venv\textbackslash Scripts\textbackslash activate}.
+    \item Four steps, one comment each. Windows, step 2: activate with
+          \texttt{.venv\textbackslash Scripts\textbackslash activate}.
           pgmpy is installed from its development branch, so \texttt{git} must
           be on the path (it already is, for the clone).
     \item The first cell of notebook 01 checks the environment.

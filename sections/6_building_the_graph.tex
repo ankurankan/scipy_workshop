@@ -3,7 +3,8 @@
 % Included from main.tex via \input.
 
 % bridge: the models so far were given; Part 1 builds one: a graph by one of three
-% routes, its parameters from data, then checks against data and interventions
+% routes, its parameters from data, then checks against data and interventions.
+% Also the first appearance of the workflow strip: three steps, Part 1 is step 1.
 \begin{frame}{Where Does the Model Come From?}
 \centering
 \workflowstrip{1}
@@ -27,10 +28,18 @@
 \end{tikzpicture}
 
 \vspace{0.8em}
-\visible<5->{\takeaway{A graph from knowledge or data, tables from data, then checks}}
+\visible<5->{\takeaway{The assumptions enter at step 1: every later answer is only as good as the model}}
+\source{The steps follow Pearl's inference engine: J. Pearl and D. Mackenzie, \emph{The Book of Why}, 2018, Introduction.}
 
 \note{
   \begin{itemize}
+    \item Answering a what-if question takes three steps (the strip):
+          build the causal model; identification, whether the data can answer
+          the question given the graph; estimation, a number and how robust
+          it is. This is Pearl's inference engine (\emph{The Book of Why},
+          Introduction): assumptions and a query go in, an estimand and then
+          an estimate come out. Part 1, before the break, is step 1; Part 2
+          covers steps 2 and 3. Each later block opens with this strip.
     \item Everything so far started from a model that
           was simply given: the smoking graph with its tables, the income
           graph. Step 1 asks where such a model comes from.
@@ -46,6 +55,9 @@
           do its predictions hold up when we intervene?
     \item Part 1 in order: by hand and checking, causal discovery, validating
           the graph, fitting the parameters, simulating from the model.
+    \item Why spend an hour here: knowledge and data enter at step 1, step 2
+          reasons about the graph alone, and step 3 only brings the data
+          back. Every later answer is only as good as this model.
   \end{itemize}
 }
 \end{frame}
@@ -53,20 +65,76 @@
 
 \subsection{By Hand}
 
-\begin{frame}{By Hand: Encoding Domain Knowledge}
+% the illustrative income graph, drawn from time order: every arrow points forward in
+% time; which arrows exist is knowledge. Code: the graph of notebook 06, section 2
+% (same seven edges); the next slide tests its missing arrows.
+\begin{frame}[fragile]{By Hand: Encoding Domain Knowledge}
 \begin{columns}[c]
-\begin{column}{0.48\textwidth}
+\begin{column}{0.56\textwidth}
   \centering
-  \figplaceholder{6}{Hand-drawn graph for\\Hillstrom or Adult}
+  \begin{tikzpicture}[tier/.style={font=\footnotesize,text=black!50},
+                      var/.append style={minimum width=1.3cm}]
+    \node[tier] at (0,2.2) {birth};
+    \node[tier] at (2.0,2.2) {school};
+    \node[tier] at (4.0,2.2) {work};
+    \node[tier] at (6.0,2.2) {pay};
+    \draw[->,thick,black!25] (-0.7,-1.9) -- node[below,tier]{time} (6.7,-1.9);
+    \node[var] (A) at (0,0.8) {Age};
+    \node[var] (S) at (0,-0.8) {Sex};
+    \node[var] (E) at (2.0,0.8) {Education};
+    \node[var] (O) at (4.0,-0.4) {Occupation};
+    \node[var] (I) at (6.0,0.3) {Income};
+    \begin{scope}[visible on=<2->]
+      \draw[cause] (A) -- (E);
+      \draw[cause] (A) to[bend left=28] (I);
+      \draw[cause] (S) -- (O);
+      \draw[cause] (S) to[bend right=25] (I);
+      \draw[cause] (E) -- (O);
+      \draw[cause] (E) -- (I);
+      \draw[cause] (O) -- (I);
+    \end{scope}
+  \end{tikzpicture}
 \end{column}
-\begin{column}{0.48\textwidth}
-  \plan{6.3}{
-    \item Temporal ordering as a source of edges
-    \item Writing the graph in code
-    \item Every missing edge is an assumption
-  }
+\begin{column}{0.42\textwidth}
+\begin{uncoverenv}<3->
+\begin{lstlisting}
+from pgmpy.base import DAG
+
+income_graph = DAG([
+    ("Age", "Education"),
+    ("Age", "Income"),
+    ("Sex", "Occupation"),
+    ("Sex", "Income"),
+    ("Education", "Occupation"),
+    ("Education", "Income"),
+    ("Occupation", "Income"),
+])
+\end{lstlisting}
+\end{uncoverenv}
 \end{column}
 \end{columns}
+
+\vspace{0.8em}
+\visible<4->{\takeaway{Time order sets each arrow's direction; knowledge decides which arrows exist}}
+
+\note{
+  \begin{itemize}
+    \item Drawing by hand works with a handful of variables and a clear time
+          order. Lay the variables out by when they are settled: age and sex
+          at birth, education at school, occupation at work, income last.
+    \item An arrow can only point forward in time, so the time order fixes
+          the direction of every arrow between tiers. Which arrows exist is
+          knowledge: education shapes the job and the pay; sex affects
+          occupation and pay; age affects schooling (different cohorts)
+          and pay (experience).
+    \item The arrows we leave out are claims, as on the missing-arrow slide:
+          age and sex are unrelated, sex does not affect education, and age
+          affects occupation only through education. The next slide tests
+          them against the census.
+    \item In code, a pgmpy \texttt{DAG} is the list of its edges. Notebook 06
+          builds this graph, and the marketing graph the same way.
+  \end{itemize}
+}
 \end{frame}
 
 % numbers: notebooks/src/06_building_the_graph.py (ImpliedCIs with Pillai's trace; effect sizes from PillaiTrace)

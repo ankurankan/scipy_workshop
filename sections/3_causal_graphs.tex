@@ -2,14 +2,15 @@
 % The section continues in 4_interventions_confounding.tex.
 % Included from main.tex via \input.
 % Opening: Pearl's ladder of causation (seeing, doing, imagining), which a causal
-% model helps us climb; then the bridge to the causal mechanism. Why the data alone
-% cannot pick that model comes later, in 7_causal_discovery.tex.
-% Subsection 1, Properties of Causal Graphs: what a causal graph is (smoking,
-% Whickham), and what its missing arrows claim (income). Subsection 2, Interpreting
-% the Causal Graph: what its shape says about data we observe (valves,
-% d-separation, testing the claims, reading the income graph). Subsection 3,
-% Quantifying the Causal Graph: one table per node, the tables as a simulator.
-% Subsection 4, Intervening, is 4_interventions_confounding.tex.
+% model helps us climb; then the bridge to the data-generating mechanism and the
+% workshop's scope (rung 2). Why the data alone cannot pick that model comes later,
+% in 7_causal_discovery.tex.
+% Subsection 1, Causal Graphs and Their Properties: what a causal graph is (smoking,
+% Whickham), and what its missing arrows claim (income). Subsection 2, What a Graph
+% Says About Data: what its shape says about data we observe (valves, d-separation,
+% testing the claims, reading the income graph). Subsection 3, From Arrows to
+% Numbers: one table per node, the tables as a simulator. Subsection 4,
+% Seeing Versus Doing, is 4_interventions_confounding.tex.
 % Interventions and confounding follow in 4_interventions_confounding.tex.
 % Previous version of this file: scratchpad s3_causal_graphs_before_rework.tex.
 
@@ -93,8 +94,8 @@
           died; would she have died anyway, had she not smoked? Here $d_{s'}$
           is her outcome in a world where she did not smoke. Questions of
           blame, regret and responsibility live here.
-    \item This workshop climbs to rung 2 with a causal graph. Rung 3 needs
-          a fuller causal model, with the equation behind each arrow (backup:
+    \item This workshop stays on rung 2, with a causal graph (next slide).
+          Rung 3 needs the full mechanism, noise terms included (backup:
           would they have bought anyway?).
   \end{itemize}
 }
@@ -102,8 +103,10 @@
 
 % ============================================================ what a graph is
 
-% bridge: climbing the ladder needs the causal mechanism, which a causal graph represents
-\begin{frame}{Answering ``What If?'' Needs the Causal Mechanism}
+% bridge: a what-if question needs the data-generating mechanism. For rung 2 its shape
+% (the causal graph) plus data are enough; rung 3 also needs the noise terms, which
+% "What Is a Causal Graph?" names U_i. The workshop's scope: rung 2 only.
+\begin{frame}{Answering ``What If?'' Needs the Data-Generating Mechanism}
 \centering
 \begin{tikzpicture}[arr/.style={->,very thick,black!35,shorten <=4pt,shorten >=4pt},
                     var/.append style={minimum width=1.4cm}]
@@ -112,12 +115,12 @@
     ban smoking?\\[3pt]
     knock down TPX2?\\[3pt]
     prescribe hormone therapy?};
-  \node[align=center,right=1.3cm of Q,visible on=<2->] (M) {%
-    \textbf{Causal mechanism}\\[3pt]
-    how the data\\were generated};
+  \node[align=center,right=1.0cm of Q,visible on=<2->] (M) {%
+    \textbf{Data-generating}\\\textbf{mechanism}\\[3pt]
+    cause-effect relationship\\between variables};
   \draw[arr,visible on=<2->] (Q) -- (M);
   \begin{scope}[visible on=<3->]
-    \node[var,right=1.3cm of M,yshift=-0.7cm] (T) {Smoking};
+    \node[var,right=1.0cm of M,yshift=-0.7cm] (T) {Smoking};
     \node[var,right=1.1cm of T] (R) {Death};
     \node[var] (S) at ($(T)!0.5!(R)+(0,1.6)$) {Age};
     \draw[cause] (S) -- (T); \draw[cause] (S) -- (R); \draw[cause] (T) -- (R);
@@ -126,51 +129,73 @@
   \end{scope}
 \end{tikzpicture}
 
-\vspace{1.6em}
-\visible<3->{\takeaway{A causal graph represents the mechanism that generated our data}}
+\vspace{1.2em}
+\begin{tabular}{@{}l@{\hspace{1.2em}}l@{}}
+  \visible<3->{\textbf{Rung 2}} & \visible<3->{the causal graph, plus data} \\[3pt]
+  \visible<4->{\color{black!50}\textbf{Rung 3}} & \visible<4->{\color{black!50}the full mechanism, noise terms included}
+\end{tabular}
+
+\vspace{1.2em}
+\visible<5->{\takeaway{This workshop stays on rung 2: a causal graph plus data}}
 
 \note{
   \begin{itemize}
-    \item What lets us climb is a model of the mechanism. The models of
-          section 1 learned associations (rung 1): the regression said smokers
-          live longer, the correlation said knocking down TPX2 would lower
-          NUF2. Associations do not tell us what an action does.
-    \item To answer a what-if question we need the true causal mechanism
-          behind the data: what sets each variable. For the Whickham women,
-          age decided who smoked (the older ones grew up when few women
-          smoked), and age and smoking together shape who dies.
-    \item We represent that mechanism with a causal graph. This section: the
-          properties of a causal graph, how to interpret its shape, how to
-          quantify its arrows, and what happens when we intervene.
+    \item To climb the ladder we need to know the data-generating
+          mechanism: the cause-effect relationships between the variables.
+          The models of section 1 learned associations (rung 1): the
+          regression said smokers live longer, the correlation said knocking
+          down TPX2 would lower NUF2. Associations do not tell us what an
+          action does.
+    \item For the Whickham women, age decided who smoked (the older ones
+          grew up when few women smoked), and age and smoking together shape
+          who dies.
+    \item Rung 2 does not need every detail of the mechanism. Its shape, the
+          causal graph, says which variables cause which; the data supply the
+          strengths (one table per node, later in this section). That answers
+          ``if everyone smoked, would more die?'' when every variable of the
+          graph is observed; Part 2 asks what happens when some are not.
+    \item Rung 3 asks about one woman we have already seen: would she have
+          died, had she not smoked? To replay her life we need the full
+          mechanism, including her noise terms: everything about her that we
+          never observe and that also decided her outcome. The next slide
+          gives them a symbol. They are rarely known.
+    \item This workshop stays on rung 2: every what-if question from here on
+          is about doing. The backup slide ``Would They Have Bought Anyway?''
+          shows a rung-3 question.
   \end{itemize}
 }
 \end{frame}
 
 % ============================================================ subsection 1
-\subsection{Properties of Causal Graphs}
+\subsection{Causal Graphs and Their Properties}
 
 \begin{frame}{What Is a Causal Graph?}
 \begin{columns}[c]
 \begin{column}{0.54\textwidth}
   \centering
-  \begin{tikzpicture}[mech/.style={ann,font=\footnotesize,text=mblue}]
+  \begin{tikzpicture}
     \node[var] (S) at (2.4,2.4) {Age};
     \node[var] (T) at (0,0) {Smoking};
     \node[var] (R) at (4.8,0) {Death};
     \draw[cause] (S) -- (T);
     \draw[cause] (S) -- (R);
     \draw[cause] (T) -- (R);
-    \node[mech,visible on=<2->,above=3pt of S] {birth year: 82\% under 65};
-    \node[mech,visible on=<3->,below=3pt of T] {habits of\\her generation};
-    \node[mech,visible on=<4->,below=3pt of R] {body responds to\\age and smoking};
   \end{tikzpicture}
+
+  \vspace{0.8em}
+  \visible<2->{%
+  $\begin{aligned}
+    \text{Age}     &:= f_A(U_A)\\
+    \text{Smoking} &:= f_S(\text{Age}, U_S)\\
+    \text{Death}   &:= f_D(\text{Age}, \text{Smoking}, U_D)
+  \end{aligned}$}
 \end{column}
 \begin{column}{0.44\textwidth}
   \begin{itemize}
     \item Node: a variable
     \item Arrow: who \alert{listens} to whom
   \end{itemize}
-  \begin{block}<5->{Causal graph}
+  \begin{block}<3->{Causal graph}
     A DAG $\mathcal{G}$ in which each variable is set by its own mechanism
     \[ V_i := f_i\big(\mathrm{Pa}(V_i),\, U_i\big), \]
     with independent noise terms $U_i$.
@@ -180,18 +205,22 @@
 
 \note{
   \begin{itemize}
-    \item The smoking graph of the previous slide, one node at a time. Think
-          of each variable as produced by its own little mechanism.
-    \item Age is set by the birth year: 82\% of the 1,314 women were under
-          65 at the survey. It listens to nothing in our graph.
-    \item Smoking is set by habit, which depends on the generation: half of
-          the women under 65 smoked, but only a fifth of those 65 and over.
-    \item Death is set by the body, which responds to both age and
-          smoking.
-    \item The graph records only who listens to whom. Formally: a structural
-          causal model, one assignment per variable, with independent noise
-          $U_i$ for everything we do not model. Acyclic: no variable listens
-          to itself, even indirectly.
+    \item A node is a variable. An arrow says the variable at its head
+          listens to the one at its tail: its value is set, in part, by it.
+          Age affects smoking (the older women grew up when few women
+          smoked) and death; smoking affects death.
+    \item The same graph as equations: each variable is a function of the
+          variables it listens to, its parents, and of its own noise term
+          $U$, everything else that sets it and that we do not model. Age
+          has no parents here, so only $U_A$.
+    \item The graph fixes which variables enter each $f$, not what $f$ is.
+          From data we will estimate what each equation implies, one table
+          per node, such as $P(\text{Smoking} \mid \text{Age})$ (From Arrows
+          to Numbers).
+    \item In general: a structural causal model, one assignment per
+          variable, with independent noise terms $U_i$: the noise terms rung
+          3 would need. Acyclic: no variable listens to itself, even
+          indirectly.
   \end{itemize}
 }
 \end{frame}
@@ -239,7 +268,7 @@
 
 % ============================================================ subsection 2: seeing (paths and valves), then doing (4_interventions_confounding.tex)
 % valve icons (P&ID convention): hollow = open, filled = shut
-\subsection{Interpreting the Causal Graph}
+\subsection{What a Graph Says About Data}
 
 \begin{frame}{Chains: Fixing the Mediator Stops the Flow}
 \begin{columns}[c]
@@ -313,11 +342,13 @@
 \end{column}
 \begin{column}{0.48\textwidth}
   \centering
+  % the second tick label appears with its bar (an empty labelled slot reads as zero)
+  \alt<2->{\def\forklabel{given phase score}}{\def\forklabel{}}%
   \begin{tikzpicture}
     \begin{axis}[ybar,width=6.0cm,height=4.8cm,bar width=1.0cm,bar shift=0pt,
         ymin=0,ymax=0.32,ylabel={correlation},clip=false,
         xmin=0.4,xmax=2.6,xtick={1,2},
-        xticklabels={all cells,{same score}},
+        xticklabels={all cells,\forklabel},
         yticklabel style={/pgf/number format/fixed},scaled y ticks=false,
         axis lines=left,
         tick label style={font=\footnotesize},label style={font=\footnotesize}]
@@ -327,7 +358,7 @@
       \node[visible on=<2->,anchor=south,font=\footnotesize] at (axis cs:2,0.13) {0.13};
     \end{axis}
   \end{tikzpicture}
-  \par{\footnotesize\color{black!55}\visible<2->{score: 7 other mitosis genes}}
+  \par{\footnotesize\color{black!55}\visible<2->{phase score: mean of 7 other mitosis genes}}
 \end{column}
 \end{columns}
 \source{Data: K562 Perturb-seq, 10,691 control cells (Replogle et al., Cell 2022); G2/M marker genes from Tirosh et al., Science 2016.}
@@ -341,9 +372,12 @@
           together.
     \item Condition on the phase: compare cells at the same point of the
           cycle. We cannot see the phase directly, but seven other mitosis
-          (G2/M) genes track it. Their average is a cell-cycle score.
-    \item Given the score, the correlation halves, to 0.13. Same rule as the
-          chain: conditioning on the middle of a fork shuts the valve.
+          (G2/M) genes track it. Their average is a phase score (the
+          cell-cycle score of notebook 03).
+    \item Given the phase score, the correlation halves, to 0.13 (a partial
+          correlation: the score's linear effect removed from both genes).
+          Same rule as the chain: conditioning on the middle of a fork shuts
+          the valve.
     \item Why only half: the score measures the phase imperfectly (and the
           genes may share other causes), so the valve shuts only partly. A
           confounder measured with error leaves part of the back door open;
@@ -607,7 +641,7 @@
 \end{frame}
 
 % ============================================================ subsection 3: quantifying (interventions follow in 4_interventions_confounding.tex)
-\subsection{Quantifying the Causal Graph}
+\subsection{From Arrows to Numbers}
 
 % parameterization after the graphical interpretation: the tables give each arrow its strength
 \begin{frame}{Quantifying the Arrows: One Table per Node}
