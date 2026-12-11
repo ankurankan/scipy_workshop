@@ -1,0 +1,591 @@
+% 4_choosing_the_comparison.tex -- Section 2: Answering "What If?" with Causal Graphs,
+% part 2 (0:20-0:45 with part 1). No \section of its own. Included from main.tex via
+% \input. (Was 4_interventions_confounding.tex; reworked on 2026-12-11.)
+% Subsection Choosing the Right Comparison: the same move (comparing within a group) is
+% right in Example 1 and wrong in Example 2; the valves (chain; the fork at age, a back
+% door; the collider at low weight), d-separation, and the income graph. Subsection
+% Limits of Observational Data: Example 4's common cause, measured only by a proxy, and
+% Fisher's hidden gene. Then what the graph gave us in each example, and the hands-on.
+
+% ============================================================ subsection 2
+\subsection{Choosing the Right Comparison}
+
+% the bridge from section 1: comparing within a group fixed Example 1 and created the
+% bias in Example 2; the numbers look alike, the arrows differ (Pearl, Am. Stat. 2014)
+\begin{frame}{The Same Move, Opposite Verdicts}
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+  \centering
+  \textbf{Example 1: compare within age}\\[0.8em]
+  \begin{tikzpicture}
+    \node[obsvar] (A) at (0,1.4) {Age};
+    \node[var] (S) at (-1.7,0) {Smoking};
+    \node[var] (D) at (1.7,0) {Death};
+    \draw[cause] (A) -- node[ann,above left,visible on=<3->]{\alert{causes smoking}} (S);
+    \draw[cause] (A) -- (D); \draw[cause] (S) -- (D);
+  \end{tikzpicture}\\[0.8em]
+  smokers die less overall,\\
+  more within each age\\[0.5em]
+  {\color{posgreen}\textbf{right:} the causal answer}
+\end{column}
+\begin{column}{0.48\textwidth}
+\begin{uncoverenv}<2->
+  \centering
+  \textbf{Example 2: compare within weight}\\[0.8em]
+  \begin{tikzpicture}
+    \node[obsvar] (L) at (0,1.4) {Low weight};
+    \node[var] (S) at (-1.7,0) {Smoking};
+    \node[var] (D) at (1.7,0) {Death};
+    \node[latvar] (O) at (1.9,2.5) {Other causes};
+    \draw[cause] (S) -- node[ann,above left,visible on=<3->]{\alert{caused by smoking}} (L);
+    \draw[cause] (L) -- (D); \draw[cause] (S) -- (D);
+    \draw[latcause] (O) -- (L); \draw[latcause] (O.east) to[out=-20,in=60] (D.north east);
+  \end{tikzpicture}\\[0.8em]
+  smokers' babies die more overall,\\
+  less among small babies\\[0.5em]
+  {\color{mred}\textbf{wrong:} it creates the bias}
+\end{uncoverenv}
+\end{column}
+\end{columns}
+\vspace{0.8em}
+\visible<4->{\takeaway{The numbers look alike; the arrows decide}}
+
+\note{
+  \begin{itemize}
+    \item Section 1 told each example's story. Two of them used the same move
+          with opposite results. Example 1: comparing within age groups fixed
+          the model (smokers die more in every age group). Example 2: comparing
+          within a group, the small babies, created the paradox.
+    \item In the numbers the two look alike: an association that reverses
+          when you split by a third variable. No statistic of the data tells
+          them apart (Pearl, \emph{Understanding Simpson's paradox}, Am.\
+          Stat.\ 2014).
+    \item Overlay 3: what differs is the direction of one arrow. Age is a
+          cause of smoking: it was there first. Low weight is an effect of
+          smoking, and of other causes nobody recorded.
+    \item The stories of section 1 were hindsight: we knew the answer and
+          went looking for the reason. The next slides turn the arrows into a
+          rule that decides before we know the answer, and that pgmpy can
+          apply to any graph.
+  \end{itemize}
+}
+\end{frame}
+
+% valve icons (P&ID convention): hollow = open, filled = shut
+\begin{frame}{Chains: Fixing the Mediator Stops the Flow}
+\begin{columns}[c]
+\begin{column}{0.52\textwidth}
+  \centering
+  \begin{tikzpicture}[var/.append style={minimum width=1.7cm}]
+    \node[var] (S) at (0,0) {Smoking};
+    \node[var,alt=<2->{obsvar}{}] (T) at (2.6,0) {Tar};
+    \node[var] (C) at (5.2,0) {Cancer};
+    \draw[cause] (S) -- (T); \draw[cause] (T) -- (C);
+    \pic[visible on=<1>] at ([yshift=0.5cm]T.north) {valve=open};
+    \pic[visible on=<2->] at ([yshift=0.5cm]T.north) {valve=shut};
+    \node[ann,font=\footnotesize,visible on=<2->,anchor=north] at ([yshift=-0.15cm]T.south) {same tar level};
+  \end{tikzpicture}
+  \par\vspace{1.4em}
+  $S \not\ci C$ \qquad \visible<2->{$S \ci C \mid T$}
+\end{column}
+\begin{column}{0.46\textwidth}
+  \begin{itemize}
+    \item Association flows along paths
+    \item Each middle node is a \alert{valve}
+    \item<2-> Same tar level: conditioning shuts it
+  \end{itemize}
+  \vspace{0.4em}
+  \begin{tikzpicture}
+    \pic at (0,0) {valve=open};  \node[anchor=west,font=\footnotesize] at (0.3,0) {open: lets association through};
+    \pic at (0,-0.55) {valve=shut}; \node[anchor=west,font=\footnotesize] at (0.3,-0.55) {shut: blocks it};
+  \end{tikzpicture}
+\end{column}
+\end{columns}
+
+\vspace{1em}
+\source{J. Pearl, \emph{Causality}, 2nd ed., Cambridge University Press, 2009 (textbook example, assuming tar is the only route).}
+
+\note{
+  \begin{itemize}
+    \item Why is the same move right in Example 1 and wrong in Example 2? Read
+          the paths of the graph: which variables move together, and why. A picture to
+          carry through the section: association is like water in pipes. Two variables are associated if water can get from one
+          to the other along some path in the graph, whichever way the
+          arrows point. Every node in the middle of a path acts as a valve.
+    \item The simplest path, a chain: smoking causes tar deposits, tar causes
+          cancer. The valve at tar is open, so smokers get more cancer.
+    \item Now compare only people with the same amount of tar in their
+          lungs (shaded: we condition on it). Within that group, knowing
+          who smoked tells you nothing more about cancer. Formally:
+          $S \not\ci C$ but $S \ci C \mid T$. Conditioning on the middle of
+          a chain shuts the valve.
+    \item Caveat for the textbook: this assumes tar is the only route from
+          smoking to cancer. Next, the other two patterns: the fork of
+          Example 1 and the collider of Example 2.
+  \end{itemize}
+}
+\end{frame}
+
+% Example 1: the fork at age is a back door; conditioning on age shuts it
+\begin{frame}{Example 1: Why Adjusting for Age Was Right}
+\begin{columns}[c]
+\begin{column}{0.46\textwidth}
+  \centering
+  \begin{tikzpicture}[hl/.style={line width=4pt,line cap=round,opacity=0.35}]
+    \node[var,alt=<5->{obsvar}{}] (S) at (0,1.5) {Age};
+    \node[var] (T) at (-2,0) {Smoking};
+    \node[var] (R) at (2,0) {Death};
+    \begin{scope}[on background layer]
+      \draw[hl,posgreen] (T.east) -- (R.west);
+      \draw[hl,mred,visible on=<2->] (T.north) -- (S.west) -- (S.east) -- (R.north);
+    \end{scope}
+    \draw[cause] (S) -- (T); \draw[cause] (S) -- (R); \draw[cause] (T) -- (R);
+    \pic[visible on=<2-4>] at ([yshift=0.45cm]S.north) {valve=open};
+    \pic[visible on=<5->] at ([yshift=0.45cm]S.north) {valve=shut};
+    \node[ann,font=\footnotesize,text=posgreen,below=4pt] at ($(T)!0.5!(R)$) {causal path};
+    \node[ann,font=\footnotesize,text=mred,visible on=<2->,anchor=south] at ([yshift=0.75cm]S.north) {back door};
+  \end{tikzpicture}
+\end{column}
+\begin{column}{0.52\textwidth}
+  \begin{itemize}
+    \item<3-> Seeing, both paths: .24 vs .31
+    \item<4-> Doing, causal path only: .31 vs .26
+    \item<5-> Or compare within age groups
+  \end{itemize}
+\end{column}
+\end{columns}
+
+\vspace{0.8em}
+\begin{block}<6->{Back-door path}
+  A path from $S$ to $D$ that starts with an arrow \emph{into} $S$.
+\end{block}
+
+\vspace{0.4em}
+\visible<7->{\takeaway{Comparing within age shuts the back door: adjusting was right}}
+
+\note{
+  \begin{itemize}
+    \item Example 1: why was adding age to the regression right? Why do
+          seeing and doing differ? Two paths connect smoking and death. The green one is the effect. The red one goes out the back
+          door of smoking, through age: a fork, open.
+    \item Seeing measures everything that flows between the two variables,
+          so it mixes the effect with the back-door association: smokers
+          died less often than non-smokers (.24 vs .31), and smoking looks
+          protective.
+    \item Doing cuts the arrow into smoking, which removes the back door:
+          everyone smoking against nobody smoking, .31 vs .26 (the
+          graph-surgery sums). Smoking adds about 5 points; it harms.
+    \item Overlay 5: shut the back door instead by conditioning on age
+          (compare within each age group; shaded): the middle of a fork, so its
+          valve shuts, and observational data give the doing answer. Which variables shut every back door
+          is the Identification block.
+    \item Overlay 6, the definition: a back-door path starts with an arrow
+          into the treatment. A common cause like age opens one; that is
+          what confounding means.
+    \item Last overlay: this is the Whickham reversal from the start.
+          The overall table goes through the back door, the age-group table
+          shuts it. The graph says which table answers ``what does smoking
+          do?''
+  \end{itemize}
+}
+\end{frame}
+
+% data: NCHS 1991 births with smoking, weight and the 22 anomaly boxes recorded
+% (data/birth_defects_1991.csv, built by data/birth_defects_1991.py)
+\begin{frame}{Example 2: Why Restricting to Small Babies Was Wrong}
+\begin{columns}[c]
+\begin{column}{0.5\textwidth}
+  \centering
+  \begin{tikzpicture}[var/.append style={minimum width=1.6cm}]
+    \node[var,alt=<2->{obsvar}{}] (L) at (2.2,0) {Low weight};
+    \node[var] (S) at (0,1.5) {Smoking};
+    \node[var] (D) at (4.4,1.5) {Defects};
+    \draw[cause] (S) -- (L); \draw[cause] (D) -- (L);
+    \draw[->,black!30] (S) -- node[ann,above] {weak} (D);
+    \pic[visible on=<1>] at ([yshift=-0.45cm]L.south) {valve=shut};
+    \pic[visible on=<2->] at ([yshift=-0.45cm]L.south) {valve=open};
+  \end{tikzpicture}
+  \par\vspace{1em}
+  \visible<2->{$S \not\ci D \mid L$}
+  \par\vspace{0.8em}
+  \visible<3->{non-smoker's small baby: defect likelier}
+\end{column}
+\begin{column}{0.48\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[ybar,width=6.4cm,height=4.9cm,bar width=0.6cm,
+        ymin=0,ymax=62,ylabel={defects per 1,000 births},
+        xmin=0.45,xmax=2.55,xtick={1,2},bar shift=0pt,clip=false,
+        xticklabels={all babies,low weight},axis lines=left,
+        legend style={font=\footnotesize,draw=none,at={(0.02,0.98)},anchor=north west},
+        legend cell align=left,area legend,
+        tick label style={font=\footnotesize},label style={font=\footnotesize}]
+      \addplot[fill=black!12,draw=black!60] coordinates {(0.82,18.2)};
+      \addplot[fill=black!45,draw=black!60] coordinates {(1.18,20.6)};
+      \addplot[visible on=<2->,fill=black!12,draw=black!60,forget plot] coordinates {(1.82,48.0)};
+      \addplot[visible on=<2->,fill=black!45,draw=black!60,forget plot] coordinates {(2.18,44.5)};
+      \legend{non-smokers,smokers}
+      \node[anchor=south,font=\footnotesize] at (axis cs:0.82,18.2) {18.2};
+      \node[anchor=south,font=\footnotesize] at (axis cs:1.18,20.6) {20.6};
+      \node[visible on=<2->,anchor=south,font=\footnotesize] at (axis cs:1.82,48.0) {48.0};
+      \node[visible on=<2->,anchor=south,font=\footnotesize] at (axis cs:2.18,44.5) {44.5};
+    \end{axis}
+  \end{tikzpicture}
+  \par{smokers $\div$ non-smokers: 1.13\visible<2->{$\;\rightarrow\;$\alert{0.93}}}
+\end{column}
+\end{columns}
+\source{Data: NCHS 1991 linked births (via NBER), 2.87 million births with all anomaly boxes recorded.}
+
+\note{
+  \begin{itemize}
+    \item Example 2: why was comparing only small babies wrong? The
+          birth-weight paradox, now with one of the other causes recorded:
+          birth defects. Smoking and defects both make
+          babies small: low weight is a collider. A collider valve is shut on
+          its own.
+    \item Across all 2.87 million births, smokers' babies have slightly
+          \emph{more} defects (20.6 vs.\ 18.2 per 1,000, ratio 1.13;
+          maternal smoking is linked to a few defects such as clefts,
+          Hackshaw et al., Hum.\ Reprod.\ Update 2011): the thin grey
+          arrow. The shut valve is about the other path, through low
+          weight.
+    \item Look only at low-weight babies and it flips: 44.5 vs.\ 48.0, ratio
+          0.93. Conditioning on the collider added a negative association,
+          strong enough to reverse the weak positive one.
+    \item Intuition, explaining away: a small baby needs a reason. If the
+          mother smoked, smoking explains it; if she did not, a defect
+          becomes the likelier explanation. Defects are deadly (284 vs.\ 60
+          deaths per 1,000 low-weight babies with and without one), so they
+          are one reason low-weight babies of non-smokers die more often.
+          Only one: among low-weight babies with no recorded defect,
+          smokers' babies still die less (51 vs.\ 63 per 1,000). Other
+          unrecorded causes of low weight carry most of the paradox.
+    \item The opposite of Example 1: there, conditioning on the middle (a
+          fork) shut a path; here, conditioning on the middle (a collider)
+          opens one. Same move, opposite verdict.
+  \end{itemize}
+}
+\end{frame}
+
+% summary of the three valves + formal definition
+\begin{frame}{Three Valves, One Rule}
+\begin{columns}[c]
+\begin{column}{0.47\textwidth}
+  \centering
+  \begin{tikzpicture}[v/.style={circle,draw=black!50,fill=black!4,minimum size=0.42cm,inner sep=0pt},
+                      vz/.style={v,fill=black!35,draw=black!70},
+                      a/.style={->,thick,black!65,shorten >=1pt,shorten <=1pt}]
+    \node[font=\footnotesize\bfseries] at (2.1,0.75) {middle free};
+    \node[font=\footnotesize\bfseries] at (4.6,0.75) {conditioned};
+    \foreach \y/\lab in {0/Chain,-1.1/Fork,-2.2/Collider}
+      \node[font=\footnotesize,anchor=east] at (0.6,\y) {\lab};
+    % chain
+    \node[v] (c1) at (1.3,0) {}; \node[v] (c2) at (2.1,0) {}; \node[v] (c3) at (2.9,0) {};
+    \draw[a] (c1) -- (c2); \draw[a] (c2) -- (c3);
+    \node[v] (d1) at (3.8,0) {}; \node[vz] (d2) at (4.6,0) {}; \node[v] (d3) at (5.4,0) {};
+    \draw[a] (d1) -- (d2); \draw[a] (d2) -- (d3);
+    % fork
+    \node[v] (c1) at (1.3,-1.1) {}; \node[v] (c2) at (2.1,-1.1) {}; \node[v] (c3) at (2.9,-1.1) {};
+    \draw[a] (c2) -- (c1); \draw[a] (c2) -- (c3);
+    \node[v] (d1) at (3.8,-1.1) {}; \node[vz] (d2) at (4.6,-1.1) {}; \node[v] (d3) at (5.4,-1.1) {};
+    \draw[a] (d2) -- (d1); \draw[a] (d2) -- (d3);
+    % collider
+    \node[v] (c1) at (1.3,-2.2) {}; \node[v] (c2) at (2.1,-2.2) {}; \node[v] (c3) at (2.9,-2.2) {};
+    \draw[a] (c1) -- (c2); \draw[a] (c3) -- (c2);
+    \node[v] (d1) at (3.8,-2.2) {}; \node[vz] (d2) at (4.6,-2.2) {}; \node[v] (d3) at (5.4,-2.2) {};
+    \draw[a] (d1) -- (d2); \draw[a] (d3) -- (d2);
+    % valves
+    \foreach \y in {0,-1.1} { \pic at (2.1,\y+0.42) {valve=open}; \pic at (4.6,\y+0.42) {valve=shut}; }
+    \pic at (2.1,-2.2+0.42) {valve=shut}; \pic at (4.6,-2.2+0.42) {valve=open};
+    \draw[black!20] (3.35,0.55) -- (3.35,-2.55);
+  \end{tikzpicture}
+  \par\vspace{0.5em}
+  {\footnotesize grey: conditioned on}
+\end{column}
+\begin{column}{0.51\textwidth}
+  \begin{block}<2->{$d$-separation}
+    A path is \alert{blocked} by a set $Z$ if it has
+    \begin{itemize}
+      \item a chain or fork whose middle is in $Z$, or
+      \item a collider with neither it nor its descendants in $Z$.
+    \end{itemize}
+    $X \dsep Y \mid Z$ if $Z$ blocks every path between $X$ and $Y$.
+  \end{block}
+  \begin{block}<3->{Global Markov property}
+    $X \dsep Y \mid Z$ in $\mathcal{G}$ $\;\Rightarrow\;$ $X \ci Y \mid Z$ in every $P$ that factorizes over $\mathcal{G}$.
+  \end{block}
+\end{column}
+\end{columns}
+
+\note{
+  \begin{itemize}
+    \item The three valves on one slide. Chains and forks are open until
+          you condition on the middle; colliders are shut until you do.
+    \item A long path is a series of valves: water gets through only if
+          every valve along it is open. One shut valve blocks the path.
+    \item $d$-separation is this rule written down: $X$ and $Y$ are
+          $d$-separated by $Z$ if every path between them has at least one
+          shut valve. Note the descendants: conditioning on a child of a
+          collider (e.g.\ a hospital record of low weight) also opens it.
+    \item The payoff: if the graph says $d$-separated, the data must show
+          independence. Reading independences off the graph needs no data
+          and no numbers.
+  \end{itemize}
+}
+\end{frame}
+
+% the rules on the (illustrative) income graph; sets up "good and bad controls"
+\begin{frame}{Reading the Income Graph}
+\begin{columns}[c]
+\begin{column}{0.56\textwidth}
+  \centering
+  \begin{tikzpicture}[hl/.style={line width=4pt,line cap=round,opacity=0.35}]
+    \incomegraph[alt=<5->{obsvar}{}]
+    \begin{scope}[on background layer]
+      % causal paths
+      \draw[hl,posgreen,visible on=<2->] (E.center) -- (I.center);
+      \draw[hl,posgreen,visible on=<2->] (E.center) -- (O.center) -- (I.center);
+      % back door through age
+      \draw[hl,mred,visible on=<3->] (E.center) -- (A.center);
+      \draw[hl,mred,visible on=<3->] (A.west) .. controls (-1.9,2.6) and (-1.7,-0.6) .. (I.west);
+      % through the collider occupation
+      \draw[hl,black!60,visible on=<4->] (S.center) -- (O.center);
+      \draw[hl,black!60,visible on=<4->] (S.east) .. controls (6.2,2.6) and (6.0,-0.6) .. (I.east);
+    \end{scope}
+    \pic[visible on=<3->] at ([yshift=0.42cm]A.north) {valve=open};
+    \pic[visible on=<4>] at ([yshift=0.42cm]O.north) {valve=shut};
+    \pic[visible on=<5->] at ([yshift=0.42cm]O.north) {valve=open};
+    \pic[visible on=<5->] at ([xshift=-0.45cm,yshift=-0.42cm]O.south) {valve=shut};
+  \end{tikzpicture}
+\end{column}
+\begin{column}{0.42\textwidth}
+  \begin{itemize}
+    \item<2-> {\color{posgreen}Causal}: Education $\rightarrow$ Income
+    \item<3-> {\color{mred}Fork} at Age: open
+    \item<4-> Collider at Occupation: shut
+    \item<5-> Control for Occupation: \alert{both flip}
+  \end{itemize}
+\end{column}
+\end{columns}
+
+\note{
+  \begin{itemize}
+    \item One more use of the rule, the one the rest of the workshop builds
+          on. The question for the income data: how much does education
+          change income? List every path between the two and read its
+          valves.
+    \item Green, causal: education to income directly, and through
+          occupation. These carry the effect we want.
+    \item Red: education $\leftarrow$ age $\rightarrow$ income. A fork,
+          open: part of the education--income association is just age. (A back
+          door, as age was for smoking.)
+    \item Grey: education $\rightarrow$ occupation $\leftarrow$ sex
+          $\rightarrow$ income. Occupation is a collider on this path, so it
+          is shut.
+    \item Now ``control for occupation'', as many regressions do: it shuts
+          the causal path through occupation \emph{and} opens the collider.
+          The estimate gets worse on both counts. This is the bad-control
+          problem we solve in the Identification block.
+  \end{itemize}
+}
+\end{frame}
+
+% ============================================================ subsection 3
+\subsection{Limits of Observational Data}
+
+% numbers: data/k562_genes.csv, 10,691 control cells; partial correlation given the mean
+% of the 7 other G2/M genes (CDK1, NDC80, SMC4, TTK, RANGAP1, CKAP5, CENPE); notebook 02, section 9
+\begin{frame}{Example 4: Why Seeing Misled}
+\begin{columns}[c]
+\begin{column}{0.5\textwidth}
+  \centering
+  \begin{tikzpicture}[var/.append style={minimum width=1.6cm}]
+    \node[latvar] (C) at (2.2,1.5) {Cell-cycle phase};
+    \node[var] (T) at (0,0) {TPX2};
+    \node[var] (N) at (4.4,0) {NUF2};
+    \node[obsvar,visible on=<2->] (P) at (2.2,0) {Phase score};
+    \draw[latcause] (C) -- (T); \draw[latcause] (C) -- (N);
+    \draw[latcause,visible on=<2->] (C) -- (P);
+    \pic[visible on=<1>] at ([yshift=0.45cm]C.north) {valve=open};
+    \pic[visible on=<2->] at ([yshift=0.45cm]C.north) {valve=partly};
+  \end{tikzpicture}
+  \par\vspace{1.2em}
+  $\text{TPX2} \not\ci \text{NUF2}$ \qquad \visible<2->{$\text{TPX2} \ci \text{NUF2} \mid \text{phase}$}
+\end{column}
+\begin{column}{0.48\textwidth}
+  \centering
+  % the second tick label appears with its bar (an empty labelled slot reads as zero)
+  \alt<2->{\def\forklabel{given phase score}}{\def\forklabel{}}%
+  \begin{tikzpicture}
+    \begin{axis}[ybar,width=6.0cm,height=4.8cm,bar width=1.0cm,bar shift=0pt,
+        ymin=0,ymax=0.32,ylabel={correlation},clip=false,
+        xmin=0.4,xmax=2.6,xtick={1,2},
+        xticklabels={all cells,\forklabel},
+        yticklabel style={/pgf/number format/fixed},scaled y ticks=false,
+        axis lines=left,
+        tick label style={font=\footnotesize},label style={font=\footnotesize}]
+      \addplot[fill=black!35,draw=black!60] coordinates {(1,0.27)};
+      \addplot[visible on=<2->,fill=black!15,draw=black!60] coordinates {(2,0.13)};
+      \node[anchor=south,font=\footnotesize] at (axis cs:1,0.27) {0.27};
+      \node[visible on=<2->,anchor=south,font=\footnotesize] at (axis cs:2,0.13) {0.13};
+    \end{axis}
+  \end{tikzpicture}
+  \par\visible<2->{\color{black!55}score: mean of 7 mitosis genes}
+  \par\visible<3->{\alert{a noisy proxy: the valve shuts partly}}
+\end{column}
+\end{columns}
+\source{Data: K562 Perturb-seq, 10,691 control cells (Replogle et al., Cell 2022); G2/M marker genes from Tirosh et al., Science 2016.}
+
+\note{
+  \begin{itemize}
+    \item Example 4: why did seeing ($-45\%$) mislead about doing ($-2\%$)?
+          TPX2 and NUF2 are correlated ($r = 0.27$), though knocking either one
+          down leaves the other unchanged. Both
+          are mitosis genes; the cell-cycle phase drives both. A fork, like age
+          in Example 1, with the phase in the middle: the valve is open, so the two genes move
+          together. The phase is dashed: no cell records it.
+    \item The rule: conditioning on the middle of a fork shuts the valve, so
+          the graph says TPX2 $\ci$ NUF2 given the phase, cells at the same
+          point of the cycle. We cannot see the phase, but seven other
+          mitosis (G2/M) genes track it. Their average is a phase score (the
+          cell-cycle score of notebook 02), shaded: we condition on it.
+    \item Given the phase score, the correlation halves, to 0.13 (a partial
+          correlation: the score's linear effect removed from both genes).
+          Lower, not zero: notebook 02's test still rejects independence.
+    \item Overlay 3, why only half: the score measures the phase imperfectly
+          (and the genes may share other causes), so the valve shuts only
+          partly. A confounder measured with error leaves part of the back
+          door open; that remainder acts like a hidden common cause.
+  \end{itemize}
+}
+\end{frame}
+
+\begin{frame}{Hidden Common Causes}
+\begin{columns}[c]
+\begin{column}{0.48\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \node[var] (Sm) at (0,0) {Smoking};
+    \node[var] (C) at (3.4,0) {Lung cancer};
+    \node[latvar] (G) at (1.7,1.4) {Gene};
+    \draw[latcause] (G) -- (Sm);
+    \draw[latcause] (G) -- (C);
+    \draw[cause] (Sm) -- node[below,font=\large\bfseries,mred]{?} (C);
+    \begin{scope}[visible on=<3->,yshift=-2.5cm]
+      \node[var] (Sm2) at (0,0) {Smoking};
+      \node[var] (C2) at (3.4,0) {Lung cancer};
+      \draw[cause] (Sm2) -- (C2);
+      \draw[<->,thick,dashed,mpurp] (Sm2) to[bend left=35] (C2);
+      \node[ann,font=\footnotesize] at (1.7,-0.7) {hidden common cause as $\leftrightarrow$};
+    \end{scope}
+  \end{tikzpicture}
+\end{column}
+\begin{column}{0.48\textwidth}
+  \begin{itemize}
+    \item Fisher: a gene causes both?
+    \item<2-> The gene was never measured
+    \item<2-> Data alone cannot rule it out
+  \end{itemize}
+\end{column}
+\end{columns}
+\source{R.\,A. Fisher, \emph{Cancer and smoking}, Nature 1958.}
+
+\note{
+  \begin{itemize}
+    \item Transition: age was recorded, so comparing within age shut its
+          back door; the cell cycle was measured only through a proxy, so the
+          valve shut partly. What if nobody measured the common cause at
+          all? For smoking, that was exactly the debate of the 1950s.
+    \item 1958: R.\,A. Fisher, the founder of modern statistics, argued that
+          a gene might make people both more likely to smoke and more likely
+          to get lung cancer. Then smoking would not cause cancer at all.
+    \item Nobody measured such a gene, so the observational data could not
+          rule it out: a fork with a hidden middle variable.
+    \item Example 3's choice to field first is the same problem: the pitch
+          and the dew drive it, and nobody records them. No analysis of the
+          match data can settle it; a randomized choice could.
+    \item Notation: a dashed bidirected edge stands for an unmeasured
+          common cause.
+    \item Teaser: in 1959 Cornfield and colleagues showed such a gene would
+          have to be at least nine times more common in smokers. That was the first
+          sensitivity analysis; we return to it, and to its modern version,
+          in Part 2, under sensitivity.
+    \item The same structure sits in our income data: ability and family
+          background plausibly raise both education and income, and the
+          census records neither.
+  \end{itemize}
+}
+\end{frame}
+
+% closing table of section 2: one row per motivating example (the toss twice: the coin
+% and the choice), what the graph says and the answer it leads to
+\begin{frame}{What a Causal Graph Gives Us}
+\centering
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}lll@{}}
+  \toprule
+  \textbf{Example} & \textbf{What the graph says} & \textbf{Answer} \\
+  \midrule
+  Smoking & age is a back door & adjust: $+5$ points \\
+  \uncover<2->{Birth weight} & \uncover<2->{low weight is a collider} & \uncover<2->{all babies: $1.54\times$} \\
+  \uncover<3->{Toss} & \uncover<3->{a coin: no back door} & \uncover<3->{toss winners: $51.6\%$} \\
+  \uncover<3->{Field first} & \uncover<3->{a back door nobody recorded} & \uncover<3->{needs an experiment} \\
+  \uncover<4->{TPX2 $\rightarrow$ NUF2} & \uncover<4->{the cell cycle drives both} & \uncover<4->{knockdown: $-2\%$} \\
+  \bottomrule
+\end{tabular}
+\vspace{1.4em}
+\visible<5->{\takeaway{The data gave the numbers; the graph said which ones to read}}
+
+\note{
+  \begin{itemize}
+    \item The four failures of section 1, answered. Smoking: age is a back
+          door, so compare within age; under intervention smoking adds 5
+          points of deaths. Birth weight: low weight is a collider, so do not
+          restrict to it; across all babies, smokers' babies die 1.54 times as
+          often.
+    \item Overlay 3, the toss: a coin, nothing points into it, so the plain
+          comparison is causal and the toss barely matters (51.6\%). The
+          choice to field first has a back door through conditions nobody
+          records; only a randomized choice could settle it.
+    \item Overlay 4, TPX2: the cell cycle drives both genes, so seeing misled;
+          the knockdown answers the what-if ($-2\%$, not $-45\%$).
+    \item Every answer needed data, but the graph decided which comparison to
+          compute, and when no comparison would do. Here the graphs were handed
+          to us or easy to argue for. For the census data nobody hands us one:
+          Part 1 builds it.
+  \end{itemize}
+}
+\end{frame}
+
+% end of section 2: notebooks/src/02_what_if_causal_graphs.py
+\begin{frame}{Hands-On: Answering ``What If?'' with Causal Graphs}
+\centering
+\handson{02\_what\_if\_causal\_graphs.ipynb}{
+  \item Now (\S1): the income graph's claims
+  \item Now (\S5): pgmpy answers Example 1's what-if
+  \item Now (\S8): read the income graph's paths
+  \item Later: the rest, one section per slide
+}
+
+\note{
+  \begin{itemize}
+    \item Live (about 8 minutes), the first pgmpy calls of the workshop:
+          \S1, \texttt{get\_independencies()} prints exactly the three claims
+          of ``Every Missing Arrow Is a Claim''; \S5, a do-query on the
+          Whickham tables answers Example 1 (0.31 if everyone smokes, 0.26 if
+          nobody does); \S8, \texttt{is\_dconnected} on four income-graph
+          queries. \S5 needs the tables of \S2: run all cells above it.
+    \item Take-home, in the order of the slides: multiply the Whickham tables
+          (0.0738); the simulator; the truncated factorization by hand; a coin
+          instead of age deciding who smokes; the back door with
+          \texttt{VariableElimination} and \texttt{CausalInference}.
+    \item Take-home, continued: a simulated collider and the 1991 births
+          (defects 48.0 vs.\ 44.5 per 1000 among low-weight babies); the
+          TPX2--NUF2 fork with \texttt{pgmpy.ci\_tests} (0.27, and 0.13 given
+          the cell-cycle score); Fisher's gene: smoking does nothing, yet
+          adjusting for age gives $+0.05$.
+    \item Adjustment sets and E-values come back in notebook 06 (Part 2);
+          the faithfulness example (backup slide) is in notebook 04.
+  \end{itemize}
+}
+\end{frame}

@@ -132,7 +132,8 @@ smoker      -0.075
           died?'', and we used it for a doing question, ``what does smoking
           do?''. Adding age to the regression flips the sign (smoker: $+5.4$
           points, notebook 01). Is adding a variable always the right move?
-          The next example says no.
+          The next example says no. (Why age was the right variable: section 2,
+          ``Example 1: Why Adjusting for Age Was Right''.)
   \end{itemize}
 }
 \end{frame}
@@ -212,7 +213,7 @@ smoker      -14.7
 \end{column}
 \end{columns}
 \vspace{0.6em}
-\visible<3->{\takeaway{Here adjusting creates the bias: the graph decides when to adjust}}
+\visible<3->{\takeaway{Adjusting fixed Example 1; here it creates the bias}}
 \source{S. Hern\'andez-D\'iaz, E.\,F. Schisterman, M.\,A. Hern\'an, \emph{The birth weight ``paradox'' uncovered?}, AJE 2006; data: NCHS 1991 linked births (via NBER).}
 
 \note{
@@ -228,11 +229,10 @@ smoker      -14.7
     \item Overlay 3: low birth weight is a common effect of smoking and the
           other causes. Comparing only within it makes smoking look
           protective. It returns as a \emph{collider}.
-    \item Whickham needed age in the comparison; here putting weight in
-          creates the bias. Both look like ``compare like with like'', and the
-          numbers cannot tell the two apart: what decides is how the data were
-          generated, which a causal graph draws (Pearl, \emph{Understanding
-          Simpson's paradox}, Am.\ Stat.\ 2014).
+    \item Overlay 3: Whickham needed age in the comparison; here putting
+          weight in creates the bias. Both look like ``compare like with
+          like''. What decides? Leave it open: section 2 answers it (``The
+          Same Move, Opposite Verdicts'').
   \end{itemize}
 }
 \end{frame}
@@ -328,7 +328,8 @@ p = 0.002
     \item Overlay 3: the model may even be right, but only a randomized
           choice could tell. Preview of two datasets we use later: the
           marketing emails were randomized, like the toss; education, in the
-          income data, was chosen, like the decision to field.
+          income data, was chosen, like the decision to field. Section 2
+          returns to the coin as graph surgery.
   \end{itemize}
 }
 \end{frame}

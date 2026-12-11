@@ -2,7 +2,7 @@
 
 The long version of the slides "Example 1: Does Smoking Help You Live Longer?",
 "Example 1: The Smokers Were Younger" (section 1), "An Intervention Is Graph
-Surgery" and "Confounding Is an Open Back Door" (section 4): the naive
+Surgery" and "Example 1: Why Adjusting for Age Was Right" (section 2): the naive
 comparison, the causal graph, the adjustment set from pgmpy, standardization by
 hand and with a fitted network, seeing vs doing, and what the answer assumes.
 """

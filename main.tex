@@ -278,12 +278,15 @@
 % #1 = section to highlight (0: none). Rows must match the \section titles.
 \newcommand{\workshopschedule}[1]{%
   \begin{tikzpicture}[x=0.04cm,y=0.6cm]
+    % 2026-12-11: section 2 grew from 20 to 25 minutes (reworked around what a graph
+    % can do); later rows shift by 5 until the compression round takes it back.
+    % The time ranges in the section files' header comments are not updated.
     \foreach \a/\b/\l/\s [count=\i] in {0/20/{When Prediction Misleads}/1,
-                                        20/40/{Answering ``What If?'' with Causal Graphs}/2,
-                                        40/105/{Part 1: Building the Causal Model}/3,
-                                        105/120/{Break}/-1,
-                                        120/170/{Part 2: Inference}/4,
-                                        170/180/{Wrap-up}/0} {
+                                        20/45/{Answering ``What If?'' with Causal Graphs}/2,
+                                        45/110/{Part 1: Building the Causal Model}/3,
+                                        110/125/{Break}/-1,
+                                        125/175/{Part 2: Inference}/4,
+                                        175/185/{Wrap-up}/0} {
       \ifnum\s=-1 \def\tc{black!40}\def\bc{black!12}%
       \else\ifnum#1=0 \def\tc{black}\def\bc{black!45}%
       \else\ifnum\s=#1 \def\tc{black}\def\bc{black!70}%
@@ -319,7 +322,7 @@
 % title as submitted with the SciPy India 2026 proposal
 \title[Asking ``What If?'': Hands-on Causal Analysis with pgmpy]{Asking ``What If?''}
 \subtitle{Hands-on Causal Analysis with pgmpy}
-\author[Ankan et al.]{Ankur Ankan \and Aryamann \and Avinash \and Mridul Jain}
+\author[Ankan et al.]{Ankur Ankan \and Aryaman Bahl \and Avinash \and Mridul Jain}
 \institute[]{}
 \date[]{SciPy India 2026 \\ \small Workshop}
 
@@ -329,7 +332,7 @@
 \input{sections/1_motivating_examples}
 \input{sections/2_unknown_graphs}
 \input{sections/3_causal_graphs}
-\input{sections/4_interventions_confounding}
+\input{sections/4_choosing_the_comparison}
 \input{sections/5_three_questions}
 \input{sections/6_building_the_graph}
 \input{sections/7_causal_discovery}
