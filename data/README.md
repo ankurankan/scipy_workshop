@@ -49,7 +49,8 @@ the deck directory, e.g. `python3 -I data/k562_knockouts.py <download>`.
   r(Erk, Akt) = 0.87, r(Mek, Erk) = 0.02.
 - Yeast knockout numbers (no data file): Maathuis et al., Nat. Methods 7:247
   (2010), text and Fig. 1; top 50 predictions, target = top 10% of effects:
-  IDA 33, Lasso 10, Elastic-net 8, random 5 +/- 2.1.
+  IDA 33, Lasso 10, Elastic-net 8, random 5 +/- 2.1. (Its slide was cut on
+  2026-12-11; section 7's notes cite the result.)
 - Regression slides (`make check` runs every listing and compares its printed
   output with the output box on the slide):
   - `kidney_stones.csv`: Charig et al. (BMJ 1986) as split by stone size in
@@ -109,7 +110,9 @@ the deck directory, e.g. `python3 -I data/k562_knockouts.py <download>`.
     = 0.13. Conditioning on all 620 other genes of the full CausalBench file
     leaves 0.08, so part of the association is not the measured cell cycle.
 - The fitted line on the Cage plot is computed by pgfplots
-  (`create col/linear regression`) from the same `.dat` file.
+  (`create col/linear regression`) from the same `.dat` file. (The Cage slide
+  was cut on 2026-12-11 and is in `sections/cut_for_length.tex`; notebook 01
+  keeps the example as an extra.)
 
 ## Hands-on notebooks 05-10 (sections 5-10)
 

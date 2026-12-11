@@ -1,15 +1,14 @@
-% 6_building_the_graph.tex -- Part 1: Building the Causal Model, step 1: by hand and
-% checking (0:45-1:10). Part 1 opens in 5_three_questions.tex; no \section here. Continues in 7_causal_discovery.tex and 8_fitting_and_simulating.tex.
+% 6_building_the_graph.tex -- Part 1: Building the Causal Model: the graph by hand, and
+% checking it (0:45-1:10). Part 1 opens in 5_three_questions.tex; no \section here. Continues in 7_causal_discovery.tex and 8_fitting_and_simulating.tex.
 % Included from main.tex via \input.
 
 % bridge: the models so far were given; Part 1 builds one: a graph by one of three
 % routes, its parameters from data, then checks against data and interventions.
-% Also the first appearance of the workflow strip: three steps, Part 1 is step 1.
+% (2026-12-11: no workflow strip in Part 1; the three steps are the take-home message
+% and frame Part 2.)
 \begin{frame}{Where Does the Model Come From?}
 \centering
-\workflowstrip{1}
-
-\vspace{1.2em}
+\vspace{0.6em}
 \begin{tikzpicture}[route/.style={stage,minimum height=1.1cm,text width=3.1cm},
                     lbl/.style={anchor=east,font=\footnotesize\bfseries,text=black!55}]
   \node[lbl,visible on=<2->] at (-1.95,0) {graph};
@@ -28,21 +27,14 @@
 \end{tikzpicture}
 
 \vspace{0.8em}
-\visible<5->{\takeaway{The assumptions enter at step 1: every later answer is only as good as the model}}
-\source{The steps follow Pearl's inference engine: J. Pearl and D. Mackenzie, \emph{The Book of Why}, 2018, Introduction.}
+\vspace{0.8em}
+\visible<5->{\takeaway{The assumptions enter here: every later answer is only as good as the model}}
 
 \note{
   \begin{itemize}
-    \item Answering a what-if question takes three steps (the strip):
-          build the causal model; identification, whether the data can answer
-          the question given the graph; estimation, a number and how robust
-          it is. This is Pearl's inference engine (\emph{The Book of Why},
-          Introduction): assumptions and a query go in, an estimand and then
-          an estimate come out. Part 1, before the break, is step 1; Part 2
-          covers steps 2 and 3. Each later block opens with this strip.
     \item Everything so far started from a model that
           was simply given: the smoking graph with its tables, the income
-          graph. Step 1 asks where such a model comes from.
+          graph. Part 1 asks where such a model comes from.
     \item The graph first. By hand, from domain knowledge: feasible with a
           handful of variables and a clear time order, as for the marketing
           and the income data. From data, by causal discovery, when nobody
@@ -55,9 +47,8 @@
           do its predictions hold up when we intervene?
     \item Part 1 in order: by hand and checking, causal discovery, validating
           the graph, fitting the parameters, simulating from the model.
-    \item Why spend an hour here: knowledge and data enter at step 1, step 2
-          reasons about the graph alone, and step 3 only brings the data
-          back. Every later answer is only as good as this model.
+    \item Why spend an hour here: this is where knowledge and data enter
+          the analysis. Every later answer is only as good as this model.
   \end{itemize}
 }
 \end{frame}
@@ -67,7 +58,7 @@
 
 % the illustrative income graph, drawn from time order: every arrow points forward in
 % time; which arrows exist is knowledge. Code: the graph of notebook 06, section 2
-% (same seven edges); the next slide tests its missing arrows.
+% (same seven edges); the next two slides test its missing arrows.
 \begin{frame}[fragile]{By Hand: Encoding Domain Knowledge}
 \begin{columns}[c]
 \begin{column}{0.56\textwidth}
@@ -127,18 +118,80 @@ income_graph = DAG([
           knowledge: education shapes the job and the pay; sex affects
           occupation and pay; age affects schooling (different cohorts)
           and pay (experience).
-    \item The arrows we leave out are claims, as on the missing-arrow slide:
+    \item The arrows we leave out are claims, as on ``Every Missing Arrow Is
+          a Claim'':
           age and sex are unrelated, sex does not affect education, and age
-          affects occupation only through education. The next slide tests
-          them against the census.
+          affects occupation only through education. The next two slides
+          test them against the census.
     \item In code, a pgmpy \texttt{DAG} is the list of its edges. Notebook 06
           builds this graph, and the marketing graph the same way.
   \end{itemize}
 }
 \end{frame}
 
+% how a missing arrow is tested (moved here from 3_causal_graphs.tex on 2026-12-11);
+% the claim "age changes occupation only through education" fails on the next slide
+\begin{frame}{Missing Arrows Are Testable}
+\begin{columns}[c]
+\begin{column}{0.5\textwidth}
+  \centering
+  \begin{tikzpicture}[var/.append style={minimum width=1.5cm}]
+    \node[font=\footnotesize\bfseries,anchor=west] at (-0.8,3.6) {Graph 1};
+    \node[var] (A1) at (0,2.9) {Age};
+    \node[var] (E1) at (2.1,2.9) {Education};
+    \node[var] (O1) at (4.2,2.9) {Occupation};
+    \draw[cause] (A1) -- (E1); \draw[cause] (E1) -- (O1);
+    \draw[cause] (A1) to[bend left=30] (O1);
+    \node[ann,font=\footnotesize] at (2.1,2.25) {all arrows: implies nothing};
+    \begin{scope}[visible on=<2->]
+      \node[font=\footnotesize\bfseries,anchor=west] at (-0.8,1.2) {Graph 2};
+      \node[var] (A2) at (0,0.5) {Age};
+      \node[var] (E2) at (2.1,0.5) {Education};
+      \node[var] (O2) at (4.2,0.5) {Occupation};
+      \draw[cause] (A2) -- (E2); \draw[cause] (E2) -- (O2);
+      \draw[thick,dashed,black!25] (A2) to[bend left=30] (O2);
+      \node[ann,font=\footnotesize,text=mred] at (2.1,-0.15) {implies Age $\ci$ Occupation $\mid$ Education};
+    \end{scope}
+  \end{tikzpicture}
+\end{column}
+\begin{column}{0.48\textwidth}
+  \begin{itemize}
+    \item<2-> Missing arrow $\Rightarrow$ an independence
+    \item<3-> Test it: a conditional independence test
+    \item<3-> Rejected $\Rightarrow$ the graph is wrong
+  \end{itemize}
+  \vspace{0.5em}
+  \visible<4->{\takeaway{A test can reject a graph, never prove it}}
+\end{column}
+\end{columns}
+
+\note{
+  \begin{itemize}
+    \item The three arrows we left out are claims. With the valve rule
+          (d-separation) each is an independence: $\text{Age} \ci \text{Sex}$,
+          $\text{Sex} \ci \text{Education}$,
+          $\text{Age} \ci \text{Occupation} \mid \text{Education}$. Take the
+          third: age changes occupation only through education.
+    \item Graph 1 has every arrow: it is compatible with any data, so it
+          makes no prediction we could check.
+    \item Graph 2 drops Age $\rightarrow$ Occupation. By $d$-separation it
+          predicts that age and occupation are independent among people with
+          the same education. That is a statement about data, so a
+          conditional independence test can check it.
+    \item If the test rejects it, the graph is wrong somewhere. If it does
+          not, the graph survives, but it is not proven: another graph may
+          imply the same independences, or the test may lack power.
+    \item The next slide runs exactly this test, and the other two, on the
+          census.
+  \end{itemize}
+}
+\end{frame}
+
 % numbers: notebooks/src/06_building_the_graph.py (ImpliedCIs with Pillai's trace; effect sizes from PillaiTrace)
-\begin{frame}{Checking a Graph Against Data}
+% Overlays 1-3 pose the question before the hands-on; \againframe after the
+% hands-on slide shows the answer (overlays 4-6), so the slide does not give
+% away notebook 06's income exercise.
+\begin{frame}<1-3>[label=graphcheck]{Checking a Graph Against Data}
 \begin{columns}[c]
 \begin{column}{0.48\textwidth}
   \centering
@@ -146,8 +199,8 @@ income_graph = DAG([
     \incomegraphsmall
     \draw[ghost] (A) -- (S);
     \draw[ghost] (S) -- (E);
-    \draw[ghost,alt=<3->{invisible}{}] (A) -- (O);
-    \draw[->,very thick,posgreen,visible on=<3->] (A) -- (O);
+    \draw[ghost,alt=<4->{invisible}{}] (A) -- (O);
+    \draw[->,very thick,posgreen,visible on=<4->] (A) -- (O);
   \end{tikzpicture}
   \par\vspace{0.4em}
   {\footnotesize\color{black!55} dashed: the three missing arrows}
@@ -156,9 +209,9 @@ income_graph = DAG([
   \setlength{\tabcolsep}{4pt}
   \begin{tabular}{@{}lcc@{}}
     \toprule
-    Implied by the graph & $p$ & effect \\
+    Implied by the graph & $p$ & \begin{tabular}[b]{@{}c@{}}effect\\size\end{tabular} \\
     \midrule
-    Age $\ci$ Occupation $\mid$ Education & \visible<2->{$< .001$} & \visible<2->{\alert<3->{.028}} \\
+    Age $\ci$ Occupation $\mid$ Education & \visible<2->{$< .001$} & \visible<2->{\alert<4->{.028}} \\
     Age $\ci$ Sex & \visible<2->{$< .001$} & \visible<2->{.008} \\
     Education $\ci$ Sex & \visible<2->{$.027$} & \visible<2->{.0002} \\
     \bottomrule
@@ -166,9 +219,9 @@ income_graph = DAG([
   \vspace{0.6em}
   \begin{itemize}
     \item<2-> All three tests fail
-    \item<3-> Largest effect: add \textcolor{posgreen}{Age $\to$ Occupation}
-    \item<4-> Age $\ci$ Sex: selection
-    \item<5-> Education $\ci$ Sex: tiny, revisit later
+    \item<3-> \alt<3>{\alert{Which one is a missing arrow?}}{Largest: add \textcolor{posgreen}{Age $\to$ Occupation}}
+    \item<5-> Age--Sex: selection, no arrow
+    \item<6-> Education--Sex: tiny, revisit later
   \end{itemize}
 \end{column}
 \end{columns}
@@ -177,18 +230,23 @@ income_graph = DAG([
 \note{
   \begin{itemize}
     \item A graph implies conditional independences, one for each missing
-          arrow (the claims of the slide on missing arrows). pgmpy lists them
+          arrow (previous slide). pgmpy lists them
           with \texttt{ImpliedCIs} and tests each on the census data.
     \item All three are rejected. With 32,561 people even negligible
-          dependences are significant, so look at the size of each one too.
-    \item The largest by far is age and occupation given education: people
+          dependences are significant, so look at the size of each one too
+          (the effect size of the test: how strong the dependence is, not a
+          causal effect).
+    \item Overlay 3, before the hands-on: which failure is a missing arrow?
+          The audience answers it in notebook 06; the slide returns after the
+          hands-on with the answer (overlays 4--6).
+    \item Overlay 4. The largest by far is age and occupation given education: people
           move into other jobs with experience. Age $\to$ Occupation belongs
           in the graph. This revised graph is the income graph we use from
           here on.
-    \item Age and sex: not a missing arrow. Women in the extract are
+    \item Overlay 5. Age and sex: not a missing arrow. Women in the extract are
           younger (36.9 vs.\ 39.4 years) because it keeps only adults in paid
           work: most likely selection, not causation.
-    \item Education and sex: mean education differs by only 0.07 levels
+    \item Overlay 6. Education and sex: mean education differs by only 0.07 levels
           between women and men. Tiny on average, so we keep the graph for
           now and revisit it once the model is fitted: the simulation check
           in Part 1 shows where the difference hides.
@@ -219,3 +277,6 @@ income_graph = DAG([
   \end{itemize}
 }
 \end{frame}
+
+% debrief of the income exercise: the rest of the graph-check slide
+\againframe<4->{graphcheck}

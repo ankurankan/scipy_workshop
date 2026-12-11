@@ -1,5 +1,5 @@
 # Packages for the workshop notebooks (tested with Python 3.14, pgmpy dev
-# v1.1.2-119-gb0e37495, pandas 3.1, statsmodels 0.15).
+# 64eec5de of 2026-12-11, pandas 3.1, statsmodels 0.15).
 # Install: pip install -r requirements.txt
 # The notebooks use pgmpy's development branch (the next release). Once that
 # release is out, replace the line below with pgmpy>=<that version>.

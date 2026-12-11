@@ -76,8 +76,11 @@ CELLS = [
         print("minimal adjustment set:", identified.get_role("adjustment"))
     '''),
     md("""
-        `Adjustment(variant="all")` lists every valid set among the ancestors of
-        exposure and outcome. In an experiment, any set of pre-treatment variables is
+        `Adjustment(variant="all")` lists every valid set. It tries every subset of
+        the observed variables, leaving out the exposure, the outcome, and anything
+        caused by a variable on a causal path from one to the other (so the run time
+        grows quickly with graph size). In an experiment, any set of pre-treatment
+        variables is
         valid; adjusting for them is optional (it can make the estimate more precise).
     """),
     code('''

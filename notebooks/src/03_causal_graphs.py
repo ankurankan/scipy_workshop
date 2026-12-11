@@ -169,8 +169,7 @@ CELLS = [
         whickham = DiscreteBayesianNetwork(
             [("age", "smoker"), ("age", "died"), ("smoker", "died")])
         whickham.fit(women)
-        print(whickham.get_cpds("age"))  # no parents: one probability per state
-        for node in ["smoker", "died"]:
+        for node in ["age", "smoker", "died"]:
             print(whickham.get_cpds(node).to_dataframe().round(2), end="\\n\\n")
     '''),
     exercise(

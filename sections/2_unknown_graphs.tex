@@ -1,14 +1,14 @@
 % 2_unknown_graphs.tex -- Section 1: When Prediction Misleads, part 2: when the causes
 % are unknown (0:00-0:20). No \section of its own: the outline is compressed.
 % Included from main.tex via \input.
-% Gene regulation: K562 Perturb-seq, yeast knockouts (Examples 7 and 8); a pneumonia
-% model that does not transfer to a new hospital (Example 9, published numbers, no
-% notebook). (The Sachs signalling proteins are introduced in section 7; their slide
-% is in cut_for_length.tex.)
-% Numbers: data/k562_knockouts.py, Maathuis et al. 2010; Zech et al. 2018.
+% Gene regulation: K562 Perturb-seq (Example 4). Cut on 2026-12-11 (now in
+% sections/cut_for_length.tex): RPS6/RPL5 direction, yeast knockouts (Maathuis et al.
+% 2010), the pneumonia model (Zech et al. 2018). (The Sachs signalling proteins are
+% introduced in section 7; their slide is in cut_for_length.tex.)
+% Numbers: data/k562_knockouts.py.
 
 
-\begin{frame}{Example 7: Which Gene Regulates Which?}
+\begin{frame}{Example 4: Which Gene Regulates Which?}
 \begin{columns}[c]
 \begin{column}{0.48\textwidth}
   \centering
@@ -63,7 +63,7 @@
 
 % predictive analysis of the example above (output checked by check_snippets.py)
 % TPX2, the setup: what a predictive model concludes; the twist is the next frame
-\begin{frame}[fragile]{Example 7: Will Knocking Down TPX2 Lower NUF2?}
+\begin{frame}[fragile]{Example 4: Will Knocking Down TPX2 Lower NUF2?}
 \begin{columns}[T]
 \begin{column}{0.64\textwidth}
 \begin{lstlisting}[name=pred]
@@ -103,7 +103,7 @@ NUF2 without TPX2: -45%
 \end{frame}
 
 
-\begin{frame}{Example 7: Correlated Genes Without a Causal Link}
+\begin{frame}{Example 4: Correlated Genes Without a Causal Link}
 \begin{columns}[c]
 \begin{column}{0.5\textwidth}
   \centering
@@ -168,198 +168,6 @@ NUF2 without TPX2: -45%
 \end{frame}
 
 
-\begin{frame}{Example 7: Knockdowns Reveal the Direction}
-\begin{columns}[c]
-\begin{column}{0.5\textwidth}
-  \centering
-  % data: data/k562_direction.dat (data/k562_knockouts.py)
-  \begin{tikzpicture}
-    \begin{axis}[width=6.6cm,height=5.2cm,ybar,bar width=1.2cm,bar shift=0pt,
-        ymin=-35,ymax=8,ytick={-30,-20,-10,0},axis lines=left,
-        ylabel={Change in the other gene (\%)},
-        symbolic x coords={S6,L5},xtick={S6,L5},enlarge x limits=0.5,
-        xticklabels={RPS6\\knocked down,RPL5\\knocked down},
-        xticklabel style={align=center}]
-      \addplot[fill=posgreen!55,draw=posgreen] coordinates {(S6,-28) (L5,0)};
-      \draw[dashed,black!60] ({rel axis cs:0,0} |- {axis cs:S6,0})
-        -- ({rel axis cs:1,0} |- {axis cs:S6,0});
-      \node[anchor=north] at (axis cs:S6,-28) {RPL5 $-28\%$};
-      \node[anchor=north] at (axis cs:L5,-0.5) {RPS6 $0\%$};
-    \end{axis}
-  \end{tikzpicture}
-\end{column}
-\begin{column}{0.46\textwidth}
-  \centering
-  \begin{tikzpicture}[visible on=<2->]
-    \node[var] (A) at (0,0) {RPS6};
-    \node[var] (B) at (3.2,0) {RPL5};
-    \draw[cause] (A) -- (B);
-  \end{tikzpicture}
-
-  \vspace{0.8em}
-  \begin{itemize}
-    \item Two ribosomal genes, $r = 0.47$
-    \item Correlation is symmetric
-    \item Knockdowns are not
-  \end{itemize}
-\end{column}
-\end{columns}
-\vspace{0.6em}
-\visible<3->{\takeaway{Correlation cannot give the direction; a knockdown can}}
-\source{Data: Replogle et al.\ 2022 via CausalBench; computed in \texttt{data/k562\_knockouts.py}.}
-
-\note{
-  \begin{itemize}
-    \item RPS6 and RPL5 are correlated in unperturbed cells ($r = 0.47$).
-          From that alone, either could drive the other.
-    \item Knocking down RPS6 (166 cells, RPS6 $-95\%$) lowers RPL5 by 28\%
-          ($t = -14.8$). Knocking down RPL5 (140 cells, RPL5 $-94\%$) leaves
-          RPS6 unchanged ($t = -0.8$).
-    \item The effect need not be direct: RPS6 knockdown lowers most
-          ribosomal-protein genes (median $-27\%$), RPL5 knockdown barely
-          moves them ($-7\%$). The arrow is a total effect.
-    \item A non-ribosomal pair with the same pattern: ABCE1 knockdown lowers
-          NCL by 32\%, NCL knockdown changes ABCE1 by $-1\%$ ($r = 0.20$).
-  \end{itemize}
-}
-\end{frame}
-
-
-\begin{frame}{Example 8: Can Observational Data Predict Knockouts?}
-\begin{columns}[c]
-\begin{column}{0.56\textwidth}
-  \centering
-  \begin{tikzpicture}
-    \begin{axis}[width=7.4cm,height=5.2cm,ybar,bar width=0.9cm,bar shift=0pt,
-        ymin=0,ymax=40,ytick={0,10,20,30,40},axis lines=left,
-        ylabel={True effects in the top 50},
-        symbolic x coords={Random,Elastic,Lasso,IDA},
-        xtick={Random,Elastic,Lasso,IDA},enlarge x limits=0.18,
-        xticklabels={Random,Elastic-\\net,Lasso,IDA\\(causal)},
-        xticklabel style={align=center}]
-      \addplot[fill=black!12,draw=black!45] coordinates {(Random,5)};
-      \addplot[fill=black!30,draw=black!55] coordinates {(Elastic,8) (Lasso,10)};
-      \addplot[visible on=<2->,fill=posgreen!55,draw=posgreen] coordinates {(IDA,33)};
-      \node[anchor=south] at (axis cs:Random,5) {5};
-      \node[anchor=south] at (axis cs:Elastic,8) {8};
-      \node[anchor=south] at (axis cs:Lasso,10) {10};
-      \node[visible on=<2->,anchor=south] at (axis cs:IDA,33) {33};
-    \end{axis}
-  \end{tikzpicture}
-\end{column}
-\begin{column}{0.4\textwidth}
-  \begin{itemize}
-    \item Yeast: 5,361 genes, 63 samples
-    \item Truth: 234 gene deletions
-    \item Target: top 10\% of effects
-    \item<2-> \alert{Causal method: 3$\times$ more}
-  \end{itemize}
-\end{column}
-\end{columns}
-\vspace{0.6em}
-\visible<3->{\takeaway{Good predictors are not good guides to interventions}}
-\source{M.\,H. Maathuis et al., \emph{Predicting causal effects in large-scale systems from observational data}, Nat.\ Methods 2010; data: T.\,R. Hughes et al., Cell 2000.}
-
-\note{
-  \begin{itemize}
-    \item The same question at genome scale. Observational data: expression
-          of 5,361 yeast genes in 63 wild-type cultures. Ground truth: 234
-          single-gene deletion mutants from the same compendium.
-    \item Each method ranks the gene pairs by predicted effect, using only
-          the observational data. Target: the top 10\% of the effects
-          measured in the deletion mutants.
-    \item Among the top 50 predictions: random guessing finds $5 \pm 2.1$,
-          Elastic-net 8, Lasso 10, and IDA, a causal method that estimates
-          the graph first, 33.
-    \item Lasso and Elastic-net are good predictors, but in the authors'
-          words they are ``not designed for causal inference''. The authors
-          add that such predictions cannot replace experiments, but can
-          choose which experiments to run.
-  \end{itemize}
-}
-\end{frame}
-
-% Example 9, out-of-distribution prediction (Zech et al. 2018): the pooled test score
-% of a pneumonia model was inflated by a shortcut through the hospital, which carries
-% no information once the model is used inside a single hospital. Moved here from
-% 4_interventions_confounding.tex on 2026-12-10; the back-door slide explains it.
-\begin{frame}{Example 9: Does a Pneumonia Model Transfer to a New Hospital?}
-\begin{columns}[c]
-\begin{column}{0.44\textwidth}
-  \centering
-  \begin{tikzpicture}[hl/.style={line width=4pt,line cap=round,opacity=0.35}]
-    \node[var] (H) at (0,1.5) {Hospital};
-    \node[var] (P) at (-1.8,0) {Pneumonia};
-    \node[var] (I) at (1.8,0) {X-ray};
-    \begin{scope}[on background layer]
-      \draw[hl,posgreen,visible on=<3->] (P.east) -- (I.west);
-      \draw[hl,mred,visible on=<2->] (P.north) -- (H.west) -- (H.east) -- (I.north);
-    \end{scope}
-    \draw[cause] (H) -- (P); \draw[cause] (H) -- (I); \draw[cause] (P) -- (I);
-    \node[ann,font=\footnotesize,text=posgreen,below=4pt,visible on=<3->] at ($(P)!0.5!(I)$) {lungs};
-    \node[ann,font=\footnotesize,text=mred,anchor=south,visible on=<2->] at ([yshift=0.1cm]H.north) {shortcut};
-  \end{tikzpicture}
-\end{column}
-\begin{column}{0.54\textwidth}
-  \begin{tabular}{@{}lc@{}}
-    \toprule
-    Pneumonia model tested on & AUC \\
-    \midrule
-    both training hospitals, pooled & 0.93 \\
-    a new hospital & \alert{0.82} \\
-    \visible<3->{each training hospital alone} & \visible<3->{0.73--0.81} \\
-    \bottomrule
-  \end{tabular}
-  \vspace{0.6em}
-  \begin{itemize}
-    \item<2-> Pneumonia: 34\% at one, 1\% at the other
-    \item<2-> The hospital alone scores 0.86
-    \item<2-> A CNN recognizes the hospital: $>$99\%
-    \item<3-> Within one hospital, no shortcut
-  \end{itemize}
-\end{column}
-\end{columns}
-\vspace{0.8em}
-\visible<4->{\takeaway{A shortcut through the setting inflates the score, and a new setting removes it}}
-\source{J.\,R. Zech et al., \emph{Variable generalization performance of a deep learning model to detect pneumonia in chest radiographs: a cross-sectional study}, PLOS Med.\ 2018.}
-
-\note{
-  \begin{itemize}
-    \item Prediction outside the training distribution, the everyday problem
-          of deployed models. A convolutional network was trained on chest
-          X-rays from two hospital systems, the NIH Clinical Center and Mount
-          Sinai, to detect pneumonia. On held-out X-rays pooled from both:
-          AUC 0.93. On X-rays from a third system, the Indiana University
-          Network for Patient Care: 0.82 (P = 0.001). It looks like the
-          model fails at the new site.
-    \item The shortcut: pneumonia labels were common at Mount Sinai (34\%)
-          and rare at NIH (1\%). Ranking the X-rays by their hospital's
-          pneumonia rate alone, ignoring the image, gives AUC 0.86 on the
-          pooled test set. And the hospital is easy to read off the image:
-          a separate network identified it for 99.95\% of NIH and 99.98\% of
-          Mount Sinai X-rays, from laterality tokens but also from most
-          small patches of the image.
-    \item The twist: inside either training hospital, where the hospital
-          carries no information, the same model scored only 0.73 (NIH)
-          and 0.81 (Mount Sinai), no better than at the new site. The 0.93
-          was inflated by the shortcut. In the authors' words: strong
-          internal performance that is not realized on data from new sites.
-    \item In the graph: the lungs path (green) works the same everywhere.
-          The shortcut (red) runs through the hospital and carries
-          information only when hospitals with different pneumonia rates are
-          mixed. Using the model inside one hospital fixes that node, and the
-          shortcut goes silent. Section 2 gives such paths a name: a back
-          door (``Confounding Is an Open Back Door'').
-    \item Evidence, not proof: the authors could not show which image
-          features the model used. Supporting it: when they made the two
-          training hospitals' pneumonia rates differ more, the pooled score
-          rose but the score at the new site did not. Predictions that rely
-          only on mechanisms that stay the same do transfer (invariant
-          prediction; Peters, B\"uhlmann and Meinshausen, JRSS-B 2016).
-  \end{itemize}
-}
-\end{frame}
-
 % end of section 1: notebooks/src/01_motivating_examples.py and 02_unknown_graphs.py
 \begin{frame}{Hands-On: When Prediction Misleads}
 \centering
@@ -373,11 +181,11 @@ NUF2 without TPX2: -45%
 \note{
   \begin{itemize}
     \item Notebook 01 repeats the code of every predictive slide, then asks
-          for a one-line change: add age group (Whickham), add department
-          (Berkeley), drop the conditioning on birth weight, test the toss
-          against 50\%. The notebook also tests the Cage correlation
-          against chance, and adds one example not on the slides: police and
-          crime (reverse causation, and common causes).
+          for a one-line change: add age group (Whickham), drop the
+          conditioning on birth weight, test the toss against 50\%. Its extras,
+          not on the slides: the Cage correlation against chance, Berkeley
+          (add department), hormone therapy, and police and crime (reverse
+          causation, and common causes).
     \item Do only the smoking exercise live (about 3 minutes): with age
           group in the regression, the smoker coefficient goes from $-0.075$
           to $+0.054$.

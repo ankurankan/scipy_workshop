@@ -8,10 +8,10 @@ from _cells import code, exercise, md, slide
 TITLE = "When Prediction Misleads"
 ABOUT = """
 Each example fits a predictive model, then asks for **one change** that
-reverses its conclusion. The examples are numbered as on the slides. Most
-models are the ones on the slides; the Cage regression (example 1) and the
-extra police example at the end are in this notebook only. In the session we
-do the smoking exercise (example 2); the rest is take-home. The first cell checks that your environment has
+reverses its conclusion. Examples 1-3 are numbered as on the slides and use
+their code; the extras at the end (Cage, Berkeley, hormone therapy, police) are
+in this notebook only. In the session we do the smoking exercise (example 1);
+the rest is take-home. The first cell checks that your environment has
 everything the workshop needs.
 """
 SLIDE_SECTIONS = ["1_"]
@@ -42,8 +42,95 @@ CELLS = [
     '''),
 
     md("""
-        ## 1. Nicolas Cage and swimming-pool drownings
+        ## 1. Does smoking help you live longer? *(live, 3 min)*
 
+        1,314 women in Whickham, UK, current or never smokers, surveyed in 1972-74 and
+        traced 20 years later (Appleton, French and Vanderpump, *The American
+        Statistician* 1996; the paper's table by age band), as counts by smoking, age
+        group and outcome. A
+        linear probability model (weighted least squares on the counts): the
+        coefficient is the difference in 20-year death rates.
+    """),
+    slide(S, "Example 1: Does Smoking Help You Live Longer?"),
+    exercise(
+        "Add age group to the regression. Does smoking still look protective?",
+        '''
+        fit2 = smf.wls("died ~ smoker", data=w,  # <- add age group
+                       weights=w.n).fit()
+        print(fit2.params.round(3).to_string())
+        ''',
+        '''
+        fit2 = smf.wls("died ~ smoker + age", data=w,
+                       weights=w.n).fit()
+        print(fit2.params.round(3).to_string())
+        ''',
+        """The sign flips: at the same age, smokers are 5.4 points *more* likely to
+        die. The older women rarely smoked and were the most likely to die within 20
+        years, so the overall comparison mixes smoking with age (Simpson's paradox).
+        Here adding a variable removes the bias; the next example shows that this is
+        not a general rule."""),
+
+    md("""
+        ## 2. Does smoking protect low-birth-weight babies?
+
+        All 1991 US births with smoking and birth weight recorded (NCHS linked
+        birth/infant death file), as counts by smoking, low birth weight (< 2500 g)
+        and death in the first year. See Hernández-Díaz, Schisterman and Hernán,
+        *AJE* 2006.
+    """),
+    slide(S, "Example 2: Does Smoking Protect Low-Birth-Weight Babies?"),
+    exercise(
+        """Fit the same regression on *all* babies, without conditioning on birth
+        weight. Does smoking still look protective?""",
+        '''
+        fit2 = smf.wls("died ~ smoker", data=low,  # <- use all babies, b
+                       weights=low.n).fit()
+        base, diff = fit2.params
+        print(f"per 1000: {1000 * base:.1f} vs {1000 * (base + diff):.1f}, "
+              f"RR = {(base + diff) / base:.2f}")
+        ''',
+        '''
+        fit2 = smf.wls("died ~ smoker", data=b,
+                       weights=b.n).fit()
+        base, diff = fit2.params
+        print(f"per 1000: {1000 * base:.1f} vs {1000 * (base + diff):.1f}, "
+              f"RR = {(base + diff) / base:.2f}")
+        ''',
+        """Across all babies, smokers' infants die more often (RR 1.54). Restricting
+        to low-weight babies conditions on a *collider*: smoking and other, deadlier
+        causes (such as birth defects) both lower birth weight, so a low-weight baby
+        of a non-smoker more likely has one of those causes."""),
+
+    md("""
+        ## 3. Should the toss winner field first?
+
+        All IPL matches with an outright winner, 2008-2026 (Cricsheet, ODC-By licence).
+        `won`: did the toss winner win the match? `decision`: did they choose to bat
+        or field?
+    """),
+    slide(S, "Example 3: Should the Toss Winner Field First?"),
+    exercise(
+        """The toss itself is a coin flip. How often does the toss winner win, and is
+        that different from 50%? (Hint: `scipy.stats.binomtest`.)""",
+        '''
+        print(f"toss winner won {t.won.mean():.1%} of {len(t)} matches")
+        # Exercise: test whether this differs from 50%
+        ''',
+        '''
+        from scipy.stats import binomtest
+
+        print(f"toss winner won {t.won.mean():.1%} of {len(t)} matches")
+        print(f"p = {binomtest(int(t.won.sum()), len(t)).pvalue:.2f}")
+        ''',
+        """Winning the toss barely matters (51.6%, not significant), and this
+        comparison is causal because the toss is randomized. The choice to field is
+        not randomized: captains field when dew and pitch favour chasing, so the
+        9.3-point gap mixes the choice with the conditions."""),
+
+    md("""
+        ## Extra: Nicolas Cage and swimming-pool drownings
+
+        Not on the slides.
         Films Nicolas Cage appeared in and US deaths by drowning after falling into a
         pool, 1999-2009
         (Tyler Vigen, *Spurious Correlations*; data from IMDb and CDC WONDER). A
@@ -83,37 +170,9 @@ CELLS = [
         Vigen did, and thousands of such pairs are guaranteed."""),
 
     md("""
-        ## 2. Does smoking help you live longer? *(live, 3 min)*
+        ## Extra: Was Berkeley biased against women?
 
-        1,314 women in Whickham, UK, current or never smokers, surveyed in 1972-74 and
-        traced 20 years later (Appleton, French and Vanderpump, *The American
-        Statistician* 1996; the paper's table by age band), as counts by smoking, age
-        group and outcome. A
-        linear probability model (weighted least squares on the counts): the
-        coefficient is the difference in 20-year death rates.
-    """),
-    slide(S, "Example 2: Does Smoking Help You Live Longer?"),
-    exercise(
-        "Add age group to the regression. Does smoking still look protective?",
-        '''
-        fit2 = smf.wls("died ~ smoker", data=w,  # <- add age group
-                       weights=w.n).fit()
-        print(fit2.params.round(3).to_string())
-        ''',
-        '''
-        fit2 = smf.wls("died ~ smoker + age", data=w,
-                       weights=w.n).fit()
-        print(fit2.params.round(3).to_string())
-        ''',
-        """The sign flips: at the same age, smokers are 5.4 points *more* likely to
-        die. The older women rarely smoked and were the most likely to die within 20
-        years, so the overall comparison mixes smoking with age (Simpson's paradox).
-        Here adding a variable removes the bias; the next two examples show that this
-        is not a general rule."""),
-
-    md("""
-        ## 3. Was Berkeley biased against women?
-
+        Not on the slides.
         Graduate admissions at UC Berkeley, fall 1973 (Bickel, Hammel and O'Connell,
         *Science* 1975): the six largest departments, as tabulated by Freedman, Pisani
         and Purves (R's `UCBAdmissions`), as counts by gender, department and decision.
@@ -146,43 +205,13 @@ CELLS = [
         biased?" (if men and women applying to one department were equally
         qualified, an assumption Bickel et al. state themselves), the overall gap
         answers "are fewer women admitted, by whatever route?". As with age in
-        example 3, the data alone cannot tell you which table to read; the causal
+        example 1, the data alone cannot tell you which table to read; the causal
         story does, and here it points elsewhere."""),
 
     md("""
-        ## 4. Does smoking protect low-birth-weight babies?
+        ## Extra: Does hormone therapy protect the heart?
 
-        All 1991 US births with smoking and birth weight recorded (NCHS linked
-        birth/infant death file), as counts by smoking, low birth weight (< 2500 g)
-        and death in the first year. See Hernández-Díaz, Schisterman and Hernán,
-        *AJE* 2006.
-    """),
-    slide(S, "Example 4: Does Smoking Protect Low-Birth-Weight Babies?"),
-    exercise(
-        """Fit the same regression on *all* babies, without conditioning on birth
-        weight. Does smoking still look protective?""",
-        '''
-        fit2 = smf.wls("died ~ smoker", data=low,  # <- use all babies, b
-                       weights=low.n).fit()
-        base, diff = fit2.params
-        print(f"per 1000: {1000 * base:.1f} vs {1000 * (base + diff):.1f}, "
-              f"RR = {(base + diff) / base:.2f}")
-        ''',
-        '''
-        fit2 = smf.wls("died ~ smoker", data=b,
-                       weights=b.n).fit()
-        base, diff = fit2.params
-        print(f"per 1000: {1000 * base:.1f} vs {1000 * (base + diff):.1f}, "
-              f"RR = {(base + diff) / base:.2f}")
-        ''',
-        """Across all babies, smokers' infants die more often (RR 1.54). Restricting
-        to low-weight babies conditions on a *collider*: smoking and other, deadlier
-        causes (such as birth defects) both lower birth weight, so a low-weight baby
-        of a non-smoker more likely has one of those causes."""),
-
-    md("""
-        ## 5. Does hormone therapy protect the heart?
-
+        Not on the slides.
         Observational studies found that women taking estrogen with progestin had 61%
         less heart disease (Nurses' Health Study, RR 0.39; Grodstein et al., *NEJM*
         1996). The randomized trial of the same regimen found 29% *more* (WHI, HR 1.29;
@@ -190,32 +219,6 @@ CELLS = [
         therapy (Hernán et al., *Epidemiology* 2008). The patient-level data are not
         openly downloadable, so there is no code for this example.
     """),
-
-    md("""
-        ## 6. Should the toss winner field first?
-
-        All IPL matches with an outright winner, 2008-2026 (Cricsheet, ODC-By licence).
-        `won`: did the toss winner win the match? `decision`: did they choose to bat
-        or field?
-    """),
-    slide(S, "Example 6: Should the Toss Winner Field First?"),
-    exercise(
-        """The toss itself is a coin flip. How often does the toss winner win, and is
-        that different from 50%? (Hint: `scipy.stats.binomtest`.)""",
-        '''
-        print(f"toss winner won {t.won.mean():.1%} of {len(t)} matches")
-        # Exercise: test whether this differs from 50%
-        ''',
-        '''
-        from scipy.stats import binomtest
-
-        print(f"toss winner won {t.won.mean():.1%} of {len(t)} matches")
-        print(f"p = {binomtest(int(t.won.sum()), len(t)).pvalue:.2f}")
-        ''',
-        """Winning the toss barely matters (51.6%, not significant), and this
-        comparison is causal because the toss is randomized. The choice to field is
-        not randomized: captains field when dew and pitch favour chasing, so the
-        9.3-point gap mixes the choice with the conditions."""),
 
     md("""
         ## Extra: Do police cause crime?

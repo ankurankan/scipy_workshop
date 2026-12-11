@@ -1,4 +1,4 @@
-% 3_causal_graphs.tex -- Section 2: Causal Graphs and Interventions, part 1 (0:20-0:40)
+% 3_causal_graphs.tex -- Section 2: Answering "What If?" with Causal Graphs, part 1 (0:20-0:40)
 % The section continues in 4_interventions_confounding.tex.
 % Included from main.tex via \input.
 % Opening: Pearl's ladder of causation (seeing, doing, imagining), which a causal
@@ -8,13 +8,13 @@
 % Subsection 1, Causal Graphs and Their Properties: what a causal graph is (smoking,
 % Whickham), and what its missing arrows claim (income). Subsection 2, What a Graph
 % Says About Data: what its shape says about data we observe (valves, d-separation,
-% testing the claims, reading the income graph). Subsection 3, From Arrows to
+% reading the income graph; testing the claims is in 6_building_the_graph.tex). Subsection 3, From Arrows to
 % Numbers: one table per node, the tables as a simulator. Subsection 4,
 % Seeing Versus Doing, is 4_interventions_confounding.tex.
 % Interventions and confounding follow in 4_interventions_confounding.tex.
 % Previous version of this file: scratchpad s3_causal_graphs_before_rework.tex.
 
-\section{Causal Graphs and Interventions}
+\section{Answering ``What If?'' with Causal Graphs}
 
 % the illustrative income graph (used on two slides); #1 = extra style for Occupation.
 % The curved edges keep clear of Education and Occupation; the highlights on
@@ -80,9 +80,7 @@
           expect of another? Pearl's examples: what does a symptom tell me
           about a disease; what does a survey tell us about an election.
           The predictive models of section 1 answered this kind of
-          question: smokers did die less often. The exception was IDA on the
-          yeast deletions: it estimated a causal graph first, and that graph
-          is what lifted it to rung 2 (the next slide's point).
+          question: smokers did die less often.
     \item Rung 2, doing: what happens if we act? Pearl's examples: if I take
           aspirin, will my headache be cured; what if we ban cigarettes? Our
           version: if everyone smoked, would more die? Every decision in
@@ -114,7 +112,7 @@
     \textbf{What if we \dots}\\[6pt]
     ban smoking?\\[3pt]
     knock down TPX2?\\[3pt]
-    prescribe hormone therapy?};
+    always field first?};
   \node[align=center,right=1.0cm of Q,visible on=<2->] (M) {%
     \textbf{Data-generating}\\\textbf{mechanism}\\[3pt]
     cause-effect relationship\\between variables};
@@ -261,7 +259,8 @@
     \item Each is debatable, and that is the point: the graph puts the
           assumptions on the table where the audience can argue with them.
     \item Claims can be checked. Once we know how to read a graph, each
-          becomes an independence we can test in data.
+          becomes an independence we can test in data (Part 1, when we
+          build the graph for the census).
   \end{itemize}
 }
 \end{frame}
@@ -330,12 +329,14 @@
 \begin{column}{0.5\textwidth}
   \centering
   \begin{tikzpicture}[var/.append style={minimum width=1.6cm}]
-    \node[var,alt=<2->{obsvar}{}] (C) at (2.2,1.5) {Cell-cycle phase};
+    \node[latvar] (C) at (2.2,1.5) {Cell-cycle phase};
     \node[var] (T) at (0,0) {TPX2};
     \node[var] (N) at (4.4,0) {NUF2};
-    \draw[cause] (C) -- (T); \draw[cause] (C) -- (N);
+    \node[obsvar,visible on=<2->] (P) at (2.2,0) {Phase score};
+    \draw[latcause] (C) -- (T); \draw[latcause] (C) -- (N);
+    \draw[latcause,visible on=<2->] (C) -- (P);
     \pic[visible on=<1>] at ([yshift=0.45cm]C.north) {valve=open};
-    \pic[visible on=<2->] at ([yshift=0.45cm]C.north) {valve=shut};
+    \pic[visible on=<2->] at ([yshift=0.45cm]C.north) {valve=partly};
   \end{tikzpicture}
   \par\vspace{1.2em}
   $\text{TPX2} \not\ci \text{NUF2}$ \qquad \visible<2->{$\text{TPX2} \ci \text{NUF2} \mid \text{phase}$}
@@ -358,7 +359,8 @@
       \node[visible on=<2->,anchor=south,font=\footnotesize] at (axis cs:2,0.13) {0.13};
     \end{axis}
   \end{tikzpicture}
-  \par{\footnotesize\color{black!55}\visible<2->{phase score: mean of 7 other mitosis genes}}
+  \par\visible<2->{\color{black!55}score: mean of 7 mitosis genes}
+  \par\visible<3->{\alert{a noisy proxy: the valve shuts partly}}
 \end{column}
 \end{columns}
 \source{Data: K562 Perturb-seq, 10,691 control cells (Replogle et al., Cell 2022); G2/M marker genes from Tirosh et al., Science 2016.}
@@ -369,21 +371,19 @@
           though knocking either one down leaves the other unchanged. Both
           are mitosis genes; the cell-cycle phase drives both. A fork with
           the phase in the middle: the valve is open, so the two genes move
-          together.
-    \item Condition on the phase: compare cells at the same point of the
-          cycle. We cannot see the phase directly, but seven other mitosis
-          (G2/M) genes track it. Their average is a phase score (the
-          cell-cycle score of notebook 03).
+          together. The phase is dashed: no cell records it.
+    \item The rule: conditioning on the middle of a fork shuts the valve, so
+          the graph says TPX2 $\ci$ NUF2 given the phase, cells at the same
+          point of the cycle. We cannot see the phase, but seven other
+          mitosis (G2/M) genes track it. Their average is a phase score (the
+          cell-cycle score of notebook 03), shaded: we condition on it.
     \item Given the phase score, the correlation halves, to 0.13 (a partial
           correlation: the score's linear effect removed from both genes).
-          Same rule as the chain: conditioning on the middle of a fork shuts
-          the valve.
-    \item Why only half: the score measures the phase imperfectly (and the
-          genes may share other causes), so the valve shuts only partly. A
-          confounder measured with error leaves part of the back door open;
-          that remainder acts like a hidden common cause.
-    \item Hormone therapy had a fork too, by one explanation: healthier
-          women were more likely both to take HRT and to avoid heart attacks.
+          Lower, not zero: notebook 03's test still rejects independence.
+    \item Overlay 3, why only half: the score measures the phase imperfectly
+          (and the genes may share other causes), so the valve shuts only
+          partly. A confounder measured with error leaves part of the back
+          door open; that remainder acts like a hidden common cause.
   \end{itemize}
 }
 \end{frame}
@@ -399,14 +399,14 @@
     \node[var] (S) at (0,1.5) {Smoking};
     \node[var] (D) at (4.4,1.5) {Defects};
     \draw[cause] (S) -- (L); \draw[cause] (D) -- (L);
+    \draw[->,black!30] (S) -- node[ann,above] {weak} (D);
     \pic[visible on=<1>] at ([yshift=-0.45cm]L.south) {valve=shut};
     \pic[visible on=<2->] at ([yshift=-0.45cm]L.south) {valve=open};
   \end{tikzpicture}
   \par\vspace{1em}
   \visible<2->{$S \not\ci D \mid L$}
   \par\vspace{0.8em}
-  \visible<3->{\footnotesize small baby, mother did not smoke?\\
-  $\Rightarrow$ a defect is the likelier reason}
+  \visible<3->{non-smoker's small baby: defect likelier}
 \end{column}
 \begin{column}{0.48\textwidth}
   \centering
@@ -429,21 +429,23 @@
       \node[visible on=<2->,anchor=south,font=\footnotesize] at (axis cs:2.18,44.5) {44.5};
     \end{axis}
   \end{tikzpicture}
-  \par{\footnotesize ratio: 1.13 \visible<2->{$\;\rightarrow\;$ \alert{0.93}}}
+  \par{smokers $\div$ non-smokers: 1.13\visible<2->{$\;\rightarrow\;$\alert{0.93}}}
 \end{column}
 \end{columns}
 \source{Data: NCHS 1991 linked births (via NBER), 2.87 million births with all anomaly boxes recorded.}
 
 \note{
   \begin{itemize}
-    \item The birth-weight paradox from the start, now with the third
-          variable. Smoking and birth defects both make babies small: low
-          weight is a collider. A collider valve is shut on its own.
+    \item The birth-weight paradox from the start, now with one of the
+          other causes recorded: birth defects. Smoking and defects both make
+          babies small: low weight is a collider. A collider valve is shut on
+          its own.
     \item Across all 2.87 million births, smokers' babies have slightly
           \emph{more} defects (20.6 vs.\ 18.2 per 1,000, ratio 1.13;
           maternal smoking is linked to a few defects such as clefts,
-          Hackshaw et al., Hum.\ Reprod.\ Update 2011). The graph leaves
-          out this weak link.
+          Hackshaw et al., Hum.\ Reprod.\ Update 2011): the thin grey
+          arrow. The shut valve is about the other path, through low
+          weight.
     \item Look only at low-weight babies and it flips: 44.5 vs.\ 48.0, ratio
           0.93. Conditioning on the collider added a negative association,
           strong enough to reverse the weak positive one.
@@ -522,64 +524,6 @@
     \item The payoff: if the graph says $d$-separated, the data must show
           independence. Reading independences off the graph needs no data
           and no numbers.
-  \end{itemize}
-}
-\end{frame}
-
-% the claim "age changes occupation only through education" is the one that fails in
-% "Checking a Graph Against Data" (6_building_the_graph.tex)
-\begin{frame}{Missing Arrows Are Testable}
-\begin{columns}[c]
-\begin{column}{0.5\textwidth}
-  \centering
-  \begin{tikzpicture}[var/.append style={minimum width=1.5cm}]
-    \node[font=\footnotesize\bfseries,anchor=west] at (-0.8,3.6) {Graph 1};
-    \node[var] (A1) at (0,2.9) {Age};
-    \node[var] (E1) at (2.1,2.9) {Education};
-    \node[var] (O1) at (4.2,2.9) {Occupation};
-    \draw[cause] (A1) -- (E1); \draw[cause] (E1) -- (O1);
-    \draw[cause] (A1) to[bend left=30] (O1);
-    \node[ann,font=\footnotesize] at (2.1,2.25) {all arrows: implies nothing};
-    \begin{scope}[visible on=<2->]
-      \node[font=\footnotesize\bfseries,anchor=west] at (-0.8,1.2) {Graph 2};
-      \node[var] (A2) at (0,0.5) {Age};
-      \node[var] (E2) at (2.1,0.5) {Education};
-      \node[var] (O2) at (4.2,0.5) {Occupation};
-      \draw[cause] (A2) -- (E2); \draw[cause] (E2) -- (O2);
-      \draw[thick,dashed,black!25] (A2) to[bend left=30] (O2);
-      \node[ann,font=\footnotesize,text=mred] at (2.1,-0.15) {implies Age $\ci$ Occupation $\mid$ Education};
-    \end{scope}
-  \end{tikzpicture}
-\end{column}
-\begin{column}{0.48\textwidth}
-  \begin{itemize}
-    \item<2-> Missing arrow $\Rightarrow$ an independence
-    \item<3-> Test it: a conditional independence test
-    \item<3-> Rejected $\Rightarrow$ the graph is wrong
-  \end{itemize}
-  \vspace{0.5em}
-  \visible<4->{\takeaway{A test can reject a graph, never prove it}}
-\end{column}
-\end{columns}
-
-\note{
-  \begin{itemize}
-    \item Back to the claims of the income graph. With the valve rule each is
-          an independence: $\text{Age} \ci \text{Sex}$,
-          $\text{Sex} \ci \text{Education}$,
-          $\text{Age} \ci \text{Occupation} \mid \text{Education}$. Take the
-          third: age changes occupation only through education.
-    \item Graph 1 has every arrow: it is compatible with any data, so it
-          makes no prediction we could check.
-    \item Graph 2 drops Age $\rightarrow$ Occupation. By $d$-separation it
-          predicts that age and occupation are independent among people with
-          the same education. That is a statement about data, so a
-          conditional independence test can check it.
-    \item If the test rejects it, the graph is wrong somewhere. If it does
-          not, the graph survives, but it is not proven: another graph may
-          imply the same independences, or the test may lack power.
-    \item We run exactly this test, and the other two, on the census in the
-          Building and Checking block.
   \end{itemize}
 }
 \end{frame}

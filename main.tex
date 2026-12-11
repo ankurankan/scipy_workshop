@@ -140,10 +140,12 @@
 }
 
 % valve icons for d-separation (P&ID convention): \pic at (x,y) {valve=open};
-% hollow green = open (association flows), filled red = shut (blocked)
+% hollow green = open (association flows), filled red = shut (blocked),
+% light red = partly shut (conditioning on a noisy proxy of the middle node)
 \tikzset{
   valve open/.style={draw=posgreen,fill=white},
   valve shut/.style={draw=mred,fill=mred},
+  valve partly/.style={draw=mred,fill=mred!25},
   pics/valve/.style={code={%
     \path[valve #1,line width=1pt,line join=round]
       (-0.2,0.13) -- (0.2,-0.13) -- (0.2,0.13) -- (-0.2,-0.13) -- cycle;}},
@@ -275,9 +277,9 @@
 % the schedule as a minimal Gantt chart: one row per section, bar length = duration.
 % #1 = section to highlight (0: none). Rows must match the \section titles.
 \newcommand{\workshopschedule}[1]{%
-  \begin{tikzpicture}[x=0.045cm,y=0.6cm]
+  \begin{tikzpicture}[x=0.04cm,y=0.6cm]
     \foreach \a/\b/\l/\s [count=\i] in {0/20/{When Prediction Misleads}/1,
-                                        20/40/{Causal Graphs and Interventions}/2,
+                                        20/40/{Answering ``What If?'' with Causal Graphs}/2,
                                         40/105/{Part 1: Building the Causal Model}/3,
                                         105/120/{Break}/-1,
                                         120/170/{Part 2: Inference}/4,
@@ -288,8 +290,8 @@
       \else \def\tc{black!40}\def\bc{black!18}\fi\fi\fi
       \pgfmathsetmacro{\hh}{int(\a/60)}
       \pgfmathsetmacro{\mm}{int(mod(\a,60))}
-      \node[anchor=east,text=black!55] at (-118,-\i) {\hh:\ifnum\mm<10 0\fi\mm};
-      \node[anchor=west,text=\tc] at (-112,-\i) {\l};
+      \node[anchor=east,text=black!55] at (-166,-\i) {\hh:\ifnum\mm<10 0\fi\mm};
+      \node[anchor=west,text=\tc] at (-160,-\i) {\l};
       \draw[line width=6pt,\bc] (\a,-\i) -- (\b,-\i);
     }
   \end{tikzpicture}}

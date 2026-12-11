@@ -465,8 +465,11 @@ CELLS = [
             return sub
 
 
+        alone = PC(ci_test="pearsonr", significance_level=0.01, show_progress=False).fit(
+            sachs.data[proteins]).causal_graph_  # all cells, without the drug indicators
         rows = {}
-        for name, pdag in [("unperturbed cells", seen), ("JCI, all conditions", jci)]:
+        for name, pdag in [("unperturbed cells", seen), ("all cells, no indicators", alone),
+                           ("JCI, all conditions", jci)]:
             g = protein_dag(pdag)
             adj = AdjacencyConfusionMatrix().evaluate(true_causal_graph=consensus, est_causal_graph=g)
             ori = OrientationConfusionMatrix().evaluate(true_causal_graph=consensus, est_causal_graph=g)
@@ -479,10 +482,15 @@ CELLS = [
                                                     "directed as consensus": int}).to_string())
     '''),
     md("""
-        Both graphs find 6-7 of the 20 consensus edges with few false ones. The
+        The graphs from the unperturbed cells and from JCI find 6-7 of the 20
+        consensus edges with few false ones; pooling all cells without the indicators
+        finds 8, but at an adjacency precision of 0.47. The
         directions differ: none of the 4 directed edges from the unperturbed cells
         agrees with the consensus, but 4 of the 8 learned with the drugs do. The
-        other 4 are still wrong: JCI assumes that the context variables capture the
+        fair comparison uses the same cells: pooling all of them *without* the
+        indicators also orients 4 edges as in the consensus, but among 15 directed
+        edges. The indicators remove wrong arrows more than they add right ones. The
+        other 4 of the 8 are still wrong: JCI assumes that the context variables capture the
         interventions faithfully, and drugs that hit several proteins, nonlinear
         responses tested with a linear test, and a consensus graph that is itself
         debated all weaken the result. Interventions help discovery as far as their
@@ -539,6 +547,8 @@ CELLS = [
         from the control cells with a Welch t statistic beyond ±5.
     """),
     code('''
+        climbed = HillClimbSearch(scoring_method="bic-g", return_type="dag",
+                                  show_progress=False).fit(sample).causal_graph_  # as in section 6
         observed = {}
         for kd in genes:
             t = stats.ttest_ind(cells[cells.knockdown == kd][genes], control, equal_var=False).statistic

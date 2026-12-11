@@ -1,0 +1,942 @@
+"""Notebook 06 (sections 9 and 10, Part 2: Inference).
+
+Two hands-on blocks. Identification (sections 1-6, about 15 minutes): the
+experiment, the adjustment formula on the Whickham records, the parents rule and
+hidden causes, the back-door criterion, adjustment sets for the randomized and
+the targeted email campaign and for education and income, good and bad controls.
+Estimation and sensitivity (sections 8-11 and 13, about 12 minutes): querying a
+fitted network, several estimators with the same adjustment set against the
+experiment, the education effect and its do-curve, and a sensitivity analysis
+(Cinelli and Hazlett 2020) for both. Take-home: section 7 (front door and the ID
+algorithm), section 12 (Cornfield's question as an E-value), and the exercises
+marked take-home.
+"""
+from _cells import code, exercise, md, slide
+
+TITLE = "Inference: Identification, Estimation, Sensitivity"
+ABOUT = """
+Part 2 of the workflow **causal model → identification → estimation**. Part 1
+built the causal model; here we read off the graph which variables to adjust for
+(identification), turn the resulting formula into a number (estimation), and ask
+how strong a hidden common cause would need to be to change the conclusion
+(sensitivity). The targeted email campaign has a known answer, the experiment it
+was carved from; education and income do not.
+
+Sections 1-6 are the hands-on of the Identification block (about 15 minutes);
+sections 8-11 and 13 that of Estimation and Sensitivity (about 12 minutes).
+Exercises marked *live* are done in the session. Sections 7 and 12 and the
+exercises marked *take-home* are for later.
+"""
+SLIDE_SECTIONS = ["9_", "10_"]
+
+CELLS = [
+    code('''
+        import matplotlib.pyplot as plt
+        import networkx as nx
+        import numpy as np
+        import pandas as pd
+        import statsmodels.formula.api as smf
+        from sklearn.ensemble import HistGradientBoostingRegressor
+        from sklearn.linear_model import LogisticRegression
+
+        from pgmpy.base import DAG
+        from pgmpy.datasets import load_dataset
+        from pgmpy.identification import Adjustment, Frontdoor
+        from pgmpy.inference import CausalInference
+        from pgmpy.models import DiscreteBayesianNetwork
+        from pgmpy.parameter_estimator import DiscreteMLE
+        from pgmpy.prediction import DoubleMLRegressor, NaiveAdjustmentRegressor
+
+        RED, BLUE, PURPLE, GREEN = "#C82828", "#234BC8", "#823CAA", "#148C3C"  # the slides' colours
+    '''),
+    md("""
+        The three datasets, prepared as in notebooks 01 and 03: the Hillstrom email
+        experiment, the Whickham women (counts by smoking, age group and death), and
+        the census extract.
+    """),
+    code('''
+        mkt = pd.read_csv("../data/hillstrom.csv")
+        mkt["email"] = (mkt.segment != "No E-Mail").astype(int)
+        mkt["log_history"] = np.log(mkt.history)
+
+        w = pd.read_csv("../data/whickham.csv")
+
+        a = load_dataset("adult").data
+        census = pd.DataFrame({
+            "Age": a["age"], "Sex": (a["sex"] == "Female").astype(int),
+            "Race": (a["race"] == "White").astype(int),
+            "Native": (a["nat-count"] == "United-States").astype(int),
+            "Education": a["educ-num"],
+            "Married": (a["mar-stat"] == "Married-civ-spouse").astype(int),
+            "Occupation": a["occup"].astype(str), "Hours": a["hrs-wk"],
+            "Income": (a["Income"] == ">50K").astype(int)})
+        print(f"{len(mkt):,} customers, {w.n.sum():,} women, {len(census):,} people")
+    '''),
+
+    # ------------------------------------------------------------------ identification
+    md("""
+        ## 1. Experiments measure doing directly
+
+        Part 1's fitted model answers any what-if question. Part 2 asks when to
+        trust the answer: can the recorded variables answer the question at all
+        (**identification**), and how do we turn the answer into a number
+        (**estimation**)? The running question: how much would income change if we
+        changed someone's education?
+
+        The easy case first. In the Hillstrom data a coin decided who got an email,
+        so nothing about the customer points into `email`: there is no back door,
+        and the difference in visit rates is the causal effect. It is the truth
+        against which we check everything else.
+    """),
+    code('''
+        rates = mkt.groupby("email").visit.agg(["mean", "count"])
+        truth = rates["mean"][1] - rates["mean"][0]
+        se = np.sqrt((rates["mean"] * (1 - rates["mean"]) / rates["count"]).sum())
+        truth_ci = (truth - 1.96 * se, truth + 1.96 * se)
+        print(f"visit rate: no email {rates['mean'][0]:.1%}, email {rates['mean'][1]:.1%}")
+        print(f"effect of an email: {truth:.4f} (95% CI {truth_ci[0]:.4f} to {truth_ci[1]:.4f})")
+    '''),
+    md("""
+        The marketing graph from notebook 03. The coin is the only cause of
+        `email`, so `email` has no parent in the graph:
+    """),
+    code('''
+        rct_graph = DAG([
+            ("newbie", "recency"), ("newbie", "log_history"), ("recency", "log_history"),
+            ("newbie", "visit"), ("recency", "visit"), ("log_history", "visit"),
+            ("email", "visit"), ("visit", "conversion"), ("log_history", "conversion"),
+        ], roles={"exposures": "email", "outcomes": "visit"})
+        print("parents of email:", rct_graph.get_parents("email"))
+    '''),
+
+    md("""
+        ## 2. Compare like with like
+
+        Most questions cannot be randomized. **Identification** asks whether the
+        doing question, here $P(\\text{died} \\mid do(\\text{smoker}))$, can be
+        rewritten as a formula in probabilities of recorded variables only, using
+        the graph and no data. Formally (Pearl 2009, Def. 3.2.4), $P(y \\mid do(x))$
+        is *identifiable* if it is the same in every causal model with the graph
+        that produces the same observed distribution.
+
+        For the Whickham women, age is the only back door. Compare smokers with
+        non-smokers within each age group, then weight the groups: by the smokers'
+        age mix (seeing) or by everyone's (doing). This is the **adjustment
+        formula** $P(d \\mid do(s)) = \\sum_a P(d \\mid s, a)\\, P(a)$, computed here
+        from the records alone:
+    """),
+    code('''
+        counts = w.groupby(["age", "smoker"]).n.sum()
+        rate = w[w.died == 1].groupby(["age", "smoker"]).n.sum() / counts  # P(died | age, smoker)
+        print(rate.unstack().round(3).to_string(), end="\\n\\n")
+
+        p_age = counts.groupby("age").sum() / counts.sum()                  # everyone's age mix
+        p_age_smokers = counts.xs(1, level="smoker") / counts.xs(1, level="smoker").sum()
+        print(f"under 65: {p_age['18-64']:.3f} of all women, {p_age_smokers['18-64']:.3f} of smokers")
+        print(f"seeing: P(died | smoker = 1)     = {(rate.xs(1, level='smoker') * p_age_smokers).sum():.3f}")
+        for s in (1, 0):
+            print(f"doing:  P(died | do(smoker = {s})) = {(rate.xs(s, level='smoker') * p_age).sum():.3f}")
+    '''),
+    md("""
+        Within an age group, smokers die more often (18.2% vs. 12.1% under 65) or
+        as often (85.7% vs. 85.5% at 65 and over). Same rates, different weights:
+        seeing gives 0.239, doing 0.306, and 0.256 if nobody smoked. Smoking adds
+        about 5 points. These are the numbers of the graph surgery in notebook 02,
+        now from a rule we can apply to any graph.
+    """),
+
+    md("""
+        ## 3. Adjust for the parents, if they were recorded
+
+        If every parent of the exposure is recorded, adjusting for the parents is
+        always valid (Pearl 2009, Theorem 3.2.2): they carry every back door, and
+        they cannot be mediators or colliders because they come before the
+        exposure. Smoking's only parent is age (education's parents, age and sex,
+        are the set pgmpy returns in section 4):
+    """),
+    code('''
+        whickham_graph = DAG([("age", "smoker"), ("age", "died"), ("smoker", "died")],
+                             roles={"exposures": "smoker", "outcomes": "died"})
+        print("parents of smoker:", whickham_graph.get_parents("smoker"))
+    '''),
+    md("""
+        So with everything recorded there is nothing left to identify. The question
+        becomes real when a cause was never recorded. Mark it as `latents`: pgmpy
+        then looks for adjustment sets among the recorded variables only. Two
+        versions of a hidden *ability* (illustrative graphs):
+    """),
+    code('''
+        through_test = DAG([("Ability", "Test score"), ("Test score", "Education"),
+                            ("Ability", "Income"), ("Education", "Income")],
+                           latents={"Ability"}, roles={"exposures": "Education", "outcomes": "Income"})
+        direct = DAG([("Ability", "Education"), ("Ability", "Income"), ("Education", "Income")],
+                     latents={"Ability"}, roles={"exposures": "Education", "outcomes": "Income"})
+        for name, g in [("ability acts through a test score", through_test),
+                        ("ability acts directly", direct)]:
+            valid, found = Adjustment(variant="all").identify(g)
+            print(f"{name}: parents of Education {g.get_parents('Education')}, "
+                  f"found = {found}, sets = {[d.get_role('adjustment') for d in valid]}")
+    '''),
+    md("""
+        Through a test score, education's only parent is recorded, and adjusting
+        for it shuts the back door through ability. Acting directly, ability is a
+        hidden parent of education: no recorded variable works. Where the hidden
+        cause enters decides whether adjustment can work (section 7 asks what to do
+        then).
+    """),
+
+    md("""
+        ## 4. The back-door criterion
+
+        Which recorded variables should we compare like with like on? The three
+        patterns of notebook 02 give the answer, for an effect of $X$ on $Y$:
+
+        * a **confounder** (common cause, $X \\leftarrow Z \\rightarrow Y$, like age for
+          smoking): adjust; it shuts a back door;
+        * a **mediator** ($X \\rightarrow Z \\rightarrow Y$, like occupation for
+          education): do not adjust; it removes part of the effect;
+        * a **collider** (common effect, $X \\rightarrow Z \\leftarrow Y$): do not
+          adjust; it opens a path that was shut.
+
+        **Back-door criterion** (Pearl 2009, Theorem 3.3.2): if $Z$ blocks every
+        back-door path from $X$ to $Y$ (a path that starts with an arrow *into* $X$)
+        and contains no descendant of $X$, then
+        $P(y \\mid do(x)) = \\sum_z P(y \\mid x, z)\\, P(z)$.
+
+        A helper that lists the back-door paths and says whether each is open or
+        blocked given an adjustment set. A path is blocked if it passes through an
+        adjusted non-collider, or through a collider that is not adjusted and has no
+        adjusted descendant.
+    """),
+    code('''
+        def backdoor_paths(graph, exposure, outcome, adjust=()):
+            adjust = set(adjust)
+            for path in nx.all_simple_paths(nx.Graph(list(graph.edges())), exposure, outcome):
+                if not graph.has_edge(path[1], exposure):
+                    continue  # starts with an arrow out of the exposure: a causal or other path
+                open_ = True
+                for a, b, c in zip(path, path[1:], path[2:]):
+                    if graph.has_edge(a, b) and graph.has_edge(c, b):  # collider a -> b <- c
+                        open_ &= bool(({b} | nx.descendants(graph, b)) & adjust)
+                    else:
+                        open_ &= b not in adjust
+                arrows = "".join(f" {'→' if graph.has_edge(u, v) else '←'} {v}" for u, v in zip(path, path[1:]))
+                print(f"  {'OPEN   ' if open_ else 'blocked'}  {path[0]}{arrows}")
+
+
+        print("adjust for nothing:")
+        backdoor_paths(whickham_graph, "smoker", "died")
+        print("adjust for age:")
+        backdoor_paths(whickham_graph, "smoker", "died", adjust=["age"])
+    '''),
+    md("""
+        The rule is mechanical, so pgmpy applies it. The income graph as revised in
+        Part 1 (`Age → Occupation` from checking the graph in notebook 03,
+        `Sex → Education` from the simulation check in notebook 05), with
+        education as the exposure and income as the outcome. The code from the
+        slide:
+    """),
+    slide("9_", "pgmpy Finds Adjustment Sets"),
+    md("""
+        `Adjustment(variant="all")` lists every valid set. It tries every subset of
+        the observed variables, leaving out the exposure, the outcome, and anything
+        caused by a variable on a causal path from one to the other (so the run time
+        grows quickly with graph size). Here there is one set, {Age, Sex}; occupation
+        never appears, because it is a descendant of education. The back-door paths
+        it shuts:
+    """),
+    code('''
+        print("adjust for nothing:")
+        backdoor_paths(income, "Education", "Income")
+        print("adjust for Age, Sex:")
+        backdoor_paths(income, "Education", "Income", adjust=["Age", "Sex"])
+    '''),
+
+    md("""
+        ## 5. Marketing: with and without randomization
+
+        Back to the experiment. With no arrow into `email`, the minimal adjustment
+        set is empty. Any set of pre-treatment variables is also valid; adjusting
+        for them is optional (it can make the estimate more precise).
+    """),
+    code('''
+        identified, ok = Adjustment().identify(rct_graph)
+        print("minimal adjustment set:", identified.get_role("adjustment"))
+        valid, ok = Adjustment(variant="all").identify(rct_graph)
+        print("all valid sets:", [g.get_role("adjustment") for g in valid])
+    '''),
+    md("""
+        Most campaigns are not randomized: the marketing team emails its best
+        customers. We mimic this by subsampling the experiment. Each customer is kept
+        with a probability that depends on the email and on a "best customer" score
+        (high past spending, recent purchase): emailed customers are kept when the
+        score is high, customers without an email when it is low. The estimation
+        sections below use the same subsample.
+    """),
+    code('''
+        def targeted(d, seed=3, strength=1.5):
+            """Subsample in which emailed customers are mostly the best customers."""
+            rng = np.random.default_rng(seed)
+            z = lambda x: (x - x.mean()) / x.std()
+            score = z(d.log_history) - z(d.recency)  # high spending, recent purchase
+            p_keep = 1 / (1 + np.exp(-strength * np.where(d.email == 1, score, -score)))
+            return d[rng.random(len(d)) < p_keep].reset_index(drop=True)
+
+
+        obs = targeted(mkt)
+        print(f"{len(obs):,} customers kept, {obs.email.mean():.0%} emailed")
+        print(obs.groupby("email")[["history", "recency"]].mean().round(1).to_string())
+        naive = obs.groupby("email").visit.mean().diff().iloc[-1]
+        print(f"naive difference in visit rates: {naive:.4f} (truth {truth:.4f})")
+    '''),
+    md("""
+        In the subsample, emailed customers spent \\$356 last year on average against
+        \\$131 for the others, and they visit more for reasons unrelated to the email:
+        the naive difference (0.106) is 74% larger than the true effect (0.061). In
+        the graph, history and recency now point into `email`. (Strictly, selection
+        is a collider `email → kept ← history, recency` that we condition on; the
+        adjustment below is valid because selection depends on nothing else.)
+    """),
+    code('''
+        targeted_graph = rct_graph.copy()
+        targeted_graph.add_edges_from([("log_history", "email"), ("recency", "email")])
+        print("back-door paths from email to visit:")
+        backdoor_paths(targeted_graph, "email", "visit")
+    '''),
+    exercise(
+        """*(live, 4 min)* Find the minimal adjustment set with `Adjustment` and check
+        that it blocks every back-door path. Then estimate the effect with a linear
+        regression that adjusts for it. Does it recover the true effect?""",
+        '''
+        identified, ok = Adjustment().identify(targeted_graph)
+        adjust = []  # <- identified.get_role("adjustment")
+        backdoor_paths(targeted_graph, "email", "visit", adjust)
+        fit = smf.ols("visit ~ email", data=obs).fit()  # <- add the adjustment set
+        print(f"adjusted estimate: {fit.params['email']:.4f} (truth {truth:.4f})")
+        ''',
+        '''
+        identified, ok = Adjustment().identify(targeted_graph)
+        adjust = identified.get_role("adjustment")
+        print("adjust for:", adjust)
+        backdoor_paths(targeted_graph, "email", "visit", adjust)
+        fit = smf.ols("visit ~ email + " + " + ".join(adjust), data=obs).fit()
+        print(f"adjusted estimate: {fit.params['email']:.4f} (truth {truth:.4f})")
+        ''',
+        """The minimal set is {log_history, recency}. The graph has 13 back-door
+        paths from email to visit, 9 of them open; adjusting for the two variables
+        blocks all of them, including the paths through `newbie`, which therefore
+        need not be adjusted for. The adjusted estimate is 0.060 against the true
+        0.061 and the naive 0.106."""),
+    md("""
+        **A bad control: the mediator.** Now the outcome is a purchase
+        (`conversion`). Purchases happen only after a visit, so `visit` lies on the
+        causal path `email → visit → conversion`. It predicts purchases very well,
+        which tempts us to "control" for it.
+    """),
+    exercise(
+        """*(live, 3 min)* Estimate the effect of an email on purchases, adjusting
+        for {log_history, recency}, then also for `visit`. Compare both with the
+        experiment.""",
+        '''
+        truth_conv = mkt.groupby("email").conversion.mean().diff().iloc[-1]
+        for formula in ["conversion ~ email + log_history + recency"]:  # <- add a version with visit
+            fit = smf.ols(formula, data=obs).fit()
+            print(f"{formula:50s} {fit.params['email']:+.4f} (se {fit.bse['email']:.4f})")
+        print(f"{'experiment':50s} {truth_conv:+.4f}")
+        ''',
+        '''
+        truth_conv = mkt.groupby("email").conversion.mean().diff().iloc[-1]
+        for formula in ["conversion ~ email + log_history + recency",
+                        "conversion ~ email + log_history + recency + visit"]:
+            fit = smf.ols(formula, data=obs).fit()
+            print(f"{formula:50s} {fit.params['email']:+.4f} (se {fit.bse['email']:.4f})")
+        print(f"{'experiment':50s} {truth_conv:+.4f}")
+
+        conv_graph = targeted_graph.without_role("outcomes").with_role("outcomes", "conversion")
+        valid, ok = Adjustment(variant="all").identify(conv_graph)
+        print("valid sets:", [g.get_role("adjustment") for g in valid])
+        with_visit = conv_graph.with_role("adjustment", ["log_history", "recency", "visit"])
+        print("is {log_history, recency, visit} valid?", Adjustment().validate(with_visit))
+        ''',
+        """The valid adjustment gives +0.0036 (standard error 0.0016), consistent
+        with the experiment's +0.0050. Adding `visit` gives −0.0003: the email
+        appears useless, because the regression now compares customers who all
+        visited (or all did not), and an email works mostly by bringing people to
+        the website. Conditioning on a mediator changes the question to the effect
+        *not* through visits. `Adjustment` never proposes `visit`, and `validate`
+        rejects a set that contains it: it is a descendant of the exposure."""),
+
+    md("""
+        ## 6. Income: good and bad controls
+
+        The income graph `income` of section 4. The exposure is `Education` (level
+        1-16), the outcome `Income` (1 = over \\$50K). Occupation lies on a causal path
+        from education to income, and it is also a collider between age and sex.
+    """),
+    exercise(
+        """*(live, 5 min)* Estimate the effect of one more education level on the
+        probability of earning over \\$50K under each adjustment set below (a linear
+        probability model). Which sets are valid, and how much do the invalid ones
+        change the answer?""",
+        '''
+        controls = {
+            "none": [],
+            "Age": ["Age"],
+            "Age, Sex": ["Age", "Sex"],
+            "Age, Sex, Occupation": ["Age", "Sex", "C(Occupation)"],
+            "Age, Sex, Hours": ["Age", "Sex", "Hours"],
+            "everything": ["Age", "Sex", "Race", "Native", "Married", "C(Occupation)", "Hours"],
+        }
+        by_set = {}
+        for name, covariates in controls.items():
+            fit = smf.ols("Income ~ Education", data=census).fit()  # <- add the covariates
+            by_set[name] = fit.params["Education"]
+        print(pd.Series(by_set).round(4).to_string())
+        ''',
+        '''
+        controls = {
+            "none": [],
+            "Age": ["Age"],
+            "Age, Sex": ["Age", "Sex"],
+            "Age, Sex, Occupation": ["Age", "Sex", "C(Occupation)"],
+            "Age, Sex, Hours": ["Age", "Sex", "Hours"],
+            "everything": ["Age", "Sex", "Race", "Native", "Married", "C(Occupation)", "Hours"],
+        }
+        by_set = {}
+        for name, covariates in controls.items():
+            fit = smf.ols("Income ~ " + " + ".join(["Education", *covariates]), data=census).fit()
+            by_set[name] = fit.params["Education"]
+        print(pd.Series(by_set).round(4).to_string())
+
+        colour = {"none": "grey", "Age": "grey", "Age, Sex": GREEN}  # the rest: bad controls
+        fig, ax = plt.subplots(figsize=(6, 2.8))
+        ax.scatter(list(by_set.values()), list(by_set), s=60, c=[colour.get(n, RED) for n in by_set])
+        ax.invert_yaxis()
+        ax.set_xlabel("effect of one education level on P(income > $50K)")
+        ax.set_title("green: valid, grey: back doors open, red: bad controls")
+        ''',
+        """Without adjustment the estimate is 0.056; the one valid set, {Age, Sex},
+        gives 0.054. {Age} alone also gives 0.054 but is not valid: it leaves the
+        back-door paths through sex open (`Education ← Sex → Income` and
+        `Education ← Sex → Occupation → Income`), which happen to be weak
+        here. Adding occupation drops it to 0.038, about
+        30% less: much of what education does for income works through the job it
+        leads to, and conditioning on the job removes that part. Hours worked (0.051)
+        and "everything" (0.034, 38% below the valid estimate) do the same. More
+        controls is not more careful: a mediator removes part of the effect, a
+        collider adds bias."""),
+    exercise(
+        """*(take-home)* Occupation is also a collider on the path
+        `Education ← Age → Occupation ← Sex → Income`. Which back-door paths are open
+        if we adjust for Occupation alone? Does {Age, Sex, Occupation} block every
+        back-door path, and is it then a valid adjustment set (`Adjustment().validate`)?""",
+        '''
+        backdoor_paths(income, "Education", "Income", adjust=[])  # <- adjust for Occupation
+        ''',
+        '''
+        print("adjust for Occupation:")
+        backdoor_paths(income, "Education", "Income", adjust=["Occupation"])
+        print("adjust for Age, Sex, Occupation:")
+        backdoor_paths(income, "Education", "Income", adjust=["Age", "Sex", "Occupation"])
+        print("valid:", Adjustment().validate(income.with_role("adjustment", ["Age", "Sex", "Occupation"])))
+        ''',
+        """Adjusting for Occupation alone blocks the two paths through it as a
+        mediator (from age and from sex), leaves the direct paths from age and sex
+        open, and opens the two paths through the collider: age and sex become
+        associated among people in the same occupation. {Age, Sex, Occupation}
+        blocks all six back-door paths and is still invalid (`validate` returns
+        `False`): the back-door criterion also requires that the set contain no
+        descendant of the exposure, and Occupation is one. Blocking back-door paths
+        is necessary, not sufficient. (Appendix notebook 04, on birth weight, is a
+        worked collider example.)"""),
+
+    md("""
+        ## 7. When no adjustment set exists *(take-home)*
+
+        If ability raises both education and income and nobody recorded it, no
+        adjustment set exists (section 3). Three ways on:
+
+        * **a recorded mediator** that carries the whole effect: the front door, or
+          in general the ID algorithm (below);
+        * **an instrument**, something that shifts education and affects income in no
+          other way (Card 1995 used growing up near a college); not covered here;
+        * **sensitivity analysis**: estimate anyway and ask how strong the hidden
+          cause would have to be (section 13).
+    """),
+    exercise(
+        """Fisher's hypothetical genotype causes both smoking and cancer and was never
+        measured, and smoking acts on cancer only through tar (Pearl 2009, Sec.
+        3.3.2). Check that no adjustment set exists, then find the front-door set
+        with `Frontdoor().identify`.""",
+        '''
+        smoking = DAG([("Genotype", "Smoking"), ("Genotype", "Cancer"),
+                       ("Smoking", "Tar"), ("Tar", "Cancer")],
+                      latents={"Genotype"}, roles={"exposures": "Smoking", "outcomes": "Cancer"})
+        print("adjustment set found:", Adjustment().identify(smoking)[1])
+        # Exercise: the front-door set
+        ''',
+        '''
+        smoking = DAG([("Genotype", "Smoking"), ("Genotype", "Cancer"),
+                       ("Smoking", "Tar"), ("Tar", "Cancer")],
+                      latents={"Genotype"}, roles={"exposures": "Smoking", "outcomes": "Cancer"})
+        print("adjustment set found:", Adjustment().identify(smoking)[1])
+        graph, found = Frontdoor().identify(smoking)
+        print("front-door set found:", found, graph.get_role("frontdoor"))
+        ''',
+        """No adjustment set exists: every back door runs through the genotype. The
+        front door {Tar} works because tar carries the whole effect and nothing
+        hidden affects tar. The effect is then the effect of smoking on tar
+        (no back door) chained with the effect of tar on cancer (adjusting for
+        smoking):
+        $P(c \\mid do(s)) = \\sum_t P(t \\mid s) \\sum_{s'} P(c \\mid t, s')\\, P(s')$."""),
+    md("""
+        Adjustment and the front door are special cases. The ID algorithm (Shpitser
+        and Pearl 2006) is complete: it returns a formula whenever the effect can be
+        computed from the observed variables, and `False` when it cannot. Hidden
+        common causes are written as bidirected edges (`"<>"`) in an ADMG. The code
+        from the slide:
+    """),
+    slide("9_", "The ID Algorithm: A Formula, or Proof There Is None"),
+    md("""
+        For smoking, `ID` returns the front-door formula (the inner `Smoking` is a
+        summation index, $s'$ above). For education with ability acting directly, no
+        formula exists: more data on these variables cannot answer the question,
+        only an experiment, an instrument, or a sensitivity analysis can.
+    """),
+
+    # ------------------------------------------------------------------ estimation
+    md("""
+        ## 8. From a formula to a number: two routes
+
+        Identification hands us a formula, such as the adjustment formula
+        $\\sum_z P(y \\mid x, z)\\, P(z)$. Estimation fills in its terms from data, in
+        one of two ways:
+
+        * **query the fitted model** of Part 1: it computes every term from the
+          fitted tables, answers any query, and trusts every arrow and table;
+        * **estimate one effect** (regression, double ML, ...): it needs only a valid
+          adjustment set and learns the rest from the data, one number per fit.
+
+        Route 1 on the Whickham network of Part 1. The code from the slide:
+    """),
+    slide("10_", "Querying the Fitted Model"),
+    md("""
+        `query` with `do` computes the adjustment formula of section 2 from the
+        fitted tables: 0.306 and 0.256 again. The same call works for any fitted
+        discrete network. Fit one on the targeted campaign, on the graph of
+        section 5 reduced to the variables we need, and ask it the do-question.
+        The network is discrete, so past spending is cut into 8 bins of equal size.
+    """),
+    code('''
+        def fitted_network_effect(bins):
+            d = obs.assign(history_bin=pd.qcut(obs.log_history, bins, labels=False, duplicates="drop"))
+            network = DiscreteBayesianNetwork([("history_bin", "email"), ("recency", "email"),
+                                               ("history_bin", "visit"), ("recency", "visit"),
+                                               ("email", "visit")])
+            network.fit(d[["history_bin", "recency", "email", "visit"]], estimator=DiscreteMLE())
+            ci = CausalInference(network)
+            p = {e: ci.query(["visit"], do={"email": e}, show_progress=False).get_value(visit=1)
+                 for e in (0, 1)}
+            return p[1] - p[0]
+
+
+        network_effect = fitted_network_effect(bins=8)
+        print(f"fitted network (8 bins): {network_effect:.4f} (truth {truth:.4f})")
+    '''),
+    exercise(
+        """*(take-home)* The fitted network trusts every table, including how past
+        spending was binned. Try 4, 16 and 32 bins.""",
+        '''
+        for bins in [8]:  # <- [4, 16, 32]
+            print(f"{bins} bins: {fitted_network_effect(bins):.4f}")
+        ''',
+        '''
+        for bins in [4, 16, 32]:
+            print(f"{bins} bins: {fitted_network_effect(bins):.4f}")
+        ''',
+        """Between 0.053 and 0.059, and 16 bins falls outside the experiment's
+        interval. The flexible estimators of the next section never bin anything;
+        the fitted network has to, and every such choice is part of the model it
+        trusts. In return it answers any query from one fit."""),
+
+    md("""
+        ## 9. Same adjustment set, different estimators
+
+        Route 2. Section 5 found the adjustment set {log_history, recency}; pgmpy's
+        estimators read it from the graph's roles. Each estimator below uses the
+        same set; they differ in how they model the data:
+
+        * **regression adjustment**: a linear model of visits on email and the set;
+        * **g-computation**: a flexible model (gradient boosting), then the average
+          difference between predictions with everybody emailed and nobody emailed;
+        * **inverse propensity weighting (IPW)**: model who gets an email, then
+          reweight customers so that both groups look alike;
+        * **double machine learning (DML)**: flexible models for both, combined so
+          that their errors largely cancel (Chernozhukov et al. 2018).
+    """),
+    code('''
+        email_graph = targeted_graph.with_role("adjustment", ["log_history", "recency"])
+        X, y = obs[["email", "log_history", "recency"]], obs.visit
+        estimates = {"naive": y[X.email == 1].mean() - y[X.email == 0].mean()}
+
+        linear = NaiveAdjustmentRegressor(causal_graph=email_graph).fit(X, y)
+        estimates["regression adjustment"] = linear.estimator_.coef_[0]  # coefficient of email
+
+        boosted = NaiveAdjustmentRegressor(
+            causal_graph=email_graph, estimator=HistGradientBoostingRegressor(random_state=0)).fit(X, y)
+        estimates["g-computation (boosting)"] = (boosted.predict(X.assign(email=1)).mean()
+                                                 - boosted.predict(X.assign(email=0)).mean())
+
+        Z = obs[["log_history", "recency"]]
+        p = LogisticRegression().fit(Z, obs.email).predict_proba(Z)[:, 1]  # propensity score
+        w1, w0 = obs.email / p, (1 - obs.email) / (1 - p)
+        estimates["IPW"] = (w1 * y).sum() / w1.sum() - (w0 * y).sum() / w0.sum()
+
+        for name, value in estimates.items():
+            print(f"{name:26s} {value:.4f}")
+        print(f"{'experiment':26s} {truth:.4f}")
+    '''),
+    exercise(
+        """*(live, 3 min)* Add the double machine learning estimate with
+        `DoubleMLRegressor`, using gradient boosting
+        (`HistGradientBoostingRegressor(random_state=0)`) for the nuisance models.
+        The effect is in `.effect_est_.coef_[0]`.""",
+        '''
+        # dml = DoubleMLRegressor(causal_graph=email_graph, nuisance_estimators=..., rng=0).fit(X, y)
+        # estimates["double ML"] = ...
+        print(pd.Series(estimates).round(4).to_string())
+        ''',
+        '''
+        dml = DoubleMLRegressor(causal_graph=email_graph,
+                                nuisance_estimators=HistGradientBoostingRegressor(random_state=0),
+                                rng=0).fit(X, y)
+        estimates["double ML"] = dml.effect_est_.coef_[0]
+        print(pd.Series(estimates).round(4).to_string())
+        ''',
+        """Double ML gives 0.061, the true effect. All adjusted estimators move from
+        the naive 0.106 to the right neighbourhood: regression 0.060, IPW 0.058.
+        G-computation with boosting (0.051) falls just below the experiment's
+        interval: the regularized model smooths away part of the email effect, the
+        bias that DML's cross-fitting and residualization are designed to remove.
+        The adjustment set did most of the work; the estimator decides the rest."""),
+
+    md("""
+        ## 10. Estimates with and without a ground truth
+
+        Every marketing estimate, the fitted network of section 8 included, against
+        the experiment (the green band is its 95% interval):
+    """),
+    code('''
+        estimates["fitted network"] = network_effect
+        names = list(estimates)
+        colours = [RED if n == "naive" else PURPLE if ("ML" in n or "boosting" in n) else BLUE
+                   for n in names]
+        fig, ax = plt.subplots(figsize=(6, 0.5 * len(names) + 1))
+        ax.axvspan(*truth_ci, color=GREEN, alpha=0.2)
+        ax.axvline(truth, color=GREEN, label="experiment")
+        ax.scatter([estimates[n] for n in names], names, color=colours, s=60, zorder=3)
+        ax.invert_yaxis()
+        ax.set_xlabel("effect of an email on the visit rate")
+        ax.legend(loc="lower right")
+        print("figure: estimates vs. experiment")
+    '''),
+    exercise(
+        """*(take-home)* Seed 3 is one draw of the subsample. Repeat the naive,
+        regression and DML estimates for seeds 0-9. How much do they vary, and is
+        the bias of the naive estimate an accident of one draw?""",
+        '''
+        rows = []
+        for seed in range(2):  # <- range(10)
+            o = targeted(mkt, seed=seed)
+            Xs, ys = o[["email", "log_history", "recency"]], o.visit
+            rows.append({"naive": ys[Xs.email == 1].mean() - ys[Xs.email == 0].mean()})
+            # <- add "regression" and "double ML"
+        print(pd.DataFrame(rows).agg(["mean", "std"]).round(4).to_string())
+        ''',
+        '''
+        rows = []
+        for seed in range(10):
+            o = targeted(mkt, seed=seed)
+            Xs, ys = o[["email", "log_history", "recency"]], o.visit
+            dml_s = DoubleMLRegressor(causal_graph=email_graph,
+                                      nuisance_estimators=HistGradientBoostingRegressor(random_state=0),
+                                      rng=0).fit(Xs, ys)
+            rows.append({
+                "naive": ys[Xs.email == 1].mean() - ys[Xs.email == 0].mean(),
+                "regression": NaiveAdjustmentRegressor(causal_graph=email_graph).fit(Xs, ys).estimator_.coef_[0],
+                "double ML": dml_s.effect_est_.coef_[0],
+            })
+        print(pd.DataFrame(rows).agg(["mean", "std"]).round(4).to_string())
+        ''',
+        """Over ten subsamples the naive estimate is 0.105 on average with a standard
+        deviation of 0.003: the bias is systematic. Regression (0.057) and DML
+        (0.058) average close to the true 0.061, and vary by about 0.006 from draw
+        to draw, so seed 3 is a typical draw."""),
+    md("""
+        **Income: no ground truth.** No experiment here: the answer rests entirely on
+        the graph. We extend the income graph with race and country of birth, which
+        also come before education; {Age, Sex, Race, Native} is then a valid
+        adjustment set.
+    """),
+    code('''
+        confounders = ["Age", "Sex", "Race", "Native"]
+        income_graph = income.copy()
+        income_graph.add_edges_from([(c, v) for c in ["Race", "Native"] for v in ["Education", "Income"]])
+        income_graph = income_graph.with_role("adjustment", confounders)
+        print("valid adjustment set:", Adjustment().validate(income_graph))
+
+        Xi, yi = census[["Education", *confounders]], census.Income
+        educ = {
+            "naive": smf.ols("Income ~ Education", data=census).fit().params["Education"],
+            "regression adjustment": NaiveAdjustmentRegressor(causal_graph=income_graph)
+                                     .fit(Xi, yi).estimator_.coef_[0],
+            "double ML": DoubleMLRegressor(causal_graph=income_graph,
+                                           nuisance_estimators=HistGradientBoostingRegressor(random_state=0),
+                                           rng=0).fit(Xi, yi).effect_est_.coef_[0],
+        }
+        print(pd.Series(educ).round(4).to_string())
+    '''),
+
+    md("""
+        ## 11. The fitted model gives the whole curve
+
+        Route 1 for income. Notebook 05 fitted the census network (age in four
+        groups, sex, education, occupation, income) on the graph `income`, with the
+        arrow Sex → Education that its simulation check found. One fit, sixteen
+        queries: $P(\\text{Income} = 1 \\mid do(\\text{Education} = e))$ for every
+        level, summarised by a slope weighted by how common each level is.
+    """),
+    code('''
+        occupation = a["occup"].astype(str)
+        census_cat = pd.DataFrame({
+            "Age": pd.cut(a["age"], [16, 29, 44, 59, 90],
+                          labels=["17-29", "30-44", "45-59", "60-90"]).astype(str),
+            "Sex": a["sex"].astype(str), "Education": a["educ-num"],
+            "Occupation": occupation.where(occupation != "*"),
+            "Income": (a["Income"] == ">50K").astype(int)}).dropna()
+        states = {"Age": ["17-29", "30-44", "45-59", "60-90"], "Sex": ["Female", "Male"],
+                  "Education": list(range(1, 17)),
+                  "Occupation": sorted(census_cat.Occupation.unique()), "Income": [0, 1]}
+        census_net = DiscreteBayesianNetwork(income.edges())
+        census_net.fit(census_cat, estimator=DiscreteMLE(state_names=states))
+        ci = CausalInference(census_net)
+        curve = pd.Series({e: ci.query(["Income"], do={"Education": e}, show_progress=False)
+                           .get_value(Income=1) for e in states["Education"]})
+        level = curve.index.to_numpy(float)
+        weight = census_cat.Education.value_counts(normalize=True).sort_index().to_numpy()
+        e_bar, y_bar = np.average(level, weights=weight), np.average(curve, weights=weight)
+        educ["fitted network"] = (np.sum(weight * (level - e_bar) * (curve - y_bar))
+                                  / np.sum(weight * (level - e_bar) ** 2))
+        print(curve.round(3).to_string())
+        print(f"weighted mean point: level {e_bar:.2f}, P(Income = 1) {y_bar:.3f}")
+        print(f"per level: levels 1-8 {(curve[8] - curve[1]) / 7:.3f}, "
+              f"levels 9-16 {(curve[16] - curve[9]) / 7:.3f}")
+        print(pd.Series(educ).round(4).to_string())
+    '''),
+    code('''
+        fig, ax = plt.subplots(figsize=(6, 3.5))
+        ax.plot(curve.index, curve, "o-", color=BLUE, label="fitted network: do-curve")
+        slope = educ["regression adjustment"]
+        ax.plot(curve.index, y_bar + slope * (curve.index - e_bar), color="grey",
+                label=f"one slope: {slope:.3f} per level")
+        ax.set_xlabel("education level")
+        ax.set_ylabel("P(Income > 50K | do(education))")
+        ax.legend()
+        print("figure: the do-curve vs one slope")
+    '''),
+    md("""
+        One more education level raises the probability of earning over \\$50K by
+        about 5 points under every estimator: 0.054 from regression, 0.050 from
+        double ML, 0.048 from the fitted network. The network's slope is smaller
+        because its graph leaves out race and country of birth, it cuts age into
+        four groups, and it weights the levels differently. More useful is the
+        curve itself: 0.015 per level up to level 8, 0.061 from high school (9)
+        on. One slope hides that shape; the fitted model shows it.
+
+        The estimators agree because they share the same assumption: no common
+        cause of education and income outside the adjustment set. Ability and
+        family background are obvious candidates. How strong would they need to be?
+    """),
+
+    # ------------------------------------------------------------------ sensitivity
+    md("""
+        ## 12. How strong would the gene have to be? *(take-home)*
+
+        Cornfield and colleagues (1959) answered Fisher's gene without measuring it.
+        Smokers had about nine times the lung-cancer risk of non-smokers. If a binary
+        hidden factor $U$ fully explains an observed relative risk $RR$ of $X$ on
+        $Y$, then $P(U{=}1 \\mid X{=}1) / P(U{=}1 \\mid X{=}0) \\geq RR$: the gene would
+        have to be at least nine times more common in smokers. No known factor came
+        close: the first sensitivity analysis.
+
+        A modern version is the *E-value* (VanderWeele and Ding, *Annals of Internal
+        Medicine* 2017): the minimum strength, as a risk ratio with both treatment
+        and outcome, that a hidden common cause needs to fully explain an observed
+        risk ratio $RR$: $E = RR + \\sqrt{RR\\,(RR - 1)}$. (Appendix notebook 06, on
+        the IPL toss, uses it on real data.)
+    """),
+    exercise(
+        """Compute the E-value for smoking and lung cancer ($RR \\approx 9$) and for
+        smoking and infant death in all 1991 births ($RR = 1.54$).""",
+        '''
+        def e_value(rr):
+            """Minimum confounder strength (risk-ratio scale) that explains rr away."""
+            # Exercise: implement the formula above
+            return float("nan")
+
+
+        for label, rr in [("lung cancer", 9), ("infant death", 1.54)]:
+            print(f"{label}: RR = {rr}, E-value = {e_value(rr):.1f}")
+        ''',
+        '''
+        def e_value(rr):
+            """Minimum confounder strength (risk-ratio scale) that explains rr away."""
+            return rr + np.sqrt(rr * (rr - 1))
+
+
+        for label, rr in [("lung cancer", 9), ("infant death", 1.54)]:
+            print(f"{label}: RR = {rr}, E-value = {e_value(rr):.1f}")
+        ''',
+        """Fisher's gene would need risk ratios of 17.5 with both smoking and lung
+        cancer, more than Cornfield's 9 because it must be linked to both: no known
+        factor comes close, so the conclusion is robust. For infant death a hidden
+        cause with risk ratios of 2.5 would suffice, a far weaker requirement. The
+        next section does the same for our own estimates, which are differences,
+        not risk ratios."""),
+
+    md("""
+        ## 13. Sensitivity analysis
+
+        Cinelli and Hazlett (*JRSS-B* 2020) describe a hidden confounder $Z$ by two
+        numbers: the share of the treatment's residual variance it explains,
+        $R^2_{D \\sim Z \\mid X}$, and the share of the outcome's residual variance,
+        $R^2_{Y \\sim Z \\mid D, X}$. For a linear regression, the bias it causes is
+
+        $$|\\text{bias}| = \\text{se}(\\hat\\beta)\\,\\sqrt{\\text{df}}\\,
+          \\sqrt{\\frac{R^2_{Y \\sim Z \\mid D,X}\\; R^2_{D \\sim Z \\mid X}}{1 - R^2_{D \\sim Z \\mid X}}}.$$
+
+        The **robustness value** (RV) is the strength, equal on both sides, that
+        would bring the estimate to zero. To judge whether that is plausible, compare
+        it with the observed covariates (**benchmarking**): a confounder $k$ times as
+        strong as covariate $X_j$.
+    """),
+    code('''
+        def partial_r2(fit, var):
+            t = fit.tvalues[var]
+            return t**2 / (t**2 + fit.df_resid)
+
+
+        def robustness_value(fit, d):
+            f = abs(fit.tvalues[d]) / np.sqrt(fit.df_resid)  # partial Cohen's f of the treatment
+            return 0.5 * (np.sqrt(f**4 + 4 * f**2) - f**2)
+
+
+        def adjusted_estimate(fit, d, r2_d, r2_y):
+            bias = fit.bse[d] * np.sqrt(fit.df_resid) * np.sqrt(r2_y * r2_d / (1 - r2_d))
+            return np.sign(fit.params[d]) * (abs(fit.params[d]) - bias)
+
+
+        def benchmark(outcome_fit, treatment_fit, xj, k=1.0):
+            """(R2_D, R2_Y) of a confounder k times as strong as covariate xj (Cinelli and Hazlett, Sec. 6)."""
+            r2dx, r2yx = partial_r2(treatment_fit, xj), partial_r2(outcome_fit, xj)
+            r2_d = k * r2dx / (1 - r2dx)
+            r2zx = k * r2dx**2 / ((1 - k * r2dx) * (1 - r2dx))
+            r2_y = ((np.sqrt(k) + np.sqrt(r2zx)) / np.sqrt(1 - r2zx))**2 * r2yx / (1 - r2yx)
+            return r2_d, min(r2_y, 1.0)
+
+
+        def contour_plot(fit, d, points, r2_max=(0.5, 0.5)):
+            """Adjusted estimate for every confounder strength, with labelled points."""
+            r2_d, r2_y = np.meshgrid(np.linspace(0, r2_max[0], 200), np.linspace(0, r2_max[1], 200))
+            est = adjusted_estimate(fit, d, r2_d, r2_y)
+            fig, ax = plt.subplots(figsize=(5.5, 4.5))
+            lines = ax.contour(r2_d, r2_y, est, levels=8, colors="grey", linewidths=0.8)
+            ax.clabel(lines, fontsize=8)
+            ax.contour(r2_d, r2_y, est, levels=[0], colors=RED, linestyles="--")
+            for label, (x, y) in points.items():
+                ax.scatter(x, y, color="black", zorder=3)
+                ax.annotate(f"{label}: {adjusted_estimate(fit, d, x, y):.3f}", (x, y),
+                            textcoords="offset points", xytext=(5, 5), fontsize=9)
+            ax.set_xlabel("$R^2$ of the confounder with the treatment")
+            ax.set_ylabel("$R^2$ of the confounder with the outcome")
+            return ax
+    '''),
+    md("""
+        **A test where we know the answer.** Pretend recency was never recorded and
+        adjust for history only. Recency is then a real hidden confounder, and we can
+        check the sensitivity analysis against it.
+    """),
+    code('''
+        short = smf.ols("visit ~ email + log_history", data=obs).fit()        # recency "unobserved"
+        short_d = smf.ols("email ~ log_history", data=obs).fit()
+        full = smf.ols("visit ~ email + log_history + recency", data=obs).fit()
+        full_d = smf.ols("email ~ log_history + recency", data=obs).fit()
+        print(f"estimate without recency: {short.params['email']:.4f} (truth {truth:.4f})")
+        print(f"robustness value: {robustness_value(short, 'email'):.3f}")
+
+        points = {"1x history": benchmark(short, short_d, "log_history"),
+                  "recency (actual)": (partial_r2(full_d, "recency"), partial_r2(full, "recency"))}
+        for label, (r2d, r2y) in points.items():
+            print(f"{label:17s} R2_D = {r2d:.3f}, R2_Y = {r2y:.4f}, "
+                  f"adjusted estimate = {adjusted_estimate(short, 'email', r2d, r2y):.4f}")
+        contour_plot(short, "email", points, r2_max=(0.4, 0.02))
+    '''),
+    md("""
+        Without recency the estimate is 0.084, 39% too high. The robustness value is
+        0.09: a confounder explaining 9% of the residual variance of both email and
+        visits would remove the effect. A confounder as strong as purchase history
+        would lower it to 0.043. The real hidden confounder, recency, is somewhat
+        weaker; correcting for its actual strength gives 0.060, the estimate with
+        recency included, close to the true 0.061. The benchmark bracketed the truth.
+    """),
+    exercise(
+        """*(live, 5 min)* Now the income estimate, where nothing is known. Compute
+        the robustness value of the education coefficient, and benchmark a confounder
+        as strong as each observed covariate. Would a confounder like age overturn
+        the conclusion? Would ability?""",
+        '''
+        outcome_fit = smf.ols("Income ~ Education + Age + Sex + Race + Native", data=census).fit()
+        treatment_fit = smf.ols("Education ~ Age + Sex + Race + Native", data=census).fit()
+        print(f"estimate {outcome_fit.params['Education']:.4f}")
+        # <- robustness_value(...), then benchmark(outcome_fit, treatment_fit, xj) for each covariate
+        ''',
+        '''
+        outcome_fit = smf.ols("Income ~ Education + Age + Sex + Race + Native", data=census).fit()
+        treatment_fit = smf.ols("Education ~ Age + Sex + Race + Native", data=census).fit()
+        print(f"estimate {outcome_fit.params['Education']:.4f}, "
+              f"robustness value {robustness_value(outcome_fit, 'Education'):.3f}")
+        points = {f"1x {xj}": benchmark(outcome_fit, treatment_fit, xj) for xj in confounders}
+        for label, (r2d, r2y) in points.items():
+            print(f"{label:10s} R2_D = {r2d:.4f}, R2_Y = {r2y:.4f}, "
+                  f"adjusted = {adjusted_estimate(outcome_fit, 'Education', r2d, r2y):.4f}")
+        contour_plot(outcome_fit, "Education", {"1x Age": points["1x Age"]})
+        ''',
+        """The robustness value is 0.30: a hidden confounder would have to explain
+        30% of the residual variance of both education and income to remove the
+        effect. Each observed covariate explains under 1% of education, so a
+        confounder like age, sex, race or country of birth barely moves the
+        estimate (0.054 → 0.053 for age). But that comparison is reassuring only if
+        the hidden confounder resembles the observed ones. Ability and family
+        background predict education far better than age does; whether they reach
+        30% is a substantive question, not a statistical one. Sensitivity analysis
+        turns "there may be confounding" into a number that experts can argue about."""),
+
+    md("""
+        ## Take-home
+
+        Every what-if answer takes three steps: **causal model → identification →
+        estimation**.
+
+        * Identification: the graph, not the data, decides what to adjust for. Block
+          every back-door path and never adjust for a descendant of the exposure:
+          mediators and colliders are bad controls ("adjust for everything" changed
+          the education estimate by 38%). With hidden variables, some effects are
+          identified by adjustment, some by the front door, some not at all.
+        * Estimation: with the right adjustment set, very different estimators agree
+          with the experiment; without it, no estimator can help. A fitted model
+          answers any query but trusts every table; an estimator trusts only the
+          adjustment set.
+        * Sensitivity: every observational estimate rests on "no hidden confounder";
+          sensitivity analysis says how strong a violation would have to be.
+    """),
+]

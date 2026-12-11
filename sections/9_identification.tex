@@ -13,8 +13,8 @@
 % ============================================================ why identification
 
 % bridge: Part 1's fitted model already answers do-questions; Part 2 asks when
-% to trust that answer (nothing hidden -> identification; every table right ->
-% estimation). The running question is the income effect.
+% to trust that answer (answerable from the recorded variables -> identification;
+% every table right -> estimation). The running question is the income effect.
 \begin{frame}{The Model Answers. When Can We Trust It?}
 \centering
 \workflowstrip{0}
@@ -24,7 +24,7 @@
   \incomegraphsmall
   \draw[cause] (A) -- (O); \draw[cause] (S) -- (E);
   \node[cond,visible on=<2->] at (6.2,1.2)
-    {\textbf{nothing hidden?}\\[1pt]$\rightarrow$ \textcolor{mblue}{2. identification}};
+    {\textbf{answerable from what we recorded?}\\[1pt]$\rightarrow$ \textcolor{mblue}{2. identification}};
   \node[cond,visible on=<3->] at (6.2,-0.1)
     {\textbf{every table right?}\\[1pt]$\rightarrow$ \textcolor{mblue}{3. estimation, two routes}};
 \end{tikzpicture}
@@ -37,12 +37,21 @@
     \item Welcome back. Part 1 ended with a fitted model that answers
           what-if questions: simulating do(smoker) gave 0.31 and 0.26. Those
           answers sit on rung 2, and the model gives one for any question.
-    \item Each answer trusts two things. Nothing that matters is hidden:
-          the graph contains every common cause. And every table is right.
-    \item Identification checks the first: given the graph, including the
-          causes we never recorded, can the data answer the question at
-          all, and by which formula? Estimation handles the second: use the
-          whole fitted model, or estimate only the terms the formula needs.
+    \item The strip: answering a what-if question takes three steps. Part 1
+          was the first, the causal model; Part 2 is the other two,
+          identification and estimation. This is Pearl's inference engine
+          (\emph{The Book of Why}, Introduction): assumptions and a query go
+          in, an estimand and then an estimate come out.
+    \item Each answer trusts two things. First, that the variables we
+          recorded can answer the question at all: a graph may contain causes
+          nobody measured. Second, that every table is right.
+    \item Identification checks the first, from the graph alone: given the
+          graph, including the causes we never recorded, can the recorded
+          variables answer the question, and by which formula? It takes the
+          graph as given; a common cause the graph leaves out is the job of
+          sensitivity analysis (step 3). Estimation handles the second: use
+          the whole fitted model, or estimate only the terms the formula
+          needs.
     \item The running question: how much would income change if we changed
           someone's education? The answer travels along every causal path,
           the direct arrow and the path through occupation (the total
@@ -140,15 +149,18 @@
 \note{
   \begin{itemize}
     \item The smokers again. The records show seeing: 24\% of the women who
-          \emph{smoked} died. The simulator of the graph-surgery slides gave
-          doing, 0.31, but only because we wrote the simulator ourselves. In
-          real life we get the 1,314 records, not the program. Can the
-          records, with the graph, still give the doing answer?
+          \emph{smoked} died. In Part 1 we got doing, 0.306, by fitting every
+          table of the graph to the 1,314 records and cutting the arrow into
+          smoking. That works only when every variable in the graph was
+          recorded. When a cause in the graph was never measured, like
+          Fisher's gene, its table cannot be fitted. Can the doing answer
+          still be written with the recorded variables alone?
     \item That is identification, step 2 of the workflow. It takes the causal
           question and the graph and asks: can I rewrite the question as a
           formula that uses only probabilities of observed variables?
     \item No data are involved yet: this is reasoning about the graph. If the
-          answer is yes, estimation (step 3) plugs in the data.
+          answer is yes, estimation (step 3) plugs in the data. For the
+          smokers the formula (next slide) gives 0.306 again.
     \item The definition says why it works: if two different worlds with the
           same graph produce exactly the same data but different answers, no
           amount of data can decide between them. Identifiable means that
@@ -207,8 +219,10 @@
           age differs much less between the women we compare.
     \item Then combine the two comparisons. Seeing weights them by the age
           mix of the smokers: 92\% of them were under 65, so 0.239. Doing
-          weights them by everyone's mix, 82\% under 65: 0.306, the
-          simulator's answer, now computed from the records alone. The same
+          weights them by everyone's mix, 82\% under 65: 0.306. This is the
+          sum of ``An Intervention Is Graph Surgery'' again: there it came
+          from cutting an arrow in the model, here from the records and a
+          rule we can apply to any graph. The same
           for non-smokers gives 0.256: smoking adds about 5 points.
     \item That is the adjustment formula: average the stratum-specific
           death rates over the population distribution of the adjustment
@@ -268,7 +282,7 @@
 \end{frame}
 
 % latent DAGs; Adjustment(variant="all") on pgmpy dev: [['Test score']] and found = False
-\begin{frame}{Hidden Parents Make It a Question}
+\begin{frame}{Where the Hidden Cause Sits Decides}
 \centering
 \begin{tikzpicture}[var/.append style={minimum width=1.4cm}]
   \draw[panel] (0,-1.0) rectangle (5.8,3.2);
@@ -287,11 +301,11 @@
   \node[var] (Y2) at (11.3,0.0) {Income};
   \draw[latcause] (U2) -- (X2); \draw[latcause] (U2) -- (Y2);
   \draw[cause] (X2) -- (Y2);
-  \node[visible on=<3->,font=\small\bfseries,text=mred] at (9.3,-0.65) {no adjustment set};
+  \node[visible on=<3->,font=\small\bfseries,text=mred] at (9.3,-0.65) {no recorded variable works};
 \end{tikzpicture}
 
 \vspace{1em}
-\visible<4->{\takeaway{Which recorded variables can stand in for the hidden ones?}}
+\visible<4->{\takeaway{Where the hidden cause enters decides whether adjustment can work}}
 
 \note{
   \begin{itemize}
@@ -345,7 +359,7 @@
 \vspace{1em}
 \begin{columns}[T]
 \begin{column}{0.31\textwidth}\centering\visible<2->{\footnotesize shuts the back door\\(age, for smoking)}\end{column}
-\begin{column}{0.31\textwidth}\centering\visible<3->{\footnotesize removes part of the effect\\(department, at Berkeley)}\end{column}
+\begin{column}{0.31\textwidth}\centering\visible<3->{\footnotesize removes part of the effect\\(occupation, for education)}\end{column}
 \begin{column}{0.31\textwidth}\centering\visible<4->{\footnotesize opens a new path\\(a common effect)}\end{column}
 \end{columns}
 
@@ -356,12 +370,10 @@
     \item Confounder (a common cause, like age for smoking): adjust. It is
           the back door; comparing within its levels shuts it.
     \item Mediator (on the causal path): do not adjust for the total effect.
-          Berkeley again: comparing within departments removed the part of
-          gender's effect that works through where women applied, and
-          answered a different question, whether the decisions themselves
-          were biased (if applicants to one department were equally
-          qualified; otherwise department is also a collider of gender and
-          qualifications). Occupation plays the same role for education.
+          Occupation, for education: comparing within occupations removes
+          the part of education's effect that works through the job, and
+          answers a different question, the effect of schooling at a fixed
+          occupation.
     \item Collider (a common effect, of the treatment and the outcome or a
           cause of it): do not adjust. Conditioning on it opens a path that
           was shut, as with the low-birth-weight babies.
@@ -470,9 +482,6 @@ print([s.get_role("adjustment") for s in sets])
           compatible answer: it adds race and country of birth to the set and
           keeps out hours and marital status, which our time tiers placed
           after education.
-    \item Caveat for experts: pgmpy's \texttt{Adjustment().validate}
-          currently accepts sets with descendants of the exposure; use
-          \texttt{identify}, as here (see \texttt{pgmpy\_issues.md}).
   \end{itemize}
 }
 \end{frame}
@@ -605,8 +614,8 @@ print([s.get_role("adjustment") for s in sets])
 \handson{09\_identification.ipynb}{
   \item List back-door paths; find adjustment sets with \texttt{Adjustment}
   \item Targeted campaign: adjust for past spending and recency
-  \item Bad controls: website visit, occupation
-  \item Take-home: hidden variables, the front door and \texttt{ID}
+  \item Bad controls: visit (for purchases), occupation
+  \item Take-home: when no adjustment set exists
 }
 
 \note{
@@ -628,7 +637,7 @@ print([s.get_role("adjustment") for s in sets])
 \begin{frame}{When No Adjustment Set Exists}
 \centering
 \begin{tikzpicture}[opt/.style={stage,text width=4.6cm,minimum height=1.25cm}]
-  % the problem: the right-hand graph of "Hidden Parents Make It a Question"
+  % the problem: the right-hand graph of "Where the Hidden Cause Sits Decides"
   \draw[panel] (-0.4,-1.0) rectangle (4.6,2.4);
   \node[var,minimum width=1.3cm] (E) at (0.7,0) {Education};
   \node[var,minimum width=1.3cm] (I) at (3.5,0) {Income};
@@ -638,7 +647,7 @@ print([s.get_role("adjustment") for s in sets])
   \pic at ([yshift=0.42cm]A.north) {valve=open};
   \node[font=\small\bfseries,text=mred] at (2.1,-0.65) {no adjustment set};
   % the options
-  \node[opt,visible on=<2->] (o1) at (9.2,2.3) {\textbf{A different formula}\\[1pt]front door, ID algorithm};
+  \node[opt,visible on=<2->] (o1) at (9.2,2.3) {\textbf{A recorded mediator}\\[1pt]front door, ID algorithm};
   \node[opt,visible on=<3->] (o2) at (9.2,0.7) {\textbf{An instrument}\\[1pt]shifts education, nothing else};
   \node[opt,visible on=<4->,draw=mpurp!70,fill=mpurp!6] (o3) at (9.2,-0.9) {\textbf{Sensitivity analysis}\\[1pt]how strong must ability be?};
   \draw[->,very thick,black!35,visible on=<2->] (4.6,0.7) -- (o1.west);
@@ -652,9 +661,12 @@ print([s.get_role("adjustment") for s in sets])
     \item Back from the notebook, and back to the hidden parent: if ability
           raises both education and income and nobody recorded it, no
           adjustment set exists. That is not yet the end. Three ways on.
-    \item A different formula: adjustment is only one way of rewriting the
-          doing question. The front door and the general ID algorithm are the
-          next two slides.
+    \item A recorded mediator: adjustment is only one way of rewriting the
+          doing question, but not for this graph: here even the ID algorithm
+          proves that no formula exists (two slides on). A formula needs more
+          recorded structure, such as a mediator that carries the whole
+          effect, as tar does for smoking: then the front door works (next
+          slide).
     \item An instrument: something that shifts education but affects income
           in no other way. Card used growing up near a college. This needs
           extra assumptions and a different estimator; we do not cover it
@@ -674,8 +686,12 @@ print([s.get_role("adjustment") for s in sets])
   \begin{tikzpicture}[var/.append style={minimum width=1.4cm}]
     \node[latvar] (G) at (1.9,1.5) {Genotype};
     \node[var] (S) at (0,0) {Smoking};
-    \node[var,alt=<2->{obsvar}{}] (T) at (1.9,-1.2) {Tar};
+    \node[var] (T) at (1.9,-1.2) {Tar};
     \node[var] (C) at (3.8,0) {Cancer};
+    \begin{scope}[on background layer]
+      \draw[visible on=<2->,line width=4pt,line cap=round,line join=round,opacity=0.35,posgreen]
+        (S.center) -- (T.center) -- (C.center);
+    \end{scope}
     \draw[latcause] (G) -- (S); \draw[latcause] (G) -- (C);
     \draw[cause] (S) -- (T); \draw[cause] (T) -- (C);
   \end{tikzpicture}
@@ -698,8 +714,9 @@ print([s.get_role("adjustment") for s in sets])
     \item Fisher's objection again: a genotype that causes both smoking and
           cancer, never measured. Every back door runs through it, so no
           adjustment set exists.
-    \item Pearl's front door: suppose smoking affects cancer only through tar
-          deposits, and the genotype does not affect tar directly. Then chain
+    \item Overlay 2, Pearl's front door: suppose smoking affects cancer only
+          through tar deposits (the green path), and the genotype does not
+          affect tar directly. Then chain
           two identified pieces: the effect of smoking on tar (no back door),
           and the effect of tar on cancer (its back door through smoking is
           shut by adjusting for smoking).

@@ -200,8 +200,11 @@ CELLS = [
     """),
     slide("8_", "Continuous Variables: One Regression per Node"),
     md("""
-        A fitted network predicts interventions: set the knocked-down gene to its
-        average level in the knockdown cells with `simulate(do=...)` and compare
+        A fitted network predicts interventions. `simulate` draws cells from the
+        network, parents first; `simulate(do={gene: level})` sets the gene to that
+        level in every simulated cell, cutting the arrows into it, and runs the rest
+        unchanged (section 5 shows both on the Whickham network). Set the
+        knocked-down gene to its average level in the knockdown cells and compare
         each gene's shift with what the knockdown cells show.
     """),
     code('''

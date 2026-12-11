@@ -110,14 +110,14 @@ CELLS = [
         (`HistGradientBoostingRegressor(random_state=0)`) for the nuisance models.
         The effect is in `.effect_est_.coef_[0]`.""",
         '''
-        # dml = DoubleMLRegressor(causal_graph=graph, nuisance_estimators=..., seed=0).fit(X, y)
+        # dml = DoubleMLRegressor(causal_graph=graph, nuisance_estimators=..., rng=0).fit(X, y)
         # estimates["double ML"] = ...
         print(pd.Series(estimates).round(4).to_string())
         ''',
         '''
         dml = DoubleMLRegressor(causal_graph=graph,
                                 nuisance_estimators=HistGradientBoostingRegressor(random_state=0),
-                                seed=0).fit(X, y)
+                                rng=0).fit(X, y)
         estimates["double ML"] = dml.effect_est_.coef_[0]
         print(pd.Series(estimates).round(4).to_string())
         ''',
@@ -197,7 +197,7 @@ CELLS = [
             Xs, ys = o[["email", "log_history", "recency"]], o.visit
             dml_s = DoubleMLRegressor(causal_graph=graph,
                                       nuisance_estimators=HistGradientBoostingRegressor(random_state=0),
-                                      seed=0).fit(Xs, ys)
+                                      rng=0).fit(Xs, ys)
             rows.append({
                 "naive": ys[Xs.email == 1].mean() - ys[Xs.email == 0].mean(),
                 "regression": NaiveAdjustmentRegressor(causal_graph=graph).fit(Xs, ys).estimator_.coef_[0],
@@ -236,7 +236,7 @@ CELLS = [
                                      .fit(Xi, yi).estimator_.coef_[0],
             "double ML": DoubleMLRegressor(causal_graph=income_graph,
                                            nuisance_estimators=HistGradientBoostingRegressor(random_state=0),
-                                           seed=0).fit(Xi, yi).effect_est_.coef_[0],
+                                           rng=0).fit(Xi, yi).effect_est_.coef_[0],
         }
         print(pd.Series(educ).round(4).to_string())
     '''),

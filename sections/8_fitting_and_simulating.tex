@@ -81,7 +81,7 @@ P(smoker | 65+) = 0.202
     \item Income: 1,792 parent combinations
     \item 674 empty, 409 with 1--3 people
     \item<2-> A prior adds pseudo-counts
-    \item<3-> \alert{Too strong:} effect 0.048 $\to$ 0.039
+    \item<3-> \alert{Too strong:} education 0.048 $\to$ 0.039
   \end{itemize}
 \end{column}
 \end{columns}
@@ -101,7 +101,8 @@ P(smoker | 65+) = 0.202
           \texttt{DiscreteBayesianEstimator} offers K2 (one per cell) and
           BDeu (an equivalent sample size spread over all cells: here 5
           over 3,584 cells, so it barely moves).
-    \item The cost: K2 pulls every sparse cell toward 1/3, and the effect
+    \item The cost: K2 pulls every sparse cell toward 1/2 (Income has two
+          values; this one-person cell lands at 1/3), and the effect
           of education, read off the fitted model (Part 2), drops from
           0.048 to 0.039 per level. Choose the prior's strength with the
           data size in mind.
@@ -233,7 +234,8 @@ non-smokers: 0.31
     smokers & .24 & .24 \\
     non-smokers & .31 & .31 \\
     \bottomrule
-  \end{tabular}
+  \end{tabular}\\[0.3em]
+  {\color{black!55}every arrow drawn: a match is guaranteed}
 \end{column}
 \end{columns}
 
@@ -247,6 +249,10 @@ non-smokers: 0.31
           smokers 0.24, non-smokers 0.31.
     \item Simulation is also a check of the fitted model: if simulated data
           do not look like the real data, the graph or the tables are wrong.
+          Here the match proves nothing: the Whickham graph has every possible
+          arrow, so its fitted tables reproduce any data. The check has teeth
+          when the graph leaves arrows out, as the income graph does (the
+          simulation check later in this section).
   \end{itemize}
 }
 \end{frame}

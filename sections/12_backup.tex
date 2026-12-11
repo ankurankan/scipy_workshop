@@ -131,7 +131,8 @@
 \end{frame}
 
 % backup (item 17 of the 2026-12-06 cut list)
-% generalized adjustment for CPDAGs/PAGs is not in pgmpy yet (pgmpy_issues.md #20)
+% pgmpy dev (2026-12-11, #3663): Adjustment on a PDAG checks amenability first: left [['Age']],
+% right found = False. PAGs (FCI's output) are still planned (pgmpy_issues.md #19, #20)
 \begin{frame}{Identification From a Learned Graph}
 \centering
 \begin{tikzpicture}[var/.append style={minimum width=1.4cm}]
@@ -171,9 +172,11 @@
           works for every graph: the effect is not identified from this class
           (the graph is not \emph{amenable}; Perkovi\'c et al., \emph{JMLR}
           2018).
-    \item The same reasoning applies to FCI's output with hidden causes. In
-          pgmpy, identification from learned graphs is planned
-          (\texttt{pgmpy\_issues.md} \#20); the code goes here once it lands.
+    \item In pgmpy, \texttt{Adjustment} accepts such a class as a
+          \texttt{PDAG} and checks amenability first: on the left it returns
+          \{Age\}, on the right no set (\texttt{found = False}).
+    \item The same reasoning applies to FCI's output with hidden causes, a
+          PAG. pgmpy has no FCI or PAG class yet; that part is planned.
   \end{itemize}
 }
 \end{frame}

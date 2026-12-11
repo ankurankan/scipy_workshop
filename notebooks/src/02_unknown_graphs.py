@@ -34,7 +34,7 @@ CELLS = [
         10,691 unperturbed cells. In unperturbed cells, a model predicts that a cell
         without TPX2 has 45% less NUF2:
     """),
-    slide("2_", "Example 7: Will Knocking Down TPX2 Lower NUF2?"),
+    slide("2_", "Example 4: Will Knocking Down TPX2 Lower NUF2?"),
     exercise(
         """Test the prediction. 212 cells had TPX2 silenced. By how much does NUF2
         change in those cells, compared with the unperturbed cells?""",

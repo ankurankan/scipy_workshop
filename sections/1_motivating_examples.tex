@@ -1,81 +1,17 @@
 % 1_motivating_examples.tex -- Section 1: When Prediction Misleads, part 1 (0:00-0:20)
 % The section continues in 2_unknown_graphs.tex.
+% Four examples, one per message the section sets up: a hidden common cause
+% reverses a prediction (Whickham); adjusting can create the bias (birth weight);
+% randomization removes the back door (toss); and, in 2_unknown_graphs.tex, nobody
+% knows the graph (TPX2). Cut on 2026-12-11: Cage, Berkeley, Which Table?, hormone
+% therapy (now in sections/cut_for_length.tex; notebook 01 keeps them as extras).
 % Included from main.tex via \input.
 
 \section{When Prediction Misleads}
 
-\begin{frame}{Example 1: Nicolas Cage and Swimming Pool Drownings}
-\begin{columns}[c]
-\begin{column}{0.54\textwidth}
-  \centering
-  % data: data/cage_drownings.dat (see data/README.md)
-  \begin{tikzpicture}
-    \begin{axis}[width=7.0cm,height=5.4cm,
-        xmin=1998.5,xmax=2009.5,ymin=0,ymax=5,
-        axis y line*=left,axis x line*=bottom,
-        xtick={1999,2001,...,2009},
-        x tick label style={/pgf/number format/1000 sep=},
-        ytick={0,1,...,5},
-        ylabel={Nicolas Cage films},ylabel style={text=black!70},
-        yticklabel style={text=black!70}]
-      \addplot[black!70,very thick,mark=*,mark size=1.8pt]
-        table[x=year,y=films] {data/cage_drownings.dat};
-    \end{axis}
-    \begin{axis}[width=7.0cm,height=5.4cm,
-        xmin=1998.5,xmax=2009.5,ymin=80,ymax=130,
-        axis y line*=right,axis x line=none,ylabel near ticks,
-        ylabel={Drowned falling into a pool (US)},ylabel style={text=mblue},
-        yticklabel style={text=mblue}]
-      \addplot[mblue,very thick,mark=square*,mark size=1.8pt]
-        table[x=year,y=drownings] {data/cage_drownings.dat};
-      % drownings predicted from films by OLS (the fit of notebook 01)
-      \addplot[visible on=<2->,mred,thick,dashed,mark=none]
-        table[x=year,y={create col/linear regression={x=films,y=drownings}}]
-        {data/cage_drownings.dat};
-    \end{axis}
-  \end{tikzpicture}
-\end{column}
-\begin{column}{0.44\textwidth}
-  \begin{itemize}
-    \item 11 years, correlation $r = 0.67$
-    \item<2-> \textcolor{mred}{Dashed fit}: 6 drownings per film
-    \item<3-> \alert{Should Nicolas Cage stop acting?}
-  \end{itemize}
-\end{column}
-\end{columns}
-
-\vspace{0.6em}
-\visible<4->{\takeaway{A good fit does not say what happens if we act}}
-\source{T. Vigen, \emph{Spurious Correlations}, Hachette 2015; data: CDC WONDER (drownings), IMDb (films).}
-
-\note{
-  \begin{itemize}
-    \item Warm-up. Each year from 1999 to 2009: the number of films Nicolas
-          Cage appeared in, and the number of people who drowned by falling
-          into a pool in the US. Pearson $r = 0.666$ over 11 points
-          ($p = 0.025$). Fragile too: without 2007 alone, $r$ drops to 0.49.
-    \item Overlay 2, dashed: a regression of drownings on films
-          ($R^2 = 0.44$, slope 5.8). The model predicts well enough.
-    \item Overlay 3: read as a recipe for action, it says each film Cage
-          skips saves about six lives. Nothing about the fit is wrong; the
-          question is.
-    \item Say, not on the slide: no common cause, no mechanism, pure
-          coincidence. Among 10,000 pairs of unrelated 11-year series, 2.7\%
-          correlate this strongly (notebook 01), in line with $p = 0.025$.
-          Vigen compared thousands of yearly series and kept the best
-          matches.
-    \item Overlay 4: a prediction answers ``what will we see?'', not ``what
-          happens if we act?''. The next examples are not coincidences, which
-          makes them more dangerous. For each we fit the predictive model and
-          read off the decision it suggests.
-  \end{itemize}
-}
-\end{frame}
-
-
 % Whickham, the setup: what a predictive model concludes (output checked by
 % check_snippets.py); the twist is the next frame
-\begin{frame}[fragile]{Example 2: Does Smoking Help You Live Longer?}
+\begin{frame}[fragile]{Example 1: Does Smoking Help You Live Longer?}
 \begin{columns}[T]
 \begin{column}{0.64\textwidth}
 \begin{lstlisting}[name=pred]
@@ -103,6 +39,8 @@ smoker      -0.075
 
 \note{
   \begin{itemize}
+    \item Each example: fit a predictive model, read off the decision it
+          suggests, then ask whether to believe it.
     \item Real data: the 1,314 women who were current smokers or had never
           smoked, in a survey of Whickham, near Newcastle, in 1972--74 for a
           study of thyroid and heart disease, traced again 20 years later.
@@ -121,7 +59,7 @@ smoker      -0.075
 % Whickham, the twist. Simpson's paradox (1): as a slope plot of 20-year deaths by smoking,
 % overall and by age group. Dot area ~ number of women (radius 0.2 sqrt(n) pt;
 % non-smokers 539/193, smokers 533/49). Data: data/whickham.csv.
-\begin{frame}{Example 2: The Smokers Were Younger}
+\begin{frame}{Example 1: The Smokers Were Younger}
 \begin{columns}[c]
 \begin{column}{0.56\textwidth}
   \centering
@@ -194,162 +132,7 @@ smoker      -0.075
           died?'', and we used it for a doing question, ``what does smoking
           do?''. Adding age to the regression flips the sign (smoker: $+5.4$
           points, notebook 01). Is adding a variable always the right move?
-          The next example has the same reversal.
-  \end{itemize}
-}
-\end{frame}
-
-
-% Simpson's paradox (2): Berkeley 1973, six largest departments, as a slope
-% plot of admission rates. Dot area ~ applicants (radius 0.17 sqrt(n) pt).
-% Data: data/ucb_admissions.csv.
-\begin{frame}{Example 3: Was Berkeley Biased Against Women?}
-\begin{columns}[c]
-\begin{column}{0.50\textwidth}
-  \centering
-  \begin{tikzpicture}
-    \begin{axis}[width=6.0cm,height=5.4cm,
-        xmin=0.55,xmax=2.3,xtick={1,2},xticklabels={Men,Women},
-        ymin=0,ymax=1.0,ytick={0,0.25,0.5,0.75,1.0},
-        yticklabels={0\%,25\%,50\%,75\%,100\%},ylabel={admitted},
-        axis lines=left,clip=false,
-        legend cell align=left,
-        legend style={at={(xticklabel cs:0.5)},anchor=north,yshift=-3pt,legend columns=2,/tikz/every even column/.append style={column sep=6pt},
-          font=\footnotesize,draw=none,inner sep=2pt,row sep=-1pt},
-        tick label style={font=\footnotesize},label style={font=\footnotesize}]
-      % all applicants
-      \addplot[very thick,black,mark=*,mark size=2.2pt,forget plot] coordinates {(1,0.445) (2,0.304)};
-      \node[anchor=east,font=\footnotesize] at (axis cs:0.95,0.445) {45\%};
-      \node[anchor=west,font=\footnotesize] at (axis cs:2.05,0.304) {30\%};
-      % by department A-F; dot area ~ applicants
-      \begin{scope}[visible on=<2->]
-        \addplot[thick,black!40,forget plot] coordinates {(1,0.621) (2,0.824)};
-        \addplot[thick,black!40,forget plot] coordinates {(1,0.630) (2,0.680)};
-        \addplot[thick,black!40,forget plot] coordinates {(1,0.369) (2,0.341)};
-        \addplot[thick,black!40,forget plot] coordinates {(1,0.331) (2,0.349)};
-        \addplot[thick,black!40,forget plot] coordinates {(1,0.277) (2,0.239)};
-        \addplot[thick,black!40,forget plot] coordinates {(1,0.059) (2,0.070)};
-        \fill[black!40] (axis cs:1,0.621) circle (4.9pt);
-        \fill[black!40] (axis cs:1,0.630) circle (4.0pt);
-        \fill[black!40] (axis cs:1,0.369) circle (3.1pt);
-        \fill[black!40] (axis cs:1,0.331) circle (3.5pt);
-        \fill[black!40] (axis cs:1,0.277) circle (2.3pt);
-        \fill[black!40] (axis cs:1,0.059) circle (3.3pt);
-        \fill[black!40] (axis cs:2,0.824) circle (1.8pt);
-        \fill[black!40] (axis cs:2,0.680) circle (0.9pt);
-        \fill[black!40] (axis cs:2,0.341) circle (4.1pt);
-        \fill[black!40] (axis cs:2,0.349) circle (3.3pt);
-        \fill[black!40] (axis cs:2,0.239) circle (3.4pt);
-        \fill[black!40] (axis cs:2,0.070) circle (3.1pt);
-      \end{scope}
-      % legend: entries from step 2 are reserved (invisible) on step 1 so the layout does not move
-      \addlegendimage{very thick,black,mark=*,mark size=2.2pt}\addlegendentry{all six departments}
-      \alt<2->{\addlegendimage{thick,black!40}\addlegendentry{one department}}
-              {\addlegendimage{thick,white}\addlegendentry{\phantom{one department}}}
-      \alt<2->{\addlegendimage{only marks,mark=*,mark size=3pt,black!40}\addlegendentry{size: applicants}}
-              {\addlegendimage{only marks,mark=*,mark size=3pt,white}\addlegendentry{\phantom{size: applicants}}}
-    \end{axis}
-  \end{tikzpicture}
-\end{column}
-\begin{column}{0.46\textwidth}
-  \only<1>{Graduate applicants, fall 1973, six largest departments}%
-  \only<2->{%
-  \begin{itemize}
-    \item All six: women 14 points lower
-    \item 4 of 6 departments: women higher
-    \item Women applied where few got in
-  \end{itemize}}
-\end{column}
-\end{columns}
-\vspace{0.6em}
-\visible<3->{\takeaway{Simpson's paradox again: the gap comes from where women applied}}
-\source{P.\,J. Bickel, E.\,A. Hammel and J.\,W. O'Connell, \emph{Sex bias in graduate admissions}, Science 1975; six largest departments as in Freedman, Pisani and Purves, \emph{Statistics}.}
-
-\note{
-  \begin{itemize}
-    \item UC Berkeley graduate admissions, fall 1973; the six largest
-          departments, 4,526 applicants. The university was worried about
-          being sued.
-    \item Overlay 1: 45\% of the men were admitted (1,198 of 2,691), 30\% of
-          the women (557 of 1,835).
-    \item Overlay 2: department by department, women did better in four of
-          the six (A: 82\% vs.\ 62\%; B, D and F by 1--5 points) and worse in
-          two (C and E, by 3--4 points). A regression with department gives
-          women $+1.8$ points; without it, $-14.2$.
-    \item The dot sizes give the hint: 93\% of the women applied to C--F,
-          which admitted at most 35\%; half of the men applied to A and B,
-          which admitted over 60\%.
-    \item Bickel et al.'s conclusion, from all departments, not only these
-          six: few departments depart significantly from equal treatment,
-          about as many favour women as men, and pooled properly there is
-          ``a small but statistically significant bias in favor of women''.
-          The gap comes ``not from any pattern of discrimination on the part
-          of admissions committees'' but ``apparently from prior screening at
-          earlier levels of the educational system'': women were steered
-          toward more crowded, less well-funded fields.
-  \end{itemize}
-}
-\end{frame}
-
-% the payoff of the two reversals: same pattern, different causal stories
-\begin{frame}{Which Table Should We Trust?}
-\begin{columns}[T]
-\begin{column}{0.48\textwidth}
-  \centering
-  \begin{tikzpicture}[var/.append style={minimum width=1.5cm}]
-    \node[var] (A) at (1.6,1.5) {Age};
-    \node[var] (S) at (0,0) {Smoking};
-    \node[var] (D) at (3.2,0) {Death};
-    \draw[cause] (A) -- (S); \draw[cause] (A) -- (D); \draw[cause] (S) -- (D);
-  \end{tikzpicture}
-
-  \vspace{1em}
-  Age decides who smokes\\[4pt]
-  \visible<2->{\textcolor{posgreen}{Compare within age groups}}
-\end{column}
-\begin{column}{0.48\textwidth}
-  \centering
-  \begin{tikzpicture}[var/.append style={minimum width=1.5cm}]
-    \node[var] (P) at (1.6,1.5) {Department};
-    \node[var] (G) at (0,0) {Gender};
-    \node[var] (Ad) at (3.2,0) {Admitted};
-    \draw[cause] (G) -- (P); \draw[cause] (P) -- (Ad); \draw[cause] (G) -- (Ad);
-  \end{tikzpicture}
-
-  \vspace{1em}
-  Gender decides where to apply\\[4pt]
-  \visible<3->{Biased decisions? Within departments\\
-  Fewer women admitted? Overall}
-\end{column}
-\end{columns}
-\vspace{1.6em}
-\visible<4->{\takeaway{Same reversal, different causal stories: the graph picks the table}}
-\source{J. Pearl, \emph{Understanding Simpson's paradox}, Am.\ Stat.\ 2014; J. Pearl and D. Mackenzie, \emph{The Book of Why}, 2018, ch.~6.}
-
-\note{
-  \begin{itemize}
-    \item Both datasets show the same reversal. Which table should we trust?
-    \item Whickham: age came first and decided both who smoked and who died.
-          Comparing women of the same age removes its influence, so the
-          age-group table answers ``what does smoking do?''
-    \item Berkeley: the department is chosen after gender, and lies on the
-          way from gender to admission. Within departments answers ``do the
-          admission decisions treat women differently?'' (no, if men and
-          women applying to the same department were equally qualified, an
-          assumption Bickel et al.\ state and Kruskal questioned). The overall
-          rate answers ``are fewer women admitted, whatever the route?''
-          (yes, because they applied where few got in). Both are right; they
-          answer different questions. Bickel et al.\ traced the overall gap
-          to the arrow from gender to department, to the screening that
-          steered women toward crowded fields before they applied, not to the
-          admissions committees.
-    \item The numbers cannot tell the two situations apart: what decides is
-          how the data were generated, and that is what the small graphs
-          draw. Simpson's paradox is a paradox only for causal questions:
-          both tables predict correctly; they disagree about what to do
-          (Pearl, Am.\ Stat.\ 2014). And adjusting can also be plainly
-          wrong, as the next example shows. (Pearl and Mackenzie, \emph{The
-          Book of Why}, chs.~6 and~9.)
+          The next example says no.
   \end{itemize}
 }
 \end{frame}
@@ -357,7 +140,7 @@ smoker      -0.075
 
 % birth weight, the setup: what a predictive model concludes (output checked by
 % check_snippets.py); the twist is the next frame
-\begin{frame}[fragile]{Example 4: Does Smoking Protect Low-Birth-Weight Babies?}
+\begin{frame}[fragile]{Example 2: Does Smoking Protect Low-Birth-Weight Babies?}
 \begin{columns}[T]
 \begin{column}{0.64\textwidth}
 \begin{lstlisting}[name=pred]
@@ -401,7 +184,7 @@ smoker      -14.7
 
 
 % birth weight, the twist: conditioning on a collider
-\begin{frame}{Example 4: Other Causes of Low Weight Are Deadlier}
+\begin{frame}{Example 2: Other Causes of Low Weight Are Deadlier}
 \begin{columns}[c]
 \begin{column}{0.52\textwidth}
   \centering
@@ -414,7 +197,7 @@ smoker      -14.7
     \draw[cause] (S) -- (M);
     \draw[cause] (L) -- (M);
     \begin{scope}[visible on=<2->]
-      \node[latvar] (D) at (2.4,2.9) {Birth defects};
+      \node[latvar] (D) at (2.4,2.9) {Other causes};
       \draw[latcause] (D) -- (L);
       \draw[latcause] (D) to[out=0,in=90] (M);
     \end{scope}
@@ -429,7 +212,7 @@ smoker      -14.7
 \end{column}
 \end{columns}
 \vspace{0.6em}
-\visible<3->{\takeaway{Selecting on a common effect makes smoking look protective}}
+\visible<3->{\takeaway{Here adjusting creates the bias: the graph decides when to adjust}}
 \source{S. Hern\'andez-D\'iaz, E.\,F. Schisterman, M.\,A. Hern\'an, \emph{The birth weight ``paradox'' uncovered?}, AJE 2006; data: NCHS 1991 linked births (via NBER).}
 
 \note{
@@ -438,76 +221,18 @@ smoker      -14.7
           11.9 vs.\ 7.7 deaths per 1000, relative risk 1.54 (notebook 01).
     \item The model compared only low-weight babies; the shaded node is that
           selection. Overlay 2: a baby can be small because the mother
-          smoked, or for other reasons such as birth defects, which are far
-          more often fatal. A low-weight baby of a non-smoker is more likely
-          to have one of those other, deadlier causes.
+          smoked, or for other reasons: birth defects, malnutrition,
+          infection, most of them unrecorded (dashed: not in the data). They
+          are far more often fatal. A low-weight baby of a non-smoker is more
+          likely to have one of those other, deadlier causes.
     \item Overlay 3: low birth weight is a common effect of smoking and the
           other causes. Comparing only within it makes smoking look
-          protective. It returns as a \emph{collider}. Unlike Whickham, here
-          adding the variable creates the bias.
-  \end{itemize}
-}
-\end{frame}
-
-
-\begin{frame}{Example 5: Does Hormone Therapy Protect the Heart?}
-\begin{columns}[c]
-\begin{column}{0.52\textwidth}
-  \centering
-  \begin{tikzpicture}
-    \begin{axis}[width=6.3cm,height=5.2cm,ybar,bar width=1.2cm,bar shift=0pt,
-        ymin=0,ymax=1.55,ytick={0,0.5,1,1.5},axis lines=left,
-        ylabel={Heart-disease risk ratio},
-        symbolic x coords={Obs,RCT},xtick={Obs,RCT},enlarge x limits=0.5,
-        xticklabels={Observational\\(1996),Randomized\\trial (2002)},
-        xticklabel style={align=center},
-        title={estrogen + progestin},title style={font=\footnotesize}]
-      \addplot[fill=black!30,draw=black!55] coordinates {(Obs,0.39)};
-      \addplot[visible on=<2->,fill=posgreen!55,draw=posgreen] coordinates {(RCT,1.29)};
-      \draw[dashed,black!60] ({rel axis cs:0,0} |- {axis cs:Obs,1})
-        -- ({rel axis cs:1,0} |- {axis cs:Obs,1});
-      \node[anchor=south west,font=\footnotesize,black!60] at ({rel axis cs:0,0} |- {axis cs:Obs,1}) {no effect};
-      \node[anchor=south] at (axis cs:Obs,0.39) {0.39};
-      \node[visible on=<2->,anchor=south] at (axis cs:RCT,1.29) {1.29};
-    \end{axis}
-  \end{tikzpicture}
-\end{column}
-\begin{column}{0.44\textwidth}
-  \centering
-  \predictflow{Users: 61\% lower\\heart-disease risk\\(RR $= 0.39$)}
-              {Prescribe hormones\\to prevent\\heart disease}
-  \par\vspace{0.8em}
-  \visible<3->{\alert{Users were not like non-users}}
-\end{column}
-\end{columns}
-\vspace{0.6em}
-\visible<4->{\takeaway{Adjusted for risk factors, and still the wrong sign}}
-\source{Grodstein et al., NEJM 1996 (Nurses' Health Study); Rossouw et al., JAMA 2002 (Women's Health Initiative).}
-
-\note{
-  \begin{itemize}
-    \item Hormone therapy after menopause. The Nurses' Health Study
-          (59k women, up to 16 years) found women taking estrogen with
-          progestin had RR 0.39 for major coronary heart disease (estrogen
-          alone: 0.60). Not a naive model: it adjusted for age and the usual
-          cardiovascular risk factors.
-    \item The decision it supported was taken: hormone therapy was widely
-          prescribed, partly for heart protection, until 2002.
-    \item The Women's Health Initiative randomized the same regimen in
-          16,608 women: hazard ratio 1.29 for coronary heart disease (95\% CI
-          1.02--1.63, wider after correcting for repeated looks; 1.24 in the
-          final analysis). The trial stopped early in 2002 because the
-          breast-cancer risk crossed its boundary and risks outweighed
-          benefits.
-    \item Why the two disagree is still debated. Women who chose hormones
-          were healthier and wealthier to begin with; and the observational
-          comparison was mostly long-term users against non-users, while the
-          trial started women on hormones years after menopause. Analysed
-          like a trial of new users, the nurses' data come close to the WHI
-          result (Hern\'an et al., Epidemiology 2008). Either way, users
-          were not comparable to non-users, and a predictive model cannot
-          tell. No code here: the patient-level data are not openly
-          downloadable.
+          protective. It returns as a \emph{collider}.
+    \item Whickham needed age in the comparison; here putting weight in
+          creates the bias. Both look like ``compare like with like'', and the
+          numbers cannot tell the two apart: what decides is how the data were
+          generated, which a causal graph draws (Pearl, \emph{Understanding
+          Simpson's paradox}, Am.\ Stat.\ 2014).
   \end{itemize}
 }
 \end{frame}
@@ -515,7 +240,7 @@ smoker      -14.7
 
 % toss, the setup: what a predictive model concludes (output checked by
 % check_snippets.py); the twist is the next frame
-\begin{frame}[fragile]{Example 6: Should the Toss Winner Field First?}
+\begin{frame}[fragile]{Example 3: Should the Toss Winner Field First?}
 \begin{columns}[T]
 \begin{column}{0.64\textwidth}
 \begin{lstlisting}[name=pred]
@@ -553,7 +278,7 @@ p = 0.002
 
 
 % toss, the twist: the toss is randomized, the choice after it is not
-\begin{frame}{Example 6: The Toss Is Random; the Choice Is Not}
+\begin{frame}{Example 3: The Toss Is Random; the Choice Is Not}
 \centering
 \begin{tikzpicture}
   % left: the toss is randomized

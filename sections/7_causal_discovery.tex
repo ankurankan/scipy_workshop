@@ -1,5 +1,5 @@
-% 7_causal_discovery.tex -- Part 1: Building the Causal Model, steps 2 and 3: causal
-% discovery and validation (1:10-1:45). No \section of its own.
+% 7_causal_discovery.tex -- Part 1: Building the Causal Model: the graph from data (causal
+% discovery), and validation (1:10-1:45). No \section of its own.
 % Included from main.tex via \input.
 % Numbers: notebooks/src/07_causal_discovery.py, run on pgmpy dev.
 
@@ -9,9 +9,7 @@
 % bridge: drawing by hand stops working with many variables
 \begin{frame}{Can the Data Draw the Graph?}
 \centering
-\workflowstrip{1}
-
-\vspace{1.2em}
+\vspace{0.6em}
 \begin{tikzpicture}
   \draw[panel] (0,-0.2) rectangle (7.2,3.3);
   \node[font=\small\bfseries] at (3.6,2.95) {Income: 5 variables};
@@ -65,7 +63,7 @@
 \end{tikzpicture}
 
 \vspace{0.4em}
-{\color{black!55}PC on 3,000 unperturbed cells: 59 edges\visible<3->{, 9 of them without a direction (bold)}}
+{\color{black!55}PC (independence tests) on 3,000 unperturbed cells: 59 edges\visible<3->{, 9 of them without a direction (bold)}}
 
 \vspace{0.8em}
 \visible<4->{\takeaway{From data alone: which genes are linked, but not always which way}}
@@ -146,8 +144,8 @@
           smoking has no parents, so doing is the same as seeing: 0.24.
     \item No test on these data can choose between the two graphs, and more
           women would not help. Knowledge can: smoking does not change a
-          woman's age (red arrow). The same lesson as ``Which Table Should
-          We Trust?'', now from the side of discovery.
+          woman's age (red arrow). Section 1's lesson again, now from the
+          side of discovery: the data cannot choose; knowledge can.
     \item The next slide shows which arrows the data can orient and which
           they cannot.
   \end{itemize}
@@ -259,7 +257,7 @@
   & Data alone & With knowledge \\
   \midrule
   Census: arrows against time & 4 of 16 & \textcolor{posgreen}{0 of 19} \\
-  Sachs: orientations as in consensus & 0 of 4 & \textcolor{posgreen}{4 of 8} \\
+  Proteins, all cells: arrows as in literature & 4 of 15 & \textcolor{posgreen}{4 of 8} \\
   \bottomrule
 \end{tabular}}
 \source{Sachs et al., Science 2005; JCI: Mooij et al., JMLR 2020; knowledge with limited data: Constantinou et al., KAIS 2023.}
@@ -277,13 +275,16 @@
     \item Census: from data alone, 4 of PC's 16 arrows point back in time
           (hours causing education, income causing race). With time tiers,
           none of 19 does.
-    \item Sachs: interventions are knowledge too. Each drug becomes a
-          variable with no causes (Joint Causal Inference). On the 853
-          unperturbed cells, PC orients 4 protein edges, none as in the
-          consensus graph; on all 7,466 cells with the drug indicators, all 8,
-          4 as in the consensus. Pooling the cells without the indicators
-          also gets 4 right, but among 15 directed edges and 9 false
-          adjacencies: the indicators buy precision.
+    \item Proteins: the Sachs data (Sachs et al.\ 2005), 11 signalling
+          proteins measured in 7,466 single cells, some treated with drugs
+          that each act on one protein. A consensus network from the
+          literature (20 edges) is the answer key.
+    \item Interventions are knowledge too. Each drug becomes a variable with
+          no causes (Joint Causal Inference). On all cells, PC from the data
+          alone orients 15 protein edges, 4 as in the literature; with the drug
+          indicators, 8, again 4 as in the literature. The indicators remove
+          wrong arrows (notebook 07, section 6). (On the 853 untreated cells
+          alone: 4 directed edges, none as in the literature.)
     \item Constantinou et al.\ (2023): knowledge matters most when data are
           limited, which is the usual case (though some kinds of knowledge
           matter more with big data).
@@ -463,8 +464,12 @@
     \node[var] (N) at (4.4,0.6) {NUF2};
     \draw[cause] (sT) -- (T); \draw[cause] (sN) -- (N);
     \draw[thick,black!45] (T) -- node[above=0.18cm,font=\footnotesize,text=black!60]{$r = 0.27$} (N);
-    \draw[->,very thick,mred,visible on=<2->] ([yshift=0.12cm]N.west) -- ([yshift=0.12cm]T.east);
-    \draw[->,very thick,mblue,visible on=<3->] ([yshift=-0.12cm]T.east) -- ([yshift=-0.12cm]N.west);
+    \draw[->,very thick,mred,visible on=<2-3>] ([yshift=0.12cm]N.west) -- ([yshift=0.12cm]T.east);
+    \draw[->,very thick,mblue,visible on=<3>] ([yshift=-0.12cm]T.east) -- ([yshift=-0.12cm]N.west);
+    \begin{scope}[visible on=<4->,->,very thick,black!15]
+      \draw ([yshift=0.12cm]N.west) -- ([yshift=0.12cm]T.east);
+      \draw ([yshift=-0.12cm]T.east) -- ([yshift=-0.12cm]N.west);
+    \end{scope}
     \node[latvar,visible on=<4->] (P) at (2.2,-1.0) {Cell-cycle phase};
     \draw[latcause,visible on=<4->] (P) -- (T);
     \draw[latcause,visible on=<4->] (P) -- (N);
@@ -483,7 +488,7 @@
   \begin{itemize}
     \item<2-> A collider at TPX2: NUF2 $\to$ TPX2
     \item<3-> A collider at NUF2: TPX2 $\to$ NUF2
-    \item<4-> Both: a \alert{hidden common cause}
+    \item<4-> Neither: a \alert{hidden common cause}
   \end{itemize}
 \end{column}
 \end{columns}
@@ -601,8 +606,12 @@
     \item Where the graph came from does not change how we check it. A graph
           drawn by an expert is as much an assumption as one learned by PC.
     \item Overlay 1, against data: the independences the graph implies
-          (\texttt{ImpliedCIs}, Fisher's $C$) and its score on held-out data
-          (BIC). We ran this on the hand-drawn income graph: all three implied
+          (\texttt{ImpliedCIs}), all at once with Fisher's $C$ (one test that
+          combines the $p$-values of every implied independence), and its
+          score on held-out data: BIC, the log-likelihood minus a penalty for
+          the number of parameters, higher is better. Hill climbing is the
+          score-based learner: it adds, removes and reverses edges as long as
+          BIC improves. We ran this on the hand-drawn income graph: all three implied
           independences failed, and Age $\to$ Occupation was missing. On the
           learned gene graphs, Fisher's $C$ rejects both ($p < 0.001$), and
           BIC prefers hill climbing ($-21{,}062$ vs.\ $-21{,}138$).
@@ -630,8 +639,8 @@
   \toprule
   K562, 19 genes & PC & Hill climbing & Correlation \\
   \midrule
-  BIC on held-out cells & $-21{,}138$ & \alert<2>{$-21{,}062$} & -- \\
-  \visible<3->{Knockdown responses right} & \visible<3->{40\%} & \visible<3->{\alert<3>{23\%}} & \visible<3->{\alert<4>{53\%}} \\
+  BIC on held-out cells (higher is better) & $-21{,}138$ & \alert<2>{$-21{,}062$} & -- \\
+  \visible<3->{Predicted responses confirmed} & \visible<3->{40\%} & \visible<3->{\alert<3>{23\%}} & \visible<3->{\alert<4>{53\%}} \\
   \bottomrule
 \end{tabular}
 \par\vspace{0.3em}
@@ -652,10 +661,11 @@
           depends on how the graphs were made: a hand-drawn gene network from
           an expert would get the same scorecard.
     \item On 3,000 held-out control cells, BIC prefers hill climbing
-          ($-21{,}062$ vs.\ $-21{,}138$).
+          ($-21{,}062$ vs.\ $-21{,}138$; pgmpy's BIC is log-likelihood minus a
+          penalty, so higher is better).
     \item The knockdowns say otherwise. Predict that the descendants of a
-          knocked-down gene respond, and check on the knockdown cells: PC's
-          graph is right for 30 of 75 predictions, hill climbing's for 34 of
+          knocked-down gene respond, and check on the knockdown cells: of the
+          responses each graph predicts, PC's are confirmed for 30 of 75, hill climbing's for 34 of
           145, below the base rate of 26\%.
     \item A non-causal baseline, ``genes correlated with the target
           respond'', is right for 55 of 104, mostly ribosomal genes. Neither
@@ -664,8 +674,8 @@
           more accurate graph (Constantinou et al.), and causal methods need
           not beat non-causal ones on real data (CausalBench). Interventions
           are the test that counts.
-    \item Section 1 showed a causal method finding three times as many true
-          effects as regression on yeast deletions. Here, on 19 human genes
+    \item On yeast deletions, a causal method found three times as many true
+          effects as Lasso (Maathuis et al., Nat.\ Methods 2010). Here, on 19 human genes
           with a strong hidden cause, plain correlation wins. Which method
           wins depends on the data, and only interventions tell.
     \item This scorecard asks only which genes respond, which the graph
