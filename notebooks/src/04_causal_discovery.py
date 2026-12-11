@@ -1,8 +1,8 @@
 """Notebook 04 (section 7, Causal Discovery: from data, and validating the graph).
 
 About 30 minutes of hands-on (sections 8-10 are take-home). Follows the slides
-of sections/7_causal_discovery.tex in order: PC on unperturbed cells, what data
-alone cannot determine (two Whickham graphs, Markov equivalence), knowledge in
+of sections/7_causal_discovery.tex in order: PC on unperturbed cells, what
+independences alone cannot determine (two Whickham graphs, Markov equivalence), knowledge in
 discovery (time tiers on the census, drug indicators on the Sachs proteins, an
 expert or a language model in the loop), a hidden common cause (TPX2 and NUF2),
 and validation of the learned gene network against held-out cells and knockdowns.
@@ -115,7 +115,7 @@ CELLS = [
     '''),
 
     md("""
-        ## 2. What data alone cannot determine
+        ## 2. What independences alone cannot determine
 
         **Same data, two graphs** (slide "Same Data, Two Graphs, Two Answers"): the
         Whickham women of notebook 02, with the arrow between age and smoking drawn
@@ -145,9 +145,10 @@ CELLS = [
         on these data can choose between the two graphs, and more women would not
         help. Knowledge can: smoking does not change a woman's age.
 
-        **Which arrows can the data orient?** (slide "What Data Alone Cannot
-        Determine"). Graphs that imply the same independences are *Markov
-        equivalent*, and no observational data can tell them apart. A chain, the
+        **Which arrows can independences orient?** (slide "What Independences Alone
+        Cannot Determine"). Graphs that imply the same independences are *Markov
+        equivalent*, and no independence test can tell them apart (methods that assume
+        a functional form, such as non-Gaussian noise, sometimes can). A chain, the
         reversed chain and a fork all imply $X \\perp Z \\mid Y$; a collider implies
         $X \\perp Z$ instead. `to_pdag()` returns the class a graph belongs to, as PC
         would report it: an edge is undirected where the members of the class
@@ -177,8 +178,9 @@ CELLS = [
     md("""
         ## 3. Knowledge narrows the search: time order on the census
 
-        pgmpy takes what we know as an `ExpertKnowledge` object that every discovery
-        algorithm accepts (slide "Expert Knowledge Narrows the Search"): tiers of time
+        pgmpy takes what we know as an `ExpertKnowledge` object, which PC, hill climbing,
+        MMHC and `ExpertInLoop` accept (GES does not yet; slide "Expert Knowledge Narrows
+        the Search"): tiers of time
         order (`temporal_order`; nothing causes what came before it), arrows that
         cannot or must exist (`forbidden_edges`, `required_edges`), and variables
         that nothing in the data causes (`root_nodes`). For the census we are sure of
@@ -441,14 +443,15 @@ CELLS = [
         print("only with the wrong answer:", [f"{u} -> {v}" for u, v in sorted(set(wrong_graph.edges()) - set(loop_graph.edges()))])
         print("only with the right answer:", [f"{u} -> {v}" for u, v in sorted(set(loop_graph.edges()) - set(wrong_graph.edges()))])
         ''',
-        """The loop accepts the wrong arrow: either direction explains the
-        association between marriage and income equally well, so the data cannot
-        object. The wrong answer also changes the next rounds. With Married ->
-        Income, the path Sex -> Married -> Income explained why sex and income are
-        associated. With the arrow reversed, Married is a common effect of sex and
-        income and passes nothing on, so the loop adds Sex -> Income. The data check
-        which pairs are linked; the expert alone decides the directions, so a wrong
-        answer stays until an intervention catches it: the next section."""),
+        """The loop accepts the wrong arrow: for the pair alone, either direction
+        explains the association between marriage and income equally well. The wrong
+        answer also changes the next rounds. With Married -> Income, the path Sex ->
+        Married -> Income explained why sex and income are associated. With the arrow
+        reversed, Married is a collider, Sex -> Married <- Income: the graph now claims
+        that sex and income are independent, and the data reject that. The loop does
+        not undo the wrong answer; it adds Sex -> Income to explain the association.
+        A wrong direction can leave a trace in the data, but the loop repairs around
+        it; an intervention can catch it: the next section."""),
 
     md("""
         ## 6. A hidden common cause: TPX2 and NUF2
@@ -798,8 +801,8 @@ CELLS = [
           which way. Graphs that fit the data equally well can answer a "what if?"
           question differently.
         * Knowledge orients what the data cannot: time order, interventions as
-          context variables, an expert in the loop. The data check which pairs are
-          linked, not which way, so a wrong answer from the expert stays.
+          context variables, an expert in the loop. The loop does not reject a wrong
+          direction from the expert; it adds arrows to fit around it.
         * Two knockdowns that orient one edge both ways point to a hidden common
           cause; PC must pick a direction, FCI would report the hidden cause.
         * Check any graph, learned or drawn by hand, against data and, when we have

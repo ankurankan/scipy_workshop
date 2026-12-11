@@ -16,7 +16,7 @@
   \node[route,visible on=<3->] (c) at (4.4,0) {\textbf{Combined}\\[1pt]knowledge + data};
   \node[route,visible on=<3->] (d) at (8.8,0) {\textbf{From data}\\[1pt]causal discovery};
   \node[ann,font=\footnotesize,visible on=<2->] at (0,-0.85) {marketing, income};
-  \node[ann,font=\footnotesize,visible on=<3->] at (4.4,-0.85) {census, proteins};
+  \node[ann,font=\footnotesize,visible on=<3->] at (4.4,-0.85) {census, knockdowns};
   \node[ann,font=\footnotesize,visible on=<3->] at (8.8,-0.85) {genes};
   \begin{scope}[visible on=<4->]
     \node[lbl] at (-1.95,-2.2) {then};
@@ -39,8 +39,8 @@
           handful of variables and a clear time order, as for the marketing
           and the income data. From data, by causal discovery, when nobody
           can draw the graph (622 genes); or combined, when knowledge
-          constrains what the data may say (time tiers on the census, drug
-          targets for the proteins).
+          constrains what the data may say (time tiers on the census; which
+          gene each cell had knocked down).
     \item Then the parameters, one table or regression per node, fitted from
           data. And checks throughout: does the graph pass its independence
           tests, does data simulated from the model look like the real data,
@@ -121,8 +121,8 @@ income_graph = DAG([
     \item The arrows we leave out are claims, as on ``Every Missing Arrow Is
           a Claim'':
           age and sex are unrelated, sex does not affect education, and age
-          affects occupation only through education. The next two slides
-          test them against the census.
+          affects occupation only through education. The next slide shows
+          how to test them; the one after tests all three on the census.
     \item In code, a pgmpy \texttt{DAG} is the list of its edges. Notebook 03
           builds this graph, and the marketing graph the same way.
   \end{itemize}
@@ -142,7 +142,7 @@ income_graph = DAG([
     \node[var] (O1) at (4.2,2.9) {Occupation};
     \draw[cause] (A1) -- (E1); \draw[cause] (E1) -- (O1);
     \draw[cause] (A1) to[bend left=30] (O1);
-    \node[ann,font=\footnotesize] at (2.1,2.25) {all arrows: implies nothing};
+    \node[ann,font=\footnotesize] at (2.1,2.25) {every pair linked: no independence to test};
     \begin{scope}[visible on=<2->]
       \node[font=\footnotesize\bfseries,anchor=west] at (-0.8,1.2) {Graph 2};
       \node[var] (A2) at (0,0.5) {Age};
@@ -209,7 +209,7 @@ income_graph = DAG([
   \setlength{\tabcolsep}{4pt}
   \begin{tabular}{@{}lcc@{}}
     \toprule
-    Implied by the graph & $p$ & \begin{tabular}[b]{@{}c@{}}effect\\size\end{tabular} \\
+    Implied by the graph & $p$ & \begin{tabular}[b]{@{}c@{}}partial\\$\eta^2$\end{tabular} \\
     \midrule
     Age $\ci$ Occupation $\mid$ Education & \visible<2->{$< .001$} & \visible<2->{\alert<4->{.028}} \\
     Age $\ci$ Sex & \visible<2->{$< .001$} & \visible<2->{.008} \\
@@ -230,11 +230,11 @@ income_graph = DAG([
 \note{
   \begin{itemize}
     \item A graph implies conditional independences, one for each missing
-          arrow (previous slide). pgmpy lists them
+          arrow (slide ``Missing Arrows Are Testable''). pgmpy lists them
           with \texttt{ImpliedCIs} and tests each on the census data.
     \item All three are rejected. With 32,561 people even negligible
           dependences are significant, so look at the size of each one too
-          (the effect size of the test: how strong the dependence is, not a
+          (the effect size of the test, partial $\eta^2$: how strong the dependence is, not a
           causal effect).
     \item Overlay 3, before the hands-on: which failure is a missing arrow?
           The audience answers it in notebook 03; the slide returns after the
@@ -260,9 +260,10 @@ income_graph = DAG([
 \begin{frame}{Hands-On: Building and Checking Graphs}
 \centering
 \handson{03\_building\_the\_graph.ipynb}{
+  \item First: run \S1--3 (they load the data)
   \item \S4--5: the income graph by hand; its testable claims
   \item \S6 Income: find the missing arrow among three failed tests
-  \item \S7 Marketing: draw the graph, test its claims
+  \item \S7 Marketing: find the failing claim, add its arrow
 }
 
 \note{

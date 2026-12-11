@@ -153,8 +153,8 @@ CELLS = [
         causal: a coin decides who wins the toss, so nothing else can. The choice to
         field is not randomized: 66.5% of toss winners fielded, mostly when dew and
         pitch favour chasing, and the same conditions affect who wins. The 9.3-point
-        gap mixes the choice with the conditions. Randomization removes every arrow
-        into the treatment."""),
+        gap mixes the choice with the conditions. Only the coin points into the toss;
+        the conditions also point into the choice."""),
     md("""
         Worked analysis, with the effects pgmpy can identify and how strong an
         unrecorded condition would have to be: `../appendix/06_ipl_toss.ipynb`.

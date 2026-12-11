@@ -286,8 +286,8 @@ p = 0.002
   \node[font=\bfseries] at (3.3,3.8) {Winning the toss};
   \node[var] (Ts) at (1.3,1.9) {Toss won};
   \node[var] (Mw) at (5.3,1.9) {Match won};
-  \node[var] (St) at (3.3,3.0) {Team strength};
-  \draw[cause] (St) -- (Mw);
+  \node[latvar] (St) at (3.3,3.0) {Team strength};
+  \draw[latcause] (St) -- (Mw);
   \draw[cause] (Ts) -- node[above,font=\large\bfseries,mred]{?} (Mw);
   \node[ann,font=\footnotesize] at (1.3,1.25) {coin flip};
   \node[font=\small] at (3.3,0.75) {toss winners won \textbf{51.6\%}};
@@ -302,13 +302,13 @@ p = 0.002
     \draw[latcause] (Dw) -- (Bf);
     \draw[latcause] (Dw) -- (Mw2);
     \draw[cause] (Bf) -- node[below,font=\large\bfseries,mred]{?} (Mw2);
-    \node[font=\small] at (10.5,0.75) {\textbf{66.5\%} chose to field};
+    \node[font=\small] at (10.5,0.75) {fielders won \textbf{9.3} points more};
     \node[font=\small\bfseries,text=mred] at (10.5,0.3) {bat vs.\ field: confounded};
   \end{scope}
 \end{tikzpicture}
 
 \vspace{0.8em}
-\visible<3->{\takeaway{Randomization removes every arrow into the treatment}}
+\visible<3->{\takeaway{Only the coin points into the toss; the conditions also point into the choice}}
 
 \source{Cricsheet IPL match data (cricsheet.org): 1,218 matches with an outright winner, 2008--2026; computed in \texttt{data/ipl\_toss.py}.}
 \note{
@@ -319,8 +319,9 @@ p = 0.002
           winners won 628 of 1,218 matches with an outright winner (no tie or
           no result), 51.6\%. The standard error is about 1.4 points, so the
           toss barely matters.
-    \item Overlay 2: the captain's choice to bat or field is not random:
-          66.5\% chose to field, up from 47\% in 2009--2013 to 78\% in
+    \item Overlay 2: the captain's choice to bat or field is not random.
+          Toss winners who fielded won 9.3 points more often than those who
+          batted (the model of the last slide), but 66.5\% chose to field, up from 47\% in 2009--2013 to 78\% in
           2022--2026. Captains field when the conditions favour chasing (the
           pitch, the evening dew), and the same conditions affect who wins.
           The model's 9.3 points mix the effect of the choice with the

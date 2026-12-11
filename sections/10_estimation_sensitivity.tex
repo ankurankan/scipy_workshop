@@ -16,7 +16,7 @@
   \node[t,anchor=base west] (b) at ([xshift=0.1cm]a.base east) {$P(z)$};
   \node[lab,text=mblue,visible on=<2->] at ([yshift=-0.75cm]a.south) {fitted model, or\\regression, ML};
   \node[lab,text=mblue,visible on=<3->] at ([yshift=-0.75cm,xshift=0.9cm]b.south) {average over\\the population};
-  \node[lab,text=mred,visible on=<4->] at ([yshift=-0.75cm,xshift=-0.6cm]l.south) {and if $z$ misses\\a hidden cause?};
+  \node[lab,text=mred,visible on=<4->] at ([yshift=-0.75cm,xshift=-0.6cm]l.south) {and if the graph misses\\a hidden common cause?};
   \draw[->,thick,mblue!70,visible on=<2->] ([yshift=-0.7cm]a.south) -- (a.south);
   \draw[->,thick,mblue!70,visible on=<3->] ([yshift=-0.7cm,xshift=0.5cm]b.south) -- (b.south);
 \end{tikzpicture}
@@ -34,8 +34,9 @@
           prediction problem that any model from linear regression to
           gradient boosting can fit. Then average over the distribution of
           $z$ in the population.
-    \item The formula is only as good as the graph: if a hidden common cause
-          is missing from $z$, the number is biased. The second half of this
+    \item The formula is only as good as the graph: if the graph misses a
+          hidden common cause, $z$ no longer shuts every back door and the
+          number is biased. The second half of this
           section asks how strong such a cause would have to be.
   \end{itemize}
 }
@@ -138,12 +139,14 @@ P(died | do(smoker = 0)) = 0.256
 
 \note{
   \begin{itemize}
-    \item The Whickham network from Part 1, now asked the do-question
-          directly. \texttt{query} with \texttt{do} adjusts for the parents of
-          the intervened variable (here age) and computes the answer from the
-          fitted tables exactly: 0.306 and 0.256.
+    \item Route 1 in code. This is the do-query you ran in notebook 02,
+          section 5, now seen as route 1: \texttt{query} with \texttt{do}
+          evaluates the adjustment formula of ``The Surgery Sum Is an
+          Adjustment Formula'' exactly from the fitted tables (here adjusting
+          for age, the parent of smoking): 0.306 and 0.256.
     \item The simulation of Part 1 approximated the same numbers with a
-          million draws.
+          million draws. Every term came from a fitted table, so the answer
+          trusts all of them.
     \item The same call works for any fitted discrete network: the targeted
           email campaign in the notebook gives 0.059 with past spending in 8
           bins, against the experiment's 0.061.
@@ -171,13 +174,13 @@ P(died | do(smoker = 0)) = 0.256
 % merged with "Income: Estimating the Effect of Education" (cut_for_length.tex)
 \begin{frame}{Estimates With and Without a Ground Truth}
 \centering
-\figplaceholder{7.2}{Forest plot. Marketing: naive, regression, IPW, boosting, double ML, fitted network vs.\ the experiment (vertical line). Income: the same estimators and the fitted network, no line.}
+\figplaceholder{7.2}{Forest plot. Marketing: naive, regression, IPW, boosting, double ML, fitted network vs.\ the experiment (vertical line). Income: naive, regression, double ML and the fitted network, no line.}
 
 \vspace{0.6em}
 \plan{11}{
   \item Marketing: naive 0.106; adjusted 0.051--0.061; experiment 0.061
   \item Income: 0.048--0.054 per level; no ground truth
-  \item That motivates sensitivity analysis
+  \item Agreement is not validation: all assume the same graph
 }
 
 \note{
@@ -185,8 +188,10 @@ P(died | do(smoker = 0)) = 0.256
     \item Marketing: naive 0.106; regression 0.060, IPW 0.058, g-computation
           with boosting 0.051, double ML 0.061, fitted network 0.059; the
           experiment 0.061 (95\% CI 0.055--0.066).
-    \item Income: regression 0.054 per level, double ML 0.050, fitted
-          network 0.048. No experiment: every number rests on its graph.
+    \item Income: naive 0.056, regression 0.054 per level, double ML
+          0.050, fitted network 0.048 (notebook 06, sections 10--11). No
+          experiment: every number rests on its graph, and they agree because
+          they share it, not because it is right.
   \end{itemize}
 }
 \end{frame}
@@ -224,6 +229,9 @@ P(died | do(smoker = 0)) = 0.256
           birth, it cuts age into four groups, and it weights the levels
           differently. Which number to trust depends on which model to
           trust: the point of the previous slides.
+    \item All of these slopes assume no common cause of education and
+          income outside the adjustment set, ability for one. How strong
+          would one have to be? Next.
   \end{itemize}
 }
 \end{frame}
@@ -241,8 +249,9 @@ P(died | do(smoker = 0)) = 0.256
     \node[latvar] (G) at (1.7,1.5) {Gene};
     \draw[latcause] (G) -- (Sm);
     \draw[latcause] (G) -- (C);
-    \draw[cause,black!35,dashed] (Sm) -- node[below,font=\footnotesize,black]{$\mathit{RR} \approx 9$} (C);
-    \node[ann,font=\footnotesize,text=mpurp] at (1.7,-1.1) {gene must be $\geq 9\times$ more\\common in smokers};
+    \draw[cause,black!35,dashed] (Sm) -- (C);
+    \node[font=\footnotesize] at (1.7,-0.6) {observed $\mathit{RR} \approx 9$};
+    \node[ann,font=\footnotesize,text=mpurp] at (1.7,-1.4) {gene must be $\geq 9\times$ as\\common in smokers};
   \end{tikzpicture}
 \end{column}
 \begin{column}{0.52\textwidth}
@@ -261,16 +270,19 @@ P(died | do(smoker = 0)) = 0.256
 \note{
   \begin{itemize}
     \item Every estimate so far rests on the graph. What if a common cause
-          is missing from it? Back to Fisher's gene from the first
-          block: Cornfield and colleagues answered Fisher without measuring
+          is missing from it? Back to Fisher's gene from ``Hidden Common
+          Causes'' in Part 1, and from the front door a few minutes ago: Cornfield and colleagues answered Fisher without measuring
           any gene. Smokers had about nine times the lung-cancer risk of
           non-smokers.
     \item For a hidden factor to explain all of that, it would have to be
-          at least nine times more common among smokers than non-smokers
+          at least nine times as common among smokers as among non-smokers
           (and itself strongly linked to cancer). No known factor came close.
+          The observed relative risk is smokers' lung-cancer risk divided by
+          non-smokers'.
     \item This argument moved the debate from ``there could be a confounder''
-          to ``how strong would it have to be?''. The modern version is the
-          next slide.
+          to ``how strong would it have to be?''. Its risk-ratio version,
+          the E-value (17.5 for $\mathit{RR} = 9$), is take-home section 12
+          of notebook 06; the regression version is the next slide.
   \end{itemize}
 }
 \end{frame}

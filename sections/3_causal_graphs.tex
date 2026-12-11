@@ -148,7 +148,8 @@
           causal graph, says which variables cause which; the data supply the
           strengths (one table per node, later in this section). That answers
           ``if everyone smoked, would more die?'' when every variable of the
-          graph is observed; Part 2 asks what happens when some are not.
+          graph is observed. The end of this section (``Hidden Common Causes'')
+          and Part 2 ask what happens when some are not.
     \item Rung 3 asks about one woman we have already seen: would she have
           died, had she not smoked? To replay her life we need the full
           mechanism, including her noise terms: everything about her that we
@@ -314,9 +315,10 @@ $P(A, S, D) = P(A)\, P(S \mid A)\, P(D \mid A, S)$
     \item All numbers come from the Whickham survey (e.g.\ 533 of the
           1,072 women under 65 smoked, so
           $P(S{=}\text{yes} \mid \text{under 65}) = .497$).
-    \item Multiplying the tables gives back the whole joint distribution: each
-          variable depends on the rest only through its parents
-          $\mathrm{Pa}(V_i)$. The graph fixes which tables exist; the data fill
+    \item Multiplying the tables gives back the whole joint distribution
+          (the causal Markov condition): given its parents $\mathrm{Pa}(V_i)$,
+          each variable is independent of everything that is not its
+          descendant. The graph fixes which tables exist; the data fill
           them in. Next: the same tables as a program we can run. (In Part 1,
           pgmpy learns these tables from the 1,314 records.)
   \end{itemize}

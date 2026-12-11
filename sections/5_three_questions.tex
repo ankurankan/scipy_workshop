@@ -16,7 +16,7 @@
     \node[font=\bfseries] at (\x+2.3,4.6) {\t};
   }
   % marketing
-  \node[ann,font=\footnotesize] at (2.3,3.65) {Did the email bring customers\\to the website, or would\\they have come anyway?};
+  \node[ann,font=\footnotesize] at (2.3,3.65) {If we email everyone,\\do more customers\\visit the website?};
   \node[intvar] (E) at (1.1,1.5) {Email};
   \node[var] (P) at (3.5,1.5) {Visit};
   \node[var] (H) at (2.3,0.45) {Past spending};
@@ -49,8 +49,8 @@ All three ask: \alert{what happens if we intervene?}
     \item We now have the language: graphs, seeing and doing, back doors.
           Here are the three questions we answer with it for the rest of the
           workshop, each with real data.
-    \item Marketing: a retailer emailed some customers. Did the email bring
-          them to the website? Here the emails were assigned at random, so we
+    \item Marketing: a retailer emailed some customers. If it emailed
+          everyone, would more customers visit the website? Here the emails were assigned at random, so we
           know the true effect and can check our methods against it.
     \item Biology: silencing a gene is an intervention; which other genes
           respond? Can we predict it from cells nobody touched?
@@ -101,7 +101,7 @@ All three ask: \alert{what happens if we intervene?}
 \centering
 \handson{03\_building\_the\_graph.ipynb}{
   \item \S1 Marketing: visits and purchases with vs.\ without an email
-  \item \S2 Biology: does a knockdown silence its target gene?
+  \item \S2 Biology: knockdown vs.\ control cells, 19 genes
   \item \S3 Income: share earning over \$50K by education level
 }
 
@@ -113,8 +113,10 @@ All three ask: \alert{what happens if we intervene?}
           purchases 0.57\% $\to$ 1.07\%. This is the ground truth for the
           Identification and Estimation sections.
     \item Knockdowns: TPX2 is undetected in all 212 TPX2-knockdown cells;
-          median change of the 19 targets $-95\%$. Partly by construction:
-          CausalBench drops knockdown cells whose target did not fall.
+          median change of the 19 targets $-95\%$. Largely by construction:
+          CausalBench keeps only knockdown cells whose target fell below the
+          10th percentile of control cells, so this checks the data rather
+          than finding anything.
     \item Over \$50K: 16\% of high-school graduates, 41\% with a bachelor's
           degree, 74\% with a doctorate; not a causal comparison.
   \end{itemize}

@@ -25,7 +25,7 @@
     \draw[cause] (A) -- (D); \draw[cause] (S) -- (D);
   \end{tikzpicture}\\[0.8em]
   smokers die less overall,\\
-  more within each age\\[0.5em]
+  more after adjusting for age\\[0.5em]
   {\color{posgreen}\textbf{right:} the causal answer}
 \end{column}
 \begin{column}{0.48\textwidth}
@@ -54,7 +54,9 @@
   \begin{itemize}
     \item Section 1 told each example's story. Two of them used the same move
           with opposite results. Example 1: comparing within age groups fixed
-          the model (smokers die more in every age group). Example 2: comparing
+          the model (under 65, smokers died more, 18\% against 12\%; at 65
+          and over about the same; adjusting for age flips the sign to $+5.4$
+          points). Example 2: comparing
           within a group, the small babies, created the paradox.
     \item In the numbers the two look alike: an association that reverses
           when you split by a third variable. No statistic of the data tells
@@ -206,7 +208,7 @@
     \pic[visible on=<2->] at ([yshift=-0.45cm]L.south) {valve=open};
   \end{tikzpicture}
   \par\vspace{1em}
-  \visible<2->{$S \not\ci D \mid L$}
+  \visible<2->{within low weight: the collider path opens}
   \par\vspace{0.8em}
   \visible<3->{non-smoker's small baby: defect likelier}
 \end{column}
@@ -234,7 +236,7 @@
   \par{smokers $\div$ non-smokers: 1.13\visible<2->{$\;\rightarrow\;$\alert{0.93}}}
 \end{column}
 \end{columns}
-\source{Data: NCHS 1991 linked births (via NBER), 2.87 million births with all anomaly boxes recorded.}
+\source{Data: NCHS 1991 linked births (via NBER), 2.87 million births with all anomaly boxes recorded. Smoking and defects: A. Hackshaw et al., Hum.\ Reprod.\ Update 2011.}
 
 \note{
   \begin{itemize}
@@ -395,7 +397,7 @@
 
 % numbers: data/k562_genes.csv, 10,691 control cells; partial correlation given the mean
 % of the 7 other G2/M genes (CDK1, NDC80, SMC4, TTK, RANGAP1, CKAP5, CENPE); notebook 02, section 9
-\begin{frame}{Example 4: Why Seeing Misled}
+\begin{frame}{Example 4: A Proxy Cannot Shut the Back Door}
 \begin{columns}[c]
 \begin{column}{0.5\textwidth}
   \centering
@@ -406,8 +408,7 @@
     \node[obsvar,visible on=<2->] (P) at (2.2,0) {Phase score};
     \draw[latcause] (C) -- (T); \draw[latcause] (C) -- (N);
     \draw[latcause,visible on=<2->] (C) -- (P);
-    \pic[visible on=<1>] at ([yshift=0.45cm]C.north) {valve=open};
-    \pic[visible on=<2->] at ([yshift=0.45cm]C.north) {valve=partly};
+    \pic at ([yshift=0.45cm]C.north) {valve=open};
   \end{tikzpicture}
   \par\vspace{1.2em}
   $\text{TPX2} \not\ci \text{NUF2}$ \qquad \visible<2->{$\text{TPX2} \ci \text{NUF2} \mid \text{phase}$}
@@ -431,7 +432,7 @@
     \end{axis}
   \end{tikzpicture}
   \par\visible<2->{\color{black!55}score: mean of 7 mitosis genes}
-  \par\visible<3->{\alert{a noisy proxy: the valve shuts partly}}
+  \par\visible<3->{\alert{a proxy is not the phase: still open}}
 \end{column}
 \end{columns}
 \source{Data: K562 Perturb-seq, 10,691 control cells (Replogle et al., Cell 2022); G2/M marker genes from Tirosh et al., Science 2016.}
@@ -452,10 +453,12 @@
     \item Given the phase score, the correlation halves, to 0.13 (a partial
           correlation: the score's linear effect removed from both genes).
           Lower, not zero: notebook 02's test still rejects independence.
-    \item Overlay 3, why only half: the score measures the phase imperfectly
-          (and the genes may share other causes), so the valve shuts only
-          partly. A confounder measured with error leaves part of the back
-          door open; that remainder acts like a hidden common cause.
+    \item Overlay 3, why not zero: we conditioned on the score, not on the
+          phase. The score is an effect of the phase, off the path TPX2
+          $\leftarrow$ phase $\rightarrow$ NUF2, so the back door stays open:
+          weaker, because the score carries part of the phase, but not shut.
+          A confounder measured with error leaves the back door open; what
+          the score misses acts like a hidden common cause.
   \end{itemize}
 }
 \end{frame}
@@ -494,7 +497,7 @@
   \begin{itemize}
     \item Transition: age was recorded, so comparing within age shut its
           back door; the cell cycle was measured only through a proxy, so the
-          valve shut partly. What if nobody measured the common cause at
+          back door stayed open, only weaker. What if nobody measured the common cause at
           all? For smoking, that was exactly the debate of the 1950s.
     \item 1958: R.\,A. Fisher, the founder of modern statistics, argued that
           a gene might make people both more likely to smoke and more likely

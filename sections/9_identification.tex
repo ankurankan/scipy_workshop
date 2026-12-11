@@ -149,9 +149,10 @@
 \note{
   \begin{itemize}
     \item The smokers again. The records show seeing: 24\% of the women who
-          \emph{smoked} died. In Part 1 we got doing, 0.306, by fitting every
-          table of the graph to the 1,314 records and cutting the arrow into
-          smoking. That works only when every variable in the graph was
+          \emph{smoked} died. Before the break we got doing, 0.306, on ``An
+          Intervention Is Graph Surgery'' (and in notebook 02, section 5):
+          every table of the graph from the 1,314 records, and the arrow
+          into smoking cut. That works only when every variable in the graph was
           recorded. When a cause in the graph was never measured, like
           Fisher's gene, its table cannot be fitted. Can the doing answer
           still be written with the recorded variables alone?
@@ -172,7 +173,7 @@
 \end{frame}
 
 % the adjustment formula on the Whickham numbers: same strata, different weights
-\begin{frame}{Compare Like with Like}
+\begin{frame}{The Surgery Sum Is an Adjustment Formula}
 \begin{columns}[c]
 \begin{column}{0.44\textwidth}
   \centering
@@ -213,7 +214,8 @@
 
 \note{
   \begin{itemize}
-    \item The idea fits in one phrase: compare like with like. Under 65,
+    \item A recap with a new name. The idea fits in one phrase: compare
+          like with like. Under 65,
           smokers died more often than non-smokers (18\% vs.\ 12\%); at 65
           and over, about as often (85.7\% vs.\ 85.5\%). Within an age group,
           age differs much less between the women we compare.
@@ -221,8 +223,8 @@
           mix of the smokers: 92\% of them were under 65, so 0.239. Doing
           weights them by everyone's mix, 82\% under 65: 0.306. This is the
           sum of ``An Intervention Is Graph Surgery'' again: there it came
-          from cutting an arrow in the model, here from the records and a
-          rule we can apply to any graph. The same
+          from cutting an arrow in the model, here from the records alone,
+          with no model fitted. The same
           for non-smokers gives 0.256: smoking adds about 5 points.
     \item That is the adjustment formula: average the stratum-specific
           death rates over the population distribution of the adjustment
@@ -233,7 +235,7 @@
 }
 \end{frame}
 
-% ============================================================ easy vs hidden
+% ============================================================ the easy case
 
 % Pearl 2009, Theorem 3.2.2 (adjustment for direct causes)
 \begin{frame}{With Everything Observed, Adjust for the Parents}
@@ -275,57 +277,10 @@
           Part 1 found), and \{Age, Sex\} is the set pgmpy will return.
     \item Why it works: the parents carry every back door into $X$, and they
           cannot be mediators or colliders, because they come before $X$.
-    \item So with everything observed there is nothing left to identify. The
-          question gets hard when some parents are never recorded.
-  \end{itemize}
-}
-\end{frame}
-
-% latent DAGs; Adjustment(variant="all") on pgmpy dev: [['Test score']] and found = False
-\begin{frame}{Where the Hidden Cause Sits Decides}
-\centering
-\begin{tikzpicture}[var/.append style={minimum width=1.4cm}]
-  \draw[panel] (0,-1.0) rectangle (5.8,3.2);
-  \node[font=\small\bfseries] at (2.9,2.85) {Ability acts through a test};
-  \node[latvar] (U1) at (2.9,2.1) {Ability};
-  \node[var,alt=<2->{obsvar}{}] (Z1) at (0.9,1.2) {Test score};
-  \node[var] (X1) at (0.9,0.0) {Education};
-  \node[var] (Y1) at (4.9,0.0) {Income};
-  \draw[latcause] (U1) -- (Z1); \draw[latcause] (U1) -- (Y1);
-  \draw[cause] (Z1) -- (X1); \draw[cause] (X1) -- (Y1);
-  \node[visible on=<2->,font=\small\bfseries,text=posgreen] at (2.9,-0.65) {adjust for test score};
-  \draw[panel] (6.4,-1.0) rectangle (12.2,3.2);
-  \node[font=\small\bfseries] at (9.3,2.85) {Ability acts directly};
-  \node[latvar] (U2) at (9.3,2.1) {Ability};
-  \node[var] (X2) at (7.3,0.0) {Education};
-  \node[var] (Y2) at (11.3,0.0) {Income};
-  \draw[latcause] (U2) -- (X2); \draw[latcause] (U2) -- (Y2);
-  \draw[cause] (X2) -- (Y2);
-  \node[visible on=<3->,font=\small\bfseries,text=mred] at (9.3,-0.65) {no recorded variable works};
-\end{tikzpicture}
-
-\vspace{1em}
-\visible<4->{\takeaway{Where the hidden cause enters decides whether adjustment can work}}
-
-\note{
-  \begin{itemize}
-    \item Ability is never recorded (dashed, purple). Two illustrative
-          graphs for the same story; where the hidden variable sits is the
-          point.
-    \item Left: suppose admission depends on a test score, and ability
-          affects education only through that score. Education's only
-          parent, the test score, is recorded, so the rule of the previous
-          slide still works: adjusting for it shuts the back door
-          Education $\leftarrow$ Test score $\leftarrow$ Ability
-          $\rightarrow$ Income. pgmpy, with Ability marked latent, returns
-          \{Test score\}.
-    \item Right: ability is a hidden parent of education. The parents rule
-          cannot be applied, and no other recorded variable lies on the back
-          door: no adjustment set exists; pgmpy returns
-          \texttt{found = False}.
-    \item Same hidden variable, different graphs, different answers. That is
-          why identification needs the graph. In between lie the cases that
-          need a rule: which recorded variables may we use, and which not?
+    \item So with everything observed there is nothing left to identify;
+          the question is which set to use. The parents are one valid set,
+          not the only one: which recorded variables may we use, and which
+          not? (Parents that are never recorded come after the hands-on.)
   \end{itemize}
 }
 \end{frame}
@@ -365,8 +320,9 @@
 
 \note{
   \begin{itemize}
-    \item So which recorded variables should we compare like with like on?
-          The three valve patterns (chain, fork, collider) give the answer.
+    \item A recap of ``Three Valves, One Rule'', now as advice: which
+          recorded variables should we compare like with like on? The three
+          valve patterns (chain, fork, collider) give the answer.
     \item Confounder (a common cause, like age for smoking): adjust. It is
           the back door; comparing within its levels shuts it.
     \item Mediator (on the causal path): do not adjust for the total effect.
@@ -416,7 +372,8 @@
 
 \note{
   \begin{itemize}
-    \item The general rule behind the three panels. A back-door path starts
+    \item The valve rule of Part 1, stated formally: the general rule
+          behind the three panels. A back-door path starts
           with an arrow \emph{into} the treatment; it carries association that
           is not effect.
     \item A set $Z$ is valid if it blocks every back-door path (shuts every
@@ -482,6 +439,9 @@ print([s.get_role("adjustment") for s in sets])
           compatible answer: it adds race and country of birth to the set and
           keeps out hours and marital status, which our time tiers placed
           after education.
+    \item Valid under this graph, which has no node for ability: \{Age,
+          Sex\} assumes no hidden common cause of education and income.
+          After the hands-on we add one and see what is left.
   \end{itemize}
 }
 \end{frame}
@@ -499,7 +459,7 @@ print([s.get_role("adjustment") for s in sets])
     \node[var,alt=<4->{obsvar}{}] (H) at (0.6,1.7) {Past spending};
     \node[var,alt=<4->{obsvar}{}] (R) at (3.2,1.7) {Recency};
     \draw[cause] (E) -- (V);
-    \draw[cause] (H) -- (V); \draw[cause] (R) -- (V);
+    \draw[cause] (H) -- (V); \draw[cause] (R) -- (V); \draw[cause] (R) -- (H);
     \draw[->,thick,mred,visible on=<2->] (H) -- (E);
     \draw[->,thick,mred,visible on=<2->] (R) -- (E);
   \end{tikzpicture}
@@ -579,6 +539,7 @@ print([s.get_role("adjustment") for s in sets])
     \item {\color{posgreen}Valid set}: 0.054 per level
     \item<2-> + Occupation: 30\% smaller
     \item<2-> ``Everything'': 38\% smaller
+    \item<3-> All assume no hidden ability
   \end{itemize}
   \vspace{0.6em}
   \visible<3->{\takeaway{More controls is not more careful}}
@@ -601,9 +562,10 @@ print([s.get_role("adjustment") for s in sets])
           people in the same job removes that part. Hours worked (0.051) is
           also downstream of education. Adjusting for all seven covariates
           gives 0.034, 38\% below the valid estimate.
-    \item None of these estimates is the truth: they rest on the graph, and
-          ability is still a hidden common cause. We come back to that
-          after the exercise, and in the sensitivity analysis.
+    \item Overlay 3: ``valid'' means valid under this graph, which has no
+          hidden common cause. If ability raises both education and income,
+          no recorded set is valid (after the hands-on), and the sensitivity
+          analysis asks how strong it would have to be to matter.
   \end{itemize}
 }
 \end{frame}
@@ -633,11 +595,62 @@ print([s.get_role("adjustment") for s in sets])
 
 % ============================================================ beyond adjustment (after the hands-on; skip first if time is short)
 
+% latent DAGs; Adjustment(variant="all") on pgmpy dev: [['Test score']] and found = False
+\begin{frame}{Where the Hidden Cause Sits Decides If Adjustment Works}
+\centering
+\begin{tikzpicture}[var/.append style={minimum width=1.4cm}]
+  \draw[panel] (0,-1.0) rectangle (5.8,3.2);
+  \node[font=\small\bfseries] at (2.9,2.85) {Ability acts through a test};
+  \node[latvar] (U1) at (2.9,2.1) {Ability};
+  \node[var,alt=<2->{obsvar}{}] (Z1) at (0.9,1.2) {Test score};
+  \node[var] (X1) at (0.9,0.0) {Education};
+  \node[var] (Y1) at (4.9,0.0) {Income};
+  \draw[latcause] (U1) -- (Z1); \draw[latcause] (U1) -- (Y1);
+  \draw[cause] (Z1) -- (X1); \draw[cause] (X1) -- (Y1);
+  \node[visible on=<2->,font=\small\bfseries,text=posgreen] at (2.9,-0.65) {adjust for test score};
+  \draw[panel] (6.4,-1.0) rectangle (12.2,3.2);
+  \node[font=\small\bfseries] at (9.3,2.85) {Ability acts directly};
+  \node[latvar] (U2) at (9.3,2.1) {Ability};
+  \node[var] (X2) at (7.3,0.0) {Education};
+  \node[var] (Y2) at (11.3,0.0) {Income};
+  \draw[latcause] (U2) -- (X2); \draw[latcause] (U2) -- (Y2);
+  \draw[cause] (X2) -- (Y2);
+  \node[visible on=<3->,font=\small\bfseries,text=mred] at (9.3,-0.65) {no recorded variable works};
+\end{tikzpicture}
+
+\vspace{1em}
+\visible<4->{\takeaway{Adjustment needs a recorded variable on every back door}}
+
+\note{
+  \begin{itemize}
+    \item Ability is never recorded (dashed, purple). Two illustrative
+          graphs for the same story; where the hidden variable sits is the
+          point.
+    \item Left: suppose admission depends on a test score, and ability
+          affects education only through that score. Education's only
+          parent, the test score, is recorded, so the back-door criterion
+          still works: adjusting for it shuts the back door
+          Education $\leftarrow$ Test score $\leftarrow$ Ability
+          $\rightarrow$ Income. pgmpy, with Ability marked latent, returns
+          \{Test score\}.
+    \item Right: ability is a hidden parent of education. The parents rule
+          cannot be applied, and no other recorded variable lies on the back
+          door: no adjustment set exists; pgmpy returns
+          \texttt{found = False}.
+    \item Same hidden variable, different graphs, different answers: that
+          is why identification needs the graph. Before the hands-on we
+          assumed no hidden ability (the income graph has no Ability node).
+          If ability acts directly, as on the right, what is left? Next
+          slide.
+  \end{itemize}
+}
+\end{frame}
+
 % what is left when adjustment fails; leads into the front door, ID and sensitivity analysis
 \begin{frame}{When No Adjustment Set Exists}
 \centering
 \begin{tikzpicture}[opt/.style={stage,text width=4.6cm,minimum height=1.25cm}]
-  % the problem: the right-hand graph of "Where the Hidden Cause Sits Decides"
+  % the problem: the right-hand graph of "Where the Hidden Cause Sits Decides If Adjustment Works"
   \draw[panel] (-0.4,-1.0) rectangle (4.6,2.4);
   \node[var,minimum width=1.3cm] (E) at (0.7,0) {Education};
   \node[var,minimum width=1.3cm] (I) at (3.5,0) {Income};
@@ -648,7 +661,7 @@ print([s.get_role("adjustment") for s in sets])
   \node[font=\small\bfseries,text=mred] at (2.1,-0.65) {no adjustment set};
   % the options
   \node[opt,visible on=<2->] (o1) at (9.2,2.3) {\textbf{A recorded mediator}\\[1pt]front door, ID algorithm};
-  \node[opt,visible on=<3->] (o2) at (9.2,0.7) {\textbf{An instrument}\\[1pt]shifts education, nothing else};
+  \node[opt,visible on=<3->] (o2) at (9.2,0.7) {\textbf{An instrument}\\[1pt]tied to income only via education};
   \node[opt,visible on=<4->,draw=mpurp!70,fill=mpurp!6] (o3) at (9.2,-0.9) {\textbf{Sensitivity analysis}\\[1pt]how strong must ability be?};
   \draw[->,very thick,black!35,visible on=<2->] (4.6,0.7) -- (o1.west);
   \draw[->,very thick,black!35,visible on=<3->] (4.6,0.7) -- (o2.west);
@@ -658,22 +671,24 @@ print([s.get_role("adjustment") for s in sets])
 
 \note{
   \begin{itemize}
-    \item Back from the notebook, and back to the hidden parent: if ability
-          raises both education and income and nobody recorded it, no
-          adjustment set exists. That is not yet the end. Three ways on.
+    \item The right-hand graph of the last slide: if ability raises both
+          education and income and nobody recorded it, no adjustment set
+          exists. That is not yet the end. Three ways on.
     \item A recorded mediator: adjustment is only one way of rewriting the
           doing question, but not for this graph: here even the ID algorithm
           proves that no formula exists (two slides on). A formula needs more
           recorded structure, such as a mediator that carries the whole
           effect, as tar does for smoking: then the front door works (next
           slide).
-    \item An instrument: something that shifts education but affects income
-          in no other way. Card used growing up near a college. This needs
+    \item An instrument: something that shifts education, is unrelated to
+          ability, and affects income in no other way. Card used growing up
+          near a college. This needs
           extra assumptions and a different estimator; we do not cover it
           today.
-    \item Or we estimate anyway, under the graph we believe, and ask how
-          strong the hidden common cause would have to be to change the
-          conclusion: the sensitivity analysis of the next section.
+    \item Or we estimate anyway, with \{Age, Sex\} as if ability were
+          absent, and ask how strong the hidden common cause would have to
+          be to change the conclusion: the sensitivity analysis after
+          estimation, at the end of Part 2.
   \end{itemize}
 }
 \end{frame}
@@ -689,7 +704,7 @@ print([s.get_role("adjustment") for s in sets])
     \node[var] (T) at (1.9,-1.2) {Tar};
     \node[var] (C) at (3.8,0) {Cancer};
     \begin{scope}[on background layer]
-      \draw[visible on=<2->,line width=4pt,line cap=round,line join=round,opacity=0.35,posgreen]
+      \draw[line width=4pt,line cap=round,line join=round,opacity=0.35,posgreen,visible on=<2->]
         (S.center) -- (T.center) -- (C.center);
     \end{scope}
     \draw[latcause] (G) -- (S); \draw[latcause] (G) -- (C);

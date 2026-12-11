@@ -110,7 +110,7 @@ CELLS = [
     '''),
 
     md("""
-        ## 2. Compare like with like
+        ## 2. The surgery sum is an adjustment formula
 
         Most questions cannot be randomized. **Identification** asks whether the
         doing question, here $P(\\text{died} \\mid do(\\text{smoker}))$, can be
@@ -142,7 +142,7 @@ CELLS = [
         as often (85.7% vs. 85.5% at 65 and over). Same rates, different weights:
         seeing gives 0.239, doing 0.306, and 0.256 if nobody smoked. Smoking adds
         about 5 points. These are the numbers of the graph surgery in notebook 02,
-        now from a rule we can apply to any graph.
+        now from the records alone, with no model fitted.
     """),
 
     md("""
@@ -160,29 +160,8 @@ CELLS = [
         print("parents of smoker:", whickham_graph.get_parents("smoker"))
     '''),
     md("""
-        So with everything recorded there is nothing left to identify. The question
-        becomes real when a cause was never recorded. Mark it as `latents`: pgmpy
-        then looks for adjustment sets among the recorded variables only. Two
-        versions of a hidden *ability* (illustrative graphs):
-    """),
-    code('''
-        through_test = DAG([("Ability", "Test score"), ("Test score", "Education"),
-                            ("Ability", "Income"), ("Education", "Income")],
-                           latents={"Ability"}, roles={"exposures": "Education", "outcomes": "Income"})
-        direct = DAG([("Ability", "Education"), ("Ability", "Income"), ("Education", "Income")],
-                     latents={"Ability"}, roles={"exposures": "Education", "outcomes": "Income"})
-        for name, g in [("ability acts through a test score", through_test),
-                        ("ability acts directly", direct)]:
-            valid, found = Adjustment(variant="all").identify(g)
-            print(f"{name}: parents of Education {g.get_parents('Education')}, "
-                  f"found = {found}, sets = {[d.get_role('adjustment') for d in valid]}")
-    '''),
-    md("""
-        Through a test score, education's only parent is recorded, and adjusting
-        for it shuts the back door through ability. Acting directly, ability is a
-        hidden parent of education: no recorded variable works. Where the hidden
-        cause enters decides whether adjustment can work (section 7 asks what to do
-        then).
+        So with everything recorded there is nothing left to identify; the question
+        is which set to use. A cause that was never recorded comes in section 7.
     """),
 
     md("""
@@ -453,8 +432,29 @@ CELLS = [
     md("""
         ## 7. When no adjustment set exists *(take-home)*
 
-        If ability raises both education and income and nobody recorded it, no
-        adjustment set exists (section 3). Three ways on:
+        So far every cause was recorded: the income graph has no node for ability.
+        Mark a cause that was never recorded as `latents`, and pgmpy looks for
+        adjustment sets among the recorded variables only. Two versions of a hidden
+        *ability* (illustrative graphs; slide "Where the Hidden Cause Sits Decides If
+        Adjustment Works"):
+    """),
+    code('''
+        through_test = DAG([("Ability", "Test score"), ("Test score", "Education"),
+                            ("Ability", "Income"), ("Education", "Income")],
+                           latents={"Ability"}, roles={"exposures": "Education", "outcomes": "Income"})
+        direct = DAG([("Ability", "Education"), ("Ability", "Income"), ("Education", "Income")],
+                     latents={"Ability"}, roles={"exposures": "Education", "outcomes": "Income"})
+        for name, g in [("ability acts through a test score", through_test),
+                        ("ability acts directly", direct)]:
+            valid, found = Adjustment(variant="all").identify(g)
+            print(f"{name}: parents of Education {g.get_parents('Education')}, "
+                  f"found = {found}, sets = {[d.get_role('adjustment') for d in valid]}")
+    '''),
+    md("""
+        Through a test score, education's only parent is recorded, and adjusting for
+        it shuts the back door through ability. Acting directly, ability is a hidden
+        parent of education: no recorded variable works, and no adjustment set
+        exists. Three ways on:
 
         * **a recorded mediator** that carries the whole effect: the front door, or
           in general the ID algorithm (below);

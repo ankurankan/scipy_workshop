@@ -23,7 +23,7 @@ still reproduce (27 changed in detail, see its entry). Each entry now starts wit
 **Relevance** line, summarized in the table's last column:
 
 - **Still relevant** (used or worked around on the slides or in the workshop
-  notebooks): 5-9, 11-15, 19, 21, 26-30, 32-34, 39.
+  notebooks): 5-9, 11-15, 19, 21, 26-30, 32-34, 39, 41, 42.
 - **Appendix only** (only the appendix notebooks or appendix slides): 20 (PAGs),
   24, 35, 36, 38, 40.
 - **Not relevant anymore**: fixed on dev (1, 2, 3, 10, 16, 17, 18); open part
@@ -84,6 +84,8 @@ old numbers map as 01, 02 -> 01; 03, 04 -> 02; 05, 06 -> 03; 07 -> 04; 08 -> 05;
 | 38 | `is_dconnected` to a latent node is always False by default | rough edge | yes | yes | `include_latents=True` | appendix only (04) |
 | 39 | `with_role` adds instead of replacing; empty `Independencies` prints blank | API surprises | | yes | `without_role`; `get_assertions()` | **yes**: nb 03 §5, nb 06 §5 |
 | 40 | No IDA (possible effects from a CPDAG) | new algorithm | missing | missing | local IDA by hand (appendix 08) | appendix only (08) |
+| 41 | No inverse propensity weighting estimator | missing feature | missing | missing | logistic regression and weights by hand (nb 06 §9) | **yes**: nb 06 §9, "Estimators", "Estimates With and Without a Ground Truth" |
+| 42 | GES, `ExhaustiveSearch` and `SP` take no expert knowledge | missing feature | n/a | missing | the material uses PC, hill climbing and `ExpertInLoop` | **yes**: note of "Expert Knowledge Narrows the Search", nb 04 §3 |
 
 Notebook (nb) numbers in the last two columns are the current ones (six notebooks);
 § is a notebook section. Backticked file names are deck files in `sections/`.
@@ -1247,6 +1249,57 @@ Appendix 08 has a 12-line local IDA (`get_parents`, `get_neighbors(edge_types="-
 
 ---
 
+## Found in the deck review (2026-12-11)
+
+### 41. No inverse propensity weighting estimator
+
+**Relevance (2026-12-11): yes.** Notebook 06 §9 compares estimators that share
+one adjustment set; the deck's "Estimators" and "Estimates With and Without a
+Ground Truth" slides list IPW among them.
+
+Found in the 2026-12-11 deck review. `pgmpy.prediction` has
+`NaiveAdjustmentRegressor` (regression adjustment and g-computation with any
+scikit-learn regressor) and `DoubleMLRegressor`, but nothing that models the
+treatment instead of the outcome. The `NaiveAdjustmentRegressor` docstring
+itself names inverse propensity weighting as the next step. Notebook 06 computes
+IPW by hand:
+
+```python
+from sklearn.linear_model import LogisticRegression
+Z = obs[["log_history", "recency"]]                      # the adjustment set, typed again
+p = LogisticRegression().fit(Z, obs.email).predict_proba(Z)[:, 1]
+w1, w0 = obs.email / p, (1 - obs.email) / (1 - p)
+ipw = (w1 * y).sum() / w1.sum() - (w0 * y).sum() / w0.sum()   # 0.058 (experiment 0.061)
+```
+
+The adjustment set has to be copied from `Adjustment().identify` by hand, which
+is the step the other estimators take from `causal_graph`.
+
+Suggested fix: an `IPWRegressor` (or `PropensityWeightingEstimator`) in
+`pgmpy.prediction` that takes `causal_graph` like the others, reads the
+adjustment set from it, fits any scikit-learn classifier for the propensity,
+and returns the normalized (Hájek) weighted difference; options for weight
+trimming and a stabilized variant. An AIPW variant (outcome plus treatment
+model) would sit between this and `DoubleMLRegressor`.
+
+### 42. GES, `ExhaustiveSearch` and `SP` take no expert knowledge
+
+**Relevance (2026-12-11): yes, as a caveat.** The note of "Expert Knowledge
+Narrows the Search" and notebook 04 §3 say which algorithms accept an
+`ExpertKnowledge` object; they used to say "every discovery algorithm".
+
+Found in the 2026-12-11 deck review. In `pgmpy.causal_discovery`, `PC`,
+`HillClimbSearch`, `MMHC` and `ExpertInLoop` take `expert_knowledge`; `GES`,
+`ExhaustiveSearch` and `SP` declare `"capability:expert_knowledge": []` and
+have no such parameter, so time tiers or forbidden edges cannot be passed to
+them.
+
+Suggested fix: accept `expert_knowledge` in GES (forbidden and required edges
+restrict the insert and delete operators; tiers become forbidden edges), and in
+the two exhaustive searches as a filter on candidate graphs.
+
+---
+
 ## Suggested build order
 
 Dependencies first, then the order in which the workshop material uses the
@@ -1260,8 +1313,8 @@ used by the material).
 | 1 | `PAG` class (part of 19) | dev's `_CoreGraph` (already stores circle marks) | FCI output; identification from PAGs |
 | 2 | Generalized adjustment, amenability (20); fixes 1, 17, 18 | step 1 for PAGs | **done on dev for DAG/PDAG/ADMG/MAG (2026-12-11)**; PAGs follow step 1 |
 | 3 | FCI (rest of 19) and PAG metrics | step 1 | "FCI: Discovery That Allows Hidden Causes" placeholder; notebook 04 §6 |
-| 4 | Discovery API: `scoring` parameter (13), PDAG/PAG scoring (11), node mismatch (12), `CorrelationScore` (14), JCI wrapper (8), Sachs expert knowledge (15), conflict reporting in PC (27) | steps 1, 3 for PAGs | validation slides; the pipeline slide (appendix); interventional discovery; the TPX2/NUF2 slide |
-| 5 | Front-door estimator (23), sensitivity analysis (7) | none | notebook 06 §12-13 without hand-written code (7); 23 is not needed: the material never estimates the front door |
+| 4 | Discovery API: `scoring` parameter (13), PDAG/PAG scoring (11), node mismatch (12), `CorrelationScore` (14), JCI wrapper (8), Sachs expert knowledge (15), conflict reporting in PC (27), expert knowledge in GES (42) | steps 1, 3 for PAGs | validation slides; the pipeline slide (appendix); interventional discovery; the TPX2/NUF2 slide |
+| 5 | Front-door estimator (23), sensitivity analysis (7), IPW estimator (41) | none | notebook 06 §12-13 without hand-written code (7); §9 without hand-written IPW (41); 23 is not needed: the material never estimates the front door |
 | 6 | ID return shape and IDC (21), efficient adjustment (22), instruments (24) | step 2 for a shared result type | the ID slide (21); 22 and 24 are not needed by the workshop |
 | 7 | Constructor shims (25) | none | needed for the release, not for the material |
 

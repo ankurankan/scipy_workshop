@@ -164,11 +164,14 @@
     \small #1
   \end{beamercolorbox}}
 
-% citation line at the bottom-left of a frame, under a footnote-style rule
+% citation line at the bottom-left of a frame, under a footnote-style rule. Long lines
+% wrap without hyphenation; the \parbox is needed, since a penalty set directly in
+% the node text does not reach the paragraph break.
 \newcommand{\source}[1]{%
   \begin{tikzpicture}[remember picture,overlay]
-    \node[anchor=south west,font=\tiny,text=black!55,inner sep=0pt] (src)
-      at ([xshift=0.35cm,yshift=0.62cm]current page.south west) {#1};
+    \node[anchor=south west,font=\tiny,text=black!55,inner sep=0pt,
+          text width=\paperwidth-0.7cm,align=left] (src)
+      at ([xshift=0.35cm,yshift=0.62cm]current page.south west) {\parbox[t]{\linewidth}{\raggedright\hyphenpenalty=10000\exhyphenpenalty=10000 #1}};
     \draw[black!35,line width=0.4pt] ([yshift=3pt]src.north west) -- ++(0.4\textwidth,0);
   \end{tikzpicture}}
 

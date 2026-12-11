@@ -17,7 +17,7 @@
 git clone (*\repourl*)
 cd (*\reponame*)
 # 2. create and activate an environment (Python 3.10+)
-python -m venv .venv
+python3 -m venv .venv
 source .venv/bin/activate
 # 3. install pgmpy and the other packages
 pip install -r notebooks/requirements.txt
@@ -41,14 +41,16 @@ jupyter lab notebooks/
   \begin{itemize}
     \item Setup instructions went out before the workshop; this slide is for
           anyone who has not done it yet. Scan the code or type the address.
-    \item Four steps, one comment each. Windows, step 2: activate with
+    \item Four steps, one comment each. Windows, step 2:
+          \texttt{py -m venv .venv}, then
           \texttt{.venv\textbackslash Scripts\textbackslash activate}.
+          Ubuntu without the venv module: \texttt{sudo apt install python3-venv}.
           pgmpy is installed from its development branch, so \texttt{git} must
           be on the path (it already is, for the clone).
     \item The first cell of notebook 01 checks the environment.
-    \item The datasets of the session are in \texttt{data/}. pgmpy downloads
-          the census and the Sachs data on first use, so the first run needs
-          a network connection.
+    \item Most datasets are in \texttt{data/}. pgmpy downloads the census
+          (notebooks 03--06) and the Sachs data (notebook 04) on first use:
+          run those notebooks once on a network connection before Part 1.
   \end{itemize}
 }
 \end{frame}

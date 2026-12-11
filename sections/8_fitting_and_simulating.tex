@@ -89,7 +89,7 @@ P(smoker | 65+) = 0.202
 
 \note{
   \begin{itemize}
-    \item The census graph from Part 1 (age, sex, education, occupation,
+    \item The census graph drawn by hand earlier in this part (age, sex, education, occupation,
           income) gives Income four parents: 16 education levels, 14
           occupations, 4 age groups, 2 sexes, so 1,792 combinations. With
           30,718 complete rows, 674 combinations are empty and 409 rest on
@@ -142,8 +142,11 @@ P(NUF2 | CDK1, TPX2) = N(0.09*CDK1 + 0.152*TPX2 + 0.122; 0.428)
           from data.
     \item NUF2 has two parents in this graph, CDK1 and TPX2: one more unit
           of TPX2 adds 0.152 to NUF2, with residual standard deviation
-          0.43. Whether these arrows are causal is another question; the
-          next slides test it with knockdowns.
+          0.43. This graph has TPX2 $\to$ NUF2, an arrow the TPX2 knockdown
+          refuted (``Two Knockdowns Disagree About One Arrow''): PC had to
+          pick a direction. The regression still describes the unperturbed
+          cells; whether its arrows are causal, the last slide of this
+          section tests with knockdowns.
     \item Why \texttt{sorted}: PC returns the edges in a different order in
           each Python session, and \texttt{simulate} draws in node order.
           Sorting makes \texttt{rng=0} repeat exactly.
@@ -189,7 +192,7 @@ P(NUF2 | CDK1, TPX2) = N(0.09*CDK1 + 0.152*TPX2 + 0.122; 0.428)
 
 \note{
   \begin{itemize}
-    \item The TPX2--NUF2 fork from Part 1 had a hidden common cause, the
+    \item The TPX2--NUF2 fork of Example 4 had a hidden common cause, the
           cell-cycle phase. Here we put it into the model as a latent
           variable with two states and let \texttt{DiscreteEM} learn its
           table and its effect on four mitosis genes, each split into high
@@ -287,7 +290,7 @@ non-smokers: 0.31
 
 \note{
   \begin{itemize}
-    \item The census network: the hand-drawn graph of Part 1, with its
+    \item The census network: the graph drawn by hand earlier in this part, with its
           tables fitted by counting on the 30,718 rows with a known
           occupation (age in four groups). Simulate a million people, so
           that chance plays no part, and compare the share of high earners
@@ -296,8 +299,8 @@ non-smokers: 0.31
           (professional school, doctorate) the model predicts 0.68 and 0.72
           against 0.74 and 0.74.
     \item The graph says sex does not affect education given age. In the
-          data women are 32\% overall but 16\% of level 15. Part 1's test
-          flagged it, and we set it aside because the average difference is
+          data women are 32\% overall but 16\% of level 15. The graph check
+          before the hands-on flagged it, and we set it aside because the average difference is
           tiny (mean education 10.1 for both sexes); the simulation shows
           where it hides. From here on, the census graph has this arrow.
     \item With Sex $\to$ Education the simulated curve matches within 0.01.
@@ -345,7 +348,8 @@ do(smoker = 0): 0.26
           rest of the learned model runs unchanged.
     \item Everyone smoking: 0.31 die; nobody smoking: 0.26. Smoking adds
           about 5 points, the opposite of what the raw comparison suggested.
-          The exact numbers (0.306 and 0.256) are the do-query of Part 2.
+          The exact numbers (0.306 and 0.256) are the formula of ``An
+          Intervention Is Graph Surgery''; Part 2 gets them with a do-query.
   \end{itemize}
 }
 \end{frame}
@@ -399,12 +403,13 @@ do(smoker = 0): 0.26
     \item The fitted gene network makes quantitative predictions: set a gene
           to its level in the knockdown cells with \texttt{simulate(do=...)}
           and read off every other gene. The knockdown cells check them.
-    \item Ribosome (left): the direction is right and, on average over all
-          ribosome knockdowns, so is the size (predicted $-0.26$, observed
-          $-0.27$). But of 65 clear responses among ribosomal genes, the
-          model predicts only 30 (all in the right direction) and no change
-          for 35. Here it misses RPS3 and RPL31, which are not descendants
-          of RPS12 in the learned graph, and overshoots others.
+    \item Ribosome (left): the direction is right. The average over all
+          ribosome knockdowns even matches (predicted $-0.26$, observed
+          $-0.27$), but only because overshoots cancel misses: of 65 clear
+          responses among ribosomal genes, the model predicts 30 (all in the
+          right direction) and no change for 35. Here it misses RPS3 and
+          RPL31, which are not descendants of RPS12 in the learned graph,
+          and overshoots the other four.
     \item Cell cycle (right): the model predicts drops that do not happen
           (NUF2: $-0.18$ predicted, $-0.02$ observed). PC turned the hidden
           phase's correlations into arrows, and the fitted model inherits
@@ -436,11 +441,11 @@ do(smoker = 0): 0.26
           ages. A stronger BDeu prior: equivalent sample size 500 gives the
           one-person cell 0.109 and the effect 0.046; 5,000 gives 0.368 and
           0.035.
+    \item Simulating given smoking: 0.24 vs.\ 0.31 (seeing); setting it:
+          0.31 vs.\ 0.26 (doing).
     \item RPS19 has no children in the learned graph, so the fitted model
           predicts no change; the knockdown cells show every ribosomal gene
           dropping.
-    \item Simulating given smoking: 0.24 vs.\ 0.31 (seeing); setting it:
-          0.31 vs.\ 0.26 (doing).
     \item Take-home: EM finds the same phase from every start (r = 0.49);
           all ribosomal knockdowns at once (end of \S8).
   \end{itemize}

@@ -355,7 +355,7 @@ CELLS = [
         three claims listed in section 1."""),
 
     md("""
-        ## 9. Example 4: why seeing misled *(take-home)*
+        ## 9. Example 4: a proxy cannot shut the back door *(take-home)*
 
         TPX2 and NUF2 are correlated in unperturbed K562 cells, yet knocking either one
         down leaves the other unchanged (notebook 01; the full story in appendix
@@ -388,10 +388,11 @@ CELLS = [
         print(f"independent: {independent}, r = {test.statistic_:.2f}, p = {test.p_value_:.1e}")
         ''',
         """Given the score the partial correlation halves, from 0.27 to 0.13:
-        conditioning on the middle of a fork shuts the valve. It does not shut
-        completely, and with 10,691 cells even 0.13 is far from independent. The score
-        measures the phase imperfectly, and the genes may share other causes; the part
-        of the common cause we did not capture still flows. Notebook 03 tests every
+        lower, not zero, and with 10,691 cells even 0.13 is far from independent. We
+        conditioned on the score, not on the phase: the score is an effect of the
+        phase, off the path TPX2 ← phase → NUF2, so the back door stays open, only
+        weaker. The part of the phase the score misses (and any other shared cause)
+        still flows. Notebook 03 tests every
         independence a graph implies in this way."""),
 
     md("""

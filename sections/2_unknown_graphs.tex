@@ -37,7 +37,7 @@
 \end{column}
 \end{columns}
 \vspace{0.6em}
-\visible<2->{\takeaway{The data fit all three graphs; only knockdowns can choose}}
+\visible<2->{\takeaway{For most gene pairs, nobody knows which graph is true}}
 \source{Perturb-seq: J.\,M. Replogle et al., Cell 2022; subset from CausalBench (M. Chevalley et al., Commun.\ Biol.\ 2025), in \texttt{pgmpy.datasets}.}
 
 \note{
@@ -55,8 +55,8 @@
           variable. Here, nobody can draw the graph: 622 genes give 193,131
           pairs, and for most of them the biology is unknown.
     \item TPX2 and NUF2 are correlated ($r = 0.27$ in unperturbed cells).
-          The three graphs fit that equally well. Observational data alone
-          cannot choose; knockdowns can.
+          The three graphs fit that equally well, so unperturbed cells cannot
+          choose between them. Can anything? The next two slides.
   \end{itemize}
 }
 \end{frame}
@@ -95,7 +95,8 @@ NUF2 without TPX2: -45%
           cells without TPX2. A plain linear regression on TPX2 gives a
           similar answer ($-42\%$).
     \item Any predictive model trained on unperturbed cells learns that TPX2
-          predicts NUF2, and it predicts well.
+          predicts NUF2. The link is weak (the regression explains under 2\% of
+          NUF2's variance) but far from chance ($t = 13.7$ over 10,691 cells).
     \item Read as a recipe for action: to lower NUF2, target TPX2.
           Overlay 2: should we believe it?
   \end{itemize}
@@ -136,15 +137,15 @@ NUF2 without TPX2: -45%
 
   \vspace{0.8em}
   \begin{itemize}
-    \item Seeing: 10,691 unperturbed cells
+    \item Seeing: cells without TPX2
     \item<2-> Doing: TPX2 knocked down
-    \item<2-> Reverse: TPX2 also unchanged
+    \item<2-> Reverse: NUF2 down, TPX2 $+3\%$
     \item<3-> Common cause: cell-cycle phase
   \end{itemize}
 \end{column}
 \end{columns}
 \vspace{0.6em}
-\visible<4->{\takeaway{Seeing and doing disagree: a common cause links the genes}}
+\visible<4->{\takeaway{Only the knockdowns could choose: a common cause, no arrow}}
 \source{Data: Replogle et al.\ 2022 via CausalBench; computed in \texttt{data/k562\_knockouts.py}.}
 
 \note{
@@ -162,8 +163,9 @@ NUF2 without TPX2: -45%
           are mostly cells not in G2/M.
     \item The cell cycle is a known hidden confounder in single-cell data
           (Buettner et al., Nat.\ Biotechnol.\ 2015; G2/M and S genes from
-          Tirosh et al., Science 2016). Section 2 (``Example 4: Why Seeing
-          Misled'') shows why conditioning on it helps only partly.
+          Tirosh et al., Science 2016). Section 2 (``Example 4: A Proxy Cannot
+          Shut the Back Door'') shows why comparing within a stand-in for the
+          phase is not enough.
   \end{itemize}
 }
 \end{frame}
@@ -173,7 +175,7 @@ NUF2 without TPX2: -45%
 \begin{frame}{Hands-On: When Prediction Misleads}
 \centering
 \handson{01\_when\_prediction\_misleads.ipynb}{
-  \item Now (\S1): smoking and death, add age group
+  \item Now (\S0--1): setup check; smoking and death, add age group
   \item Later (\S2): birth weight, drop the conditioning on weight
   \item Later (\S3): test the toss against 50\%
   \item Later (\S4): test the TPX2 prediction on knockdown cells

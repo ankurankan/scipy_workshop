@@ -152,7 +152,7 @@
 }
 \end{frame}
 
-\begin{frame}{What Data Alone Cannot Determine}
+\begin{frame}{What Independences Alone Cannot Determine}
 \centering
 \begin{tikzpicture}[var/.append style={minimum width=0.7cm}]
   % left: three Markov-equivalent graphs
@@ -181,7 +181,7 @@
 \vspace{1.2em}
 \plan{11}{
   \item Markov equivalence: observational data identify a class of graphs
-  \item Remaining edge directions need knowledge or interventions
+  \item Other directions need knowledge, interventions, or functional-form assumptions
 }
 \end{frame}
 
@@ -256,35 +256,32 @@
   \toprule
   & Data alone & With knowledge \\
   \midrule
-  Census: arrows against time & 4 of 16 & \textcolor{posgreen}{0 of 19} \\
-  Proteins, all cells: arrows as in literature & 4 of 15 & \textcolor{posgreen}{4 of 8} \\
+  Census (8 variables): arrows against time & 4 of 16 & \textcolor{posgreen}{0 of 19} \\
   \bottomrule
 \end{tabular}}
-\source{Sachs et al., Science 2005; JCI: Mooij et al., JMLR 2020; knowledge with limited data: Constantinou et al., KAIS 2023.}
+\source{Knowledge with limited data: Constantinou et al., KAIS 2023; interventions as knowledge (JCI): Mooij et al., JMLR 2020.}
 
 \note{
   \begin{itemize}
-    \item pgmpy takes what we know as an \texttt{ExpertKnowledge} object that
-          every discovery algorithm accepts: tiers of time order (nothing
+    \item pgmpy takes what we know as an \texttt{ExpertKnowledge} object,
+          which PC, hill climbing, MMHC and \texttt{ExpertInLoop} accept (GES
+          does not yet): tiers of time order (nothing
           causes what came before it), arrows known to be absent or present,
           and root nodes that nothing in the data causes. It can also screen
           the search space with marginal tests (\texttt{search\_space}).
     \item \texttt{ExpertInLoop} asks, pair by pair, which way an arrow points:
           an expert or a language model (\texttt{LLMPairwise}) orients each
           edge the data propose.
-    \item Census: from data alone, 4 of PC's 16 arrows point back in time
-          (hours causing education, income causing race). With time tiers,
-          none of 19 does.
-    \item Proteins: the Sachs data (Sachs et al.\ 2005), 11 signalling
-          proteins measured in 7,466 single cells, some treated with drugs
-          that each act on one protein. A consensus network from the
-          literature (20 edges) is the answer key.
-    \item Interventions are knowledge too. Each drug becomes a variable with
-          no causes (Joint Causal Inference). On all cells, PC from the data
-          alone orients 15 protein edges, 4 as in the literature; with the drug
-          indicators, 8, again 4 as in the literature. The indicators remove
-          wrong arrows (notebook 04, sections 4 and 8). (On the 853 untreated cells
-          alone: 4 directed edges, none as in the literature.)
+    \item Census, the 8-variable extract of notebook 04 (age, sex, race,
+          country of birth, education, marriage, hours, income): from data
+          alone, 4 of PC's 16 arrows point back in time (hours causing
+          education, income causing race). With time tiers, none of 19 does;
+          the tiers forbid them, and the graph has 19 edges instead of 16.
+    \item Interventions are knowledge too: each drug or knockdown becomes a
+          variable that nothing causes (Joint Causal Inference). Notebook 04
+          does this for drugs on the Sachs proteins (section 4) and for two
+          knockdowns (``Two Knockdowns Disagree About
+          One Arrow'').
     \item Constantinou et al.\ (2023): knowledge matters most when data are
           limited, which is the usual case (though some kinds of knowledge
           matter more with big data).
@@ -369,7 +366,7 @@
   \begin{itemize}
     \item<2-> Reads descriptions, never the data
     \item<2-> Must pick one of the two
-    \item<3-> Tübingen pairs: 97\% (data methods: 83\%)
+    \item<3-> GPT-4, public pairs: 97\% (data: 83\%)
     \item<3-> Repeating text, or reasoning?
   \end{itemize}
 \end{column}
@@ -389,9 +386,13 @@
           must answer 1 or 2. It cannot say ``don't know'', so it orients
           pairs like race and birthplace that the time-order expert left
           out.
-    \item Overlay 3: on the Tübingen cause--effect pairs, GPT-4 orients
-          97\% correctly; the best method that uses the data reached 83\%
-          (Kıcıman et al.). But those pairs are public and well known.
+    \item Overlay 3: the Tübingen benchmark is 108 real cause--effect
+          pairs (e.g.\ altitude and temperature of weather stations). GPT-4,
+          prompted to reason step by step, orients 97\% correctly; the best
+          method that uses the data (Mosaic) reached 83\% (Kıcıman et al.).
+          But those pairs are public and well known. pgmpy's prompt asks for
+          the answer only, and its default model is Gemini 2.5 Flash, so
+          expect different numbers in the notebook.
           Zečević et al.\ argue that language models repeat causal facts
           from their training text (``causal parrots''); Kıcıman et al.\
           argue that memorization alone does not explain the results.
@@ -430,21 +431,23 @@
 \end{itemize}
 
 \vspace{0.6em}
-\visible<4->{\takeaway{The data check which pairs are linked, not which way: a wrong answer stays}}
+\visible<4->{\takeaway{The data do not reject a wrong arrow; the loop adds another around it}}
 
 \note{
   \begin{itemize}
     \item The live exercise: the expert gives one wrong answer, income
           causes marriage. Everything else is as before.
-    \item Overlay 2: the loop accepts it. Married $\to$ Income and Income
-          $\to$ Married explain the association between the two equally
-          well, so the data cannot object. The same limit as on the
-          equivalence slide.
-    \item Overlay 3: the wrong answer changes later rounds. Before, the
-          path Sex $\to$ Married $\to$ Income explained why sex and income
-          are associated. Now Married is a common effect of the two and
-          passes nothing on, so that association is unexplained and the
-          loop adds Sex $\to$ Income. One wrong answer, two changed arrows.
+    \item Overlay 2: the loop accepts it. For the pair alone, Married
+          $\to$ Income and Income $\to$ Married fit the association equally
+          well, so the loop has nothing to object to.
+    \item Overlay 3: but the wrong arrow is not harmless. Before, the path
+          Sex $\to$ Married $\to$ Income explained why sex and income are
+          associated. Now Married is a collider, Sex $\to$ Married $\leftarrow$
+          Income: the graph claims Sex $\ci$ Income, and the data reject that.
+          The loop does not undo the wrong answer; it adds Sex $\to$ Income
+          to explain the association. One wrong answer, two changed arrows.
+    \item So a wrong direction can leave a trace in the data, but the loop
+          repairs around it instead of flagging it.
     \item A person or a language model, the expert alone decides the
           directions. To catch a wrong one we need an intervention: the next
           slide.
@@ -480,10 +483,10 @@
   \begin{tabular}{@{}ll@{}}
     \multicolumn{2}{@{}l}{\textbf{Silence TPX2}} \\
     \visible<2->{$\ci$ NUF2} & \visible<2->{$p = 0.81$} \\
-    \visible<2->{$\not\ci$ NUF2 $\mid$ TPX2} & \visible<2->{$p = 10^{-10}$} \\[4pt]
+    \visible<2->{$\not\ci$ NUF2 $\mid$ TPX2} & \visible<2->{$p \approx 10^{-10}$} \\[4pt]
     \multicolumn{2}{@{}l}{\textbf{Silence NUF2}} \\
     \visible<3->{$\ci$ TPX2} & \visible<3->{$p = 0.72$} \\
-    \visible<3->{$\not\ci$ TPX2 $\mid$ NUF2} & \visible<3->{$p = 10^{-4}$}
+    \visible<3->{$\not\ci$ TPX2 $\mid$ NUF2} & \visible<3->{$p \approx 10^{-4}$}
   \end{tabular}
   \par\vspace{1em}
   \begin{itemize}
@@ -569,7 +572,7 @@
           matters: the indicators are weakly dependent, and without that
           knowledge FCI would place colliders at them. FCI is not in pgmpy
           yet; the code goes here once it is.)
-    \item Why it matters for the next block: with hidden common causes,
+    \item Why it matters for Part 2: with hidden common causes,
           ``adjust for the parents'' no longer works, and identification
           becomes a real question.
   \end{itemize}
@@ -595,7 +598,7 @@
         BIC prefers hill climbing\end{tabular} \\
   \visible<2->{Against interventions}
     & \visible<2->{\color{black!45}no experiments in the census}
-    & \visible<2->{PC 40\% right, hill climbing 23\%} \\
+    & \visible<2->{PC 40\% confirmed, hill climbing 23\%} \\
   \bottomrule
 \end{tabular}
 
@@ -693,7 +696,7 @@
 \begin{frame}{Hands-On: Causal Discovery}
 \centering
 \handson{04\_causal\_discovery.ipynb}{
-  \item \S3--4: time tiers on the census; drugs as context
+  \item Run \S1--2 first; \S3--4: time tiers, drugs as knowledge
   \item \S5: an expert in the loop, then one wrong answer
   \item \S6--7: a hidden cause; scores vs.\ knockdowns
   \item Later (\S8--10): reference graph, pipeline, faithfulness
@@ -712,8 +715,9 @@
           hours and marital status are downstream of education because the
           tiers put them there. Sachs with drug indicators:
           U0126 moves Erk (and Mek, PKC, Raf), PMA moves Raf and PKA, G\"o6976 (column \texttt{g0076}) moves 7 of 11; all 8
-          protein edges are oriented and 4 agree with the consensus graph
-          (none of 4 without the drugs).
+          protein edges are oriented and 4 agree with the consensus graph;
+          the same cells without the indicators give 15 oriented, again 4
+          agreeing: the drugs remove wrong arrows.
     \item TPX2 and NUF2: PC reports NUF2 $\to$ TPX2, refuted by the NUF2
           knockdown; the four tests point to a hidden common cause.
     \item Knockdowns: the PC graph is right for 30 of 75 predicted responders

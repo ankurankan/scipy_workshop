@@ -10,10 +10,10 @@
 
 \vspace{1.2em}
 \begin{tabular}{@{}llll@{}}
-  & \textbf{Model} & \textbf{Identification} & \textbf{Result} \\ \hline
+  & \textbf{1. Model} & \textbf{2. Identification} & \textbf{3. Estimation} \\ \hline
   \onslide<2->{Marketing & one arrow added & spending, recency & 0.060, network 0.059 (truth 0.061)} \\
-  \onslide<3->{Income & \begin{tabular}[t]{@{}l@{}}Age $\to$ Occupation\\Sex $\to$ Education\end{tabular} & age, sex & 0.054 per level, or the whole curve} \\
-  \onslide<4->{Biology & hidden cell cycle & -- & \begin{tabular}[t]{@{}l@{}}PC 40\%, correlation 53\%\\validate with interventions\end{tabular}}
+  \onslide<3->{Income & \begin{tabular}[t]{@{}l@{}}Age $\to$ Occupation\\Sex $\to$ Education\end{tabular} & age, sex & 0.054 per level, robustness 0.30} \\
+  \onslide<4->{Biology & hidden cell cycle & none: graph failed & \begin{tabular}[t]{@{}l@{}}knockdowns: PC 40\%, correlation 53\%\\validate with interventions\end{tabular}}
 \end{tabular}
 
 \note{
@@ -32,11 +32,12 @@
           curve: almost flat before high school, steep after (the same with
           or without Sex $\to$ Education).
     \item Biology: the graph had to be learned, and a hidden common cause (the
-          cell cycle) misled discovery; the knockdowns showed the learned
-          graph right for 40\% of its predictions. Fitted as a linear
-          Gaussian network, it predicted only 30 of 65 clear responses among
-          ribosomal genes: a fitted model inherits its graph's mistakes.
-          Plain correlation did better (53\%). The lesson: validate with
+          cell cycle) misled discovery; the knockdowns confirmed 40\% of the
+          PC graph's predicted responses, and plain correlation did better
+          (53\%). With the graph failing that check, we did not go on to
+          identification. Fitted as a linear Gaussian network, it predicted
+          only 30 of 65 clear responses among ribosomal genes: a fitted
+          model inherits its graph's mistakes. The lesson: validate with
           interventions; neither learned graph predicts the cell-cycle
           knockdowns (PC: 0 of 32).
   \end{itemize}
@@ -62,7 +63,7 @@
 \begin{minipage}{0.86\textwidth}
 \begin{enumerate}
   \item Prediction says what we will \emph{see}; a decision needs what happens if we \alert{act}
-  \item<2-> A causal graph states the assumptions, and data can test them
+  \item<2-> A causal graph states assumptions; data can reject some, not prove them
   \item<3-> Learn the model $\rightarrow$ identify $\rightarrow$ estimate, then ask how robust
 \end{enumerate}
 \end{minipage}
@@ -73,8 +74,11 @@
           advice. They answered what we would see, and the decision was
           about what happens if we act.
     \item Answering the second question needs assumptions about the causes.
-          A causal graph writes them down, and its missing arrows can be
-          tested against data.
+          A causal graph writes them down. Data can reject some of them (each
+          missing arrow is a testable independence), but never prove the
+          graph: directions within an equivalence class and the absence of
+          a hidden cause are not testable. Sensitivity analysis asks how much
+          a hidden cause would matter.
     \item Part 1 learns the model: the graph, by hand or from data and
           checked, then its parameters; the fitted model can be simulated.
           Part 2 is a procedure: can the data answer the question

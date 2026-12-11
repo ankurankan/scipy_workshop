@@ -117,9 +117,11 @@ CELLS = [
         print(cells.knockdown.value_counts().drop("none").to_string())
     '''),
     exercise(
-        """Does a knockdown work? Compare the expression of TPX2 in
+        """Knockdown vs. control cells: compare the expression of TPX2 in
         TPX2-knockdown cells with control cells, as a percentage change of the mean
-        normalized count. Then do the same for one more gene.""",
+        normalized count. Then do the same for one more gene. (CausalBench kept only
+        knockdown cells whose target fell, so this checks the data rather than
+        finding anything.)""",
         '''
         def change(gene, knocked_down):
             """% change of `gene`'s mean normalized count when `knocked_down` is silenced."""
@@ -143,7 +145,7 @@ CELLS = [
         own = pd.Series({g: change(g, g) for g in genes})
         print(f"median over all 19 genes: {own.median():+.0f}%")
         ''',
-        """Each knockdown silences its target: TPX2 is not detected in any of the 212
+        """As constructed, each knockdown silences its target: TPX2 is not detected in any of the 212
         TPX2-knockdown cells (−100%; it is detected in 86% of control cells), and
         RPS6 drops by 95%. The median over the 19 genes is −95%. Partly by
         construction: CausalBench keeps only cells in which the target fell below the
