@@ -512,7 +512,7 @@ JMLR), then apply the generalized adjustment criterion. Item 20 covers both.
 `is_amenable(exposures=, outcomes=)` method and `Adjustment` checks it first.
 Fully directed `A -> X <- B, X -> Y, A -> Y` gives `[['A'], ['A', 'B']]`; the
 undirected triangle gives `found = False` for `"all"` and for `"minimal"` (no
-crash). The backup slide "Identification From a Learned Graph" now states pgmpy's
+crash). The appendix slide "Identification From a Learned Graph" (`appendix/backup_slides.tex`) now states pgmpy's
 answer for both of its panels (`[['Age']]`; not amenable, `found = False`).
 
 ---

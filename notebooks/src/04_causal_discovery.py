@@ -7,7 +7,7 @@ discovery (time tiers on the census, drug indicators on the Sachs proteins, an
 expert or a language model in the loop), a hidden common cause (TPX2 and NUF2),
 and validation of the learned gene network against held-out cells and knockdowns.
 Take-home: the Sachs graphs against a reference graph (a note of "The Same Checks
-for Any Graph"), discovery in a scikit-learn pipeline and faithfulness (backup slides).
+for Any Graph"), discovery in a scikit-learn pipeline and faithfulness (slides in appendix/backup_slides.tex).
 """
 from _cells import code, exercise, md
 
@@ -225,8 +225,8 @@ CELLS = [
         directions. Discovery proposes, the expert decides."""),
     exercise(
         """*(take-home)* Does the learned graph agree with the hand-drawn income
-        graph about what to adjust for (backup slide "Identification From a Learned
-        Graph")? Find the adjustment sets for the effect of Education on Income in
+        graph about what to adjust for (slide "Identification From a Learned Graph" in
+        `appendix/backup_slides.tex`)? Find the adjustment sets for the effect of Education on Income in
         `combined`.""",
         '''
         census_graph = DAG(list(combined.edges()), roles={"exposures": "Education", "outcomes": "Income"})
@@ -695,8 +695,8 @@ CELLS = [
     md("""
         ## 9. Discovery in a scikit-learn pipeline *(take-home)*
 
-        pgmpy's discovery algorithms are scikit-learn estimators (backup slide
-        "Discovery Inside a scikit-learn Pipeline"): `fit`, `score`,
+        pgmpy's discovery algorithms are scikit-learn estimators (slide
+        "Discovery Inside a scikit-learn Pipeline" in `appendix/backup_slides.tex`): `fit`, `score`,
         `get_params`/`set_params`, `clone`. They can be the last step of a
         `Pipeline` and be tuned with `GridSearchCV`, which scores each candidate on
         held-out folds. The raw Sachs intensities (`sachs_continuous`, same cells)
@@ -756,8 +756,8 @@ CELLS = [
         PC removes an edge when the test finds independence. That assumes a real arrow
         always shows up as a dependence (*faithfulness*). It can fail: the pill raises
         the risk of thrombosis directly, and lowers it by preventing pregnancy, which
-        itself raises the risk (G. Hesslow, *Philosophy of Science* 1976; backup slide
-        "No Correlation Does Not Mean No Arrow"). The numbers below are made up so that
+        itself raises the risk (G. Hesslow, *Philosophy of Science* 1976; slide "No
+        Correlation Does Not Mean No Arrow" in `appendix/backup_slides.tex`). The numbers below are made up so that
         the two paths cancel.
     """),
     exercise(
