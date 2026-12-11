@@ -168,36 +168,32 @@ NUF2 without TPX2: -45%
 \end{frame}
 
 
-% end of section 1: notebooks/src/01_motivating_examples.py and 02_unknown_graphs.py
+% end of section 1: notebooks/src/01_when_prediction_misleads.py (sections 1-4 = Examples 1-4)
 \begin{frame}{Hands-On: When Prediction Misleads}
 \centering
-\handson[Notebooks:]{01\_motivating\_examples.ipynb\\02\_unknown\_graphs.ipynb}{
-  \item Now (01): smoking and death, add age group
-  \item Later (01): the change that reverses each other model
-  \item Later (02): test the TPX2 prediction on knockdown cells
-  \item Later (02): correlations vs.\ a known protein network
+\handson{01\_when\_prediction\_misleads.ipynb}{
+  \item Now (\S1): smoking and death, add age group
+  \item Later (\S2): birth weight, drop the conditioning on weight
+  \item Later (\S3): test the toss against 50\%
+  \item Later (\S4): test the TPX2 prediction on knockdown cells
 }
 
 \note{
   \begin{itemize}
     \item Notebook 01 repeats the code of every predictive slide, then asks
           for a one-line change: add age group (Whickham), drop the
-          conditioning on birth weight, test the toss against 50\%. Its extras,
-          not on the slides: the Cage correlation against chance, Berkeley
-          (add department), hormone therapy, and police and crime (reverse
-          causation, and common causes).
+          conditioning on birth weight, test the toss against 50\%, test the
+          TPX2 prediction on the knockdown cells.
     \item Do only the smoking exercise live (about 3 minutes): with age
           group in the regression, the smoker coefficient goes from $-0.075$
-          to $+0.054$.
-          Its first cell checks the environment (pandas, statsmodels,
-          scikit-learn and a recent enough pgmpy), so broken installs show up
-          before the pgmpy notebooks.
-    \item Notebook 02 is take-home. Silencing TPX2 removes it from every cell
-          but moves NUF2 by $-2\%$ (predicted $-45\%$); silencing NUF2 moves
-          TPX2 by $+3\%$ (predicted $-20\%$). Its second half uses the Sachs
-          signalling proteins: only 7 of the 20 known edges have
-          $|r| \geq 0.2$ (Mek--Erk: $r = 0.02$). pgmpy downloads the Sachs
-          data, so it needs a network connection the first time.
+          to $+0.054$. Section 0 checks the environment (pandas,
+          statsmodels, scikit-learn and a recent enough pgmpy), so broken
+          installs show up before the pgmpy notebooks.
+    \item Sections 2--4 are take-home. Silencing TPX2 removes it from every
+          cell but moves NUF2 by $-2\%$ (predicted $-45\%$); silencing NUF2
+          moves TPX2 by $+3\%$ (predicted $-20\%$).
+    \item Each example has a worked case study in \texttt{appendix/}, as do
+          the cut ones (Cage, Berkeley, hormone therapy, yeast, pneumonia).
   \end{itemize}
 }
 \end{frame}

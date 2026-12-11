@@ -384,7 +384,7 @@ CELLS = [
           affects both smoking and survival. Anything else that does, such as social
           class, alcohol or health at the time of the survey (none is in this table),
           leaves a back door open that no analysis of these three columns can shut,
-          and its bias could go either way. Workshop notebook 04 simulates such a
+          and its bias could go either way. Workshop notebook 02 (section 10) simulates such a
           hidden cause.
         - **Age in two broad groups.** A woman of 25 and one of 60 are both "18-64".
           If smokers and non-smokers differ in age within a group, part of the back

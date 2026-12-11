@@ -1,0 +1,9 @@
+site,unit,pneumonia,infiltration,n
+IU,report,0,0,3853
+IU,report,0,1,60
+IU,report,1,0,37
+IU,report,1,1,5
+NIH,image,0,0,91400
+NIH,image,0,1,19289
+NIH,image,1,0,826
+NIH,image,1,1,605

@@ -57,7 +57,7 @@
 \subsection{By Hand}
 
 % the illustrative income graph, drawn from time order: every arrow points forward in
-% time; which arrows exist is knowledge. Code: the graph of notebook 06, section 2
+% time; which arrows exist is knowledge. Code: the graph of notebook 03, section 4
 % (same seven edges); the next two slides test its missing arrows.
 \begin{frame}[fragile]{By Hand: Encoding Domain Knowledge}
 \begin{columns}[c]
@@ -123,7 +123,7 @@ income_graph = DAG([
           age and sex are unrelated, sex does not affect education, and age
           affects occupation only through education. The next two slides
           test them against the census.
-    \item In code, a pgmpy \texttt{DAG} is the list of its edges. Notebook 06
+    \item In code, a pgmpy \texttt{DAG} is the list of its edges. Notebook 03
           builds this graph, and the marketing graph the same way.
   \end{itemize}
 }
@@ -187,10 +187,10 @@ income_graph = DAG([
 }
 \end{frame}
 
-% numbers: notebooks/src/06_building_the_graph.py (ImpliedCIs with Pillai's trace; effect sizes from PillaiTrace)
+% numbers: notebooks/src/03_building_the_graph.py (ImpliedCIs with Pillai's trace; effect sizes from PillaiTrace)
 % Overlays 1-3 pose the question before the hands-on; \againframe after the
 % hands-on slide shows the answer (overlays 4-6), so the slide does not give
-% away notebook 06's income exercise.
+% away notebook 03's income exercise.
 \begin{frame}<1-3>[label=graphcheck]{Checking a Graph Against Data}
 \begin{columns}[c]
 \begin{column}{0.48\textwidth}
@@ -237,7 +237,7 @@ income_graph = DAG([
           (the effect size of the test: how strong the dependence is, not a
           causal effect).
     \item Overlay 3, before the hands-on: which failure is a missing arrow?
-          The audience answers it in notebook 06; the slide returns after the
+          The audience answers it in notebook 03; the slide returns after the
           hands-on with the answer (overlays 4--6).
     \item Overlay 4. The largest by far is age and occupation given education: people
           move into other jobs with experience. Age $\to$ Occupation belongs
@@ -256,24 +256,26 @@ income_graph = DAG([
 }
 \end{frame}
 
-% notebook: notebooks/src/06_building_the_graph.py
+% notebook: notebooks/src/03_building_the_graph.py, sections 4-7
 \begin{frame}{Hands-On: Building and Checking Graphs}
 \centering
-\handson{06\_building\_the\_graph.ipynb}{
-  \item Marketing: draw the graph, test its claims
-  \item Income: find the missing arrow among three failed tests
+\handson{03\_building\_the\_graph.ipynb}{
+  \item \S4--5: the income graph by hand; its testable claims
+  \item \S6 Income: find the missing arrow among three failed tests
+  \item \S7 Marketing: draw the graph, test its claims
 }
 
 \note{
   \begin{itemize}
-    \item Live (about 20 minutes): two exercises. Marketing: the weakest test
+    \item Live (about 20 minutes): two exercises, income first.
+    \item Income: all three implied independences fail; Age
+          $\to$ Occupation is missing; Age--Sex comes from selection;
+          Education--Sex is tiny on average, and notebook 05 returns to it.
+    \item Marketing: the weakest test
           is past spending $\ci$ purchase $\mid$ visit ($p = 0.011$, borderline
           among 7 tests: Fisher's $C$ gives 0.07); adding the
           arrow past spending $\to$ purchase raises the $p$-value of Fisher's
           $C$ test from 0.07 to 0.36.
-    \item Income: all three implied independences fail; Age
-          $\to$ Occupation is missing; Age--Sex comes from selection;
-          Education--Sex is tiny on average, and notebook 08 returns to it.
   \end{itemize}
 }
 \end{frame}

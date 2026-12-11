@@ -349,7 +349,7 @@ CELLS = [
         RPL5 (140 cells) leaves RPS6 unchanged (0%, *t* = −0.8). The same three
         graphs, now for this pair, with what the data show added as the last row. A
         knockdown counts as moving a gene if |*t*| > 5, a strict cut (as in workshop
-        notebook 07): silencing an essential gene can shift a cell's state broadly, and
+        notebook 04): silencing an essential gene can shift a cell's state broadly, and
         small side effects should not count as arrows. The last lines ask whether the
         effect is specific to RPL5: the median change of the other ribosomal genes after
         each knockdown.
@@ -385,7 +385,7 @@ CELLS = [
         ### Step 5: can the graph be learned from the control cells?
 
         Drawing candidate graphs pair by pair does not scale to 622 genes. **Causal
-        discovery** learns a graph from data. The PC algorithm (workshop notebook 07)
+        discovery** learns a graph from data. The PC algorithm (workshop notebook 04)
         starts from a complete graph, removes every edge whose endpoints are independent
         given some set of other genes (using CI tests like the one above), then orients
         the edges that the pattern of independences allows. Run it on the four genes,
@@ -452,7 +452,7 @@ CELLS = [
           lowers the correlation from 0.27 to 0.13, not to zero.
         - **Discovery proposes, experiments decide.** PC on control cells finds the
           skeleton but no directions, and it turns the hidden common cause into an edge.
-          Workshop notebook 07 goes further: PC on all 19 genes, a check of the learned
+          Workshop notebook 04 goes further: PC on all 19 genes, a check of the learned
           network against every knockdown, and knockdowns added to discovery as extra
           variables.
 

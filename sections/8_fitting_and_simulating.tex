@@ -1,7 +1,7 @@
 % ============================================================ FITTING AND SIMULATING
 % Part 1, last two steps: the graph gets its parameters (pgmpy.parameter_estimator:
 % counting, priors, EM for a hidden variable, a regression per node), and the fitted
-% model is simulated (simulate, with and without do). Numbers: notebook 08 and
+% model is simulated (simulate, with and without do). Numbers: notebook 05 and
 % docs/superpowers/specs/2026-12-09-spike-results.md.
 
 \subsection{Fitting the Parameters}
@@ -57,7 +57,7 @@ P(smoker | 65+) = 0.202
 }
 \end{frame}
 
-% priors: one census cell with a single person; numbers from notebook 08
+% priors: one census cell with a single person; numbers from notebook 05
 \begin{frame}{Sparse Cells Need a Prior}
 \begin{columns}[c]
 \begin{column}{0.50\textwidth}
@@ -152,7 +152,7 @@ P(NUF2 | CDK1, TPX2) = N(0.09*CDK1 + 0.152*TPX2 + 0.122; 0.428)
 \end{frame}
 
 % EM with a hidden variable: the cell-cycle phase behind four mitosis genes,
-% checked against five other G2/M genes it never sees; numbers from notebook 08
+% checked against five other G2/M genes it never sees; numbers from notebook 05
 \begin{frame}{EM Can Learn a Hidden Cause}
 \begin{columns}[c]
 \begin{column}{0.48\textwidth}
@@ -258,7 +258,7 @@ non-smokers: 0.31
 \end{frame}
 
 % the census network simulated and compared with the data; the misfit exposes a
-% missing arrow (Sex -> Education); numbers from notebook 08
+% missing arrow (Sex -> Education); numbers from notebook 05
 \begin{frame}{Simulated Data Should Look Like Real Data}
 \centering
 \begin{tikzpicture}
@@ -350,7 +350,7 @@ do(smoker = 0): 0.26
 }
 \end{frame}
 
-% the learned K562 network predicts knockdowns; numbers from notebook 08 (two decimals)
+% the learned K562 network predicts knockdowns; numbers from notebook 05 (two decimals)
 \begin{frame}{A Learned Model Is Only as Good as Its Graph}
 \centering
 {\footnotesize
@@ -419,14 +419,14 @@ do(smoker = 0): 0.26
 }
 \end{frame}
 
-% notebook: notebooks/src/08_fitting_and_simulating.py
+% notebook: notebooks/src/05_fitting_and_simulating.py
 \begin{frame}{Hands-On: Fitting and Simulating}
 \centering
-\handson{08\_fitting\_and\_simulating.ipynb}{
-  \item Count the Whickham tables; priors for sparse census tables
-  \item Fit the gene network and predict knockdowns
-  \item Simulate, with and without do
-  \item Take-home: EM for a hidden phase; updating with new data
+\handson{05\_fitting\_and\_simulating.ipynb}{
+  \item \S1--2: count the Whickham tables; priors for sparse cells
+  \item \S3, \S5--7: fit the gene network; simulate, with and without do
+  \item \S8: predict knockdowns from the fitted network
+  \item Later (\S4, \S8): EM for a hidden phase; all knockdowns
 }
 
 \note{
@@ -442,8 +442,7 @@ do(smoker = 0): 0.26
     \item Simulating given smoking: 0.24 vs.\ 0.31 (seeing); setting it:
           0.31 vs.\ 0.26 (doing).
     \item Take-home: EM finds the same phase from every start (r = 0.49);
-          \texttt{fit\_update} is exact for Sex but barely moves a sparse
-          Income cell (0.664 to 0.665; 0.682 refitting on all rows).
+          all ribosomal knockdowns at once (end of \S8).
   \end{itemize}
 }
 \end{frame}

@@ -6,7 +6,7 @@
 % the hands-on; after it, what to do when no adjustment set exists (front
 % door, ID), which leads into estimation and sensitivity. Identification from
 % a learned graph is a backup slide (12_backup.tex).
-% Numbers for marketing and income come from notebooks/src/09_identification.py.
+% Numbers for marketing and income come from notebooks/src/06_inference.py.
 
 \section{Part 2: Inference}
 
@@ -487,7 +487,7 @@ print([s.get_role("adjustment") for s in sets])
 \end{frame}
 
 % ============================================================ the two datasets
-% numbers: notebooks/src/09_identification.py (targeted subsample, seed 3; effect on visits)
+% numbers: notebooks/src/06_inference.py (targeted subsample, seed 3; effect on visits)
 
 \begin{frame}{Marketing: Identification With and Without Randomization}
 \begin{columns}[c]
@@ -553,7 +553,7 @@ print([s.get_role("adjustment") for s in sets])
 }
 \end{frame}
 
-% numbers: notebooks/src/09_identification.py, linear probability model of P(income > 50K)
+% numbers: notebooks/src/06_inference.py, linear probability model of P(income > 50K)
 \begin{frame}{Income: Good and Bad Controls}
 \begin{columns}[c]
 \begin{column}{0.58\textwidth}
@@ -611,11 +611,11 @@ print([s.get_role("adjustment") for s in sets])
 
 \begin{frame}{Hands-On: Identification}
 \centering
-\handson{09\_identification.ipynb}{
-  \item List back-door paths; find adjustment sets with \texttt{Adjustment}
-  \item Targeted campaign: adjust for past spending and recency
-  \item Bad controls: visit (for purchases), occupation
-  \item Take-home: when no adjustment set exists
+\handson{06\_inference.ipynb}{
+  \item \S1--4: back-door paths; \texttt{Adjustment} finds the sets
+  \item \S5: targeted campaign, adjust for past spending and recency
+  \item \S5--6: bad controls, visit (for purchases) and occupation
+  \item Later (\S7): front door and ID when no set exists
 }
 
 \note{

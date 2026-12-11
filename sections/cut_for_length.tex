@@ -926,7 +926,7 @@ p = 0.008
 % (Whickham, birth weight, toss, TPX2), one per message section 1 must set up.
 
 % ---------------------------------------------------------------------------
-% CUT from sections/1_motivating_examples.tex: coincidence, a failure causal inference does not address; its takeaway (prediction is not action) is Whickham's too. Notebook 01 keeps it as an extra.
+% CUT from sections/1_motivating_examples.tex: coincidence, a failure causal inference does not address; its takeaway (prediction is not action) is Whickham's too. Appendix notebooks work through it.
 \begin{frame}{Example 1: Nicolas Cage and Swimming Pool Drownings}
 \begin{columns}[c]
 \begin{column}{0.54\textwidth}
@@ -951,7 +951,7 @@ p = 0.008
         yticklabel style={text=mblue}]
       \addplot[mblue,very thick,mark=square*,mark size=1.8pt]
         table[x=year,y=drownings] {data/cage_drownings.dat};
-      % drownings predicted from films by OLS (the fit of notebook 01)
+      % drownings predicted from films by OLS (the fit of appendix notebook 01)
       \addplot[visible on=<2->,mred,thick,dashed,mark=none]
         table[x=year,y={create col/linear regression={x=films,y=drownings}}]
         {data/cage_drownings.dat};
@@ -984,7 +984,7 @@ p = 0.008
           question is.
     \item Say, not on the slide: no common cause, no mechanism, pure
           coincidence. Among 10,000 pairs of unrelated 11-year series, 2.7\%
-          correlate this strongly (notebook 01), in line with $p = 0.025$.
+          correlate this strongly (appendix notebook 01), in line with $p = 0.025$.
           Vigen compared thousands of yearly series and kept the best
           matches.
     \item Overlay 4: a prediction answers ``what will we see?'', not ``what
@@ -996,7 +996,7 @@ p = 0.008
 \end{frame}
 
 % ---------------------------------------------------------------------------
-% CUT from sections/1_motivating_examples.tex: a second reversal; birth weight makes the 'the graph decides whether to adjust' point more sharply. Notebook 01 keeps it as an extra.
+% CUT from sections/1_motivating_examples.tex: a second reversal; birth weight makes the 'the graph decides whether to adjust' point more sharply. Appendix notebooks work through it.
 % Simpson's paradox (2): Berkeley 1973, six largest departments, as a slope
 % plot of admission rates. Dot area ~ applicants (radius 0.17 sqrt(n) pt).
 % Data: data/ucb_admissions.csv.
@@ -1154,7 +1154,7 @@ p = 0.008
 \end{frame}
 
 % ---------------------------------------------------------------------------
-% CUT from sections/1_motivating_examples.tex: another hidden common cause, with no data; Whickham carries that message. Notebook 01 keeps it as an extra.
+% CUT from sections/1_motivating_examples.tex: another hidden common cause; Whickham carries that message. Appendix notebook 05 works through it with NHANES data and the WHI counts.
 \begin{frame}{Example 5: Does Hormone Therapy Protect the Heart?}
 \begin{columns}[c]
 \begin{column}{0.52\textwidth}

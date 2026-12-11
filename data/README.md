@@ -24,8 +24,9 @@ the deck directory, e.g. `python3 -I data/k562_knockouts.py <download>`.
   replication archive of Levitt (AER 1997),
   https://eml.berkeley.edu/replications/mccrary/ . Cross-city r = 0.60.
   City-years with any missing count are dropped first, so a few averages cover
-  fewer years (Chicago 15, without its rape counts for 1986-92; New Orleans 18). Used in
-  notebook 01 only (the slides were cut).
+  fewer years (Chicago 15, without its rape counts for 1986-92; New Orleans 18). No
+  longer used: its slide was cut, and the notebook extra was dropped when the
+  notebooks were consolidated (2026-12-11).
 - `ipl_toss.py`: toss statistics from Cricsheet IPL match data
   (https://cricsheet.org/downloads/ipl_csv2.zip, ODC-By). On the download of
   2026-12-06: 1,218 matches with an outright winner (2008-2026; 16 super-over
@@ -47,10 +48,12 @@ the deck directory, e.g. `python3 -I data/k562_knockouts.py <download>`.
   and `real/sachs/ground.truth/sachs.2005.ground.truth.graph.txt` from the
   same Hugging Face repository. Unperturbed (CD3/CD28 only) cells: 853;
   r(Erk, Akt) = 0.87, r(Mek, Erk) = 0.02.
-- Yeast knockout numbers (no data file): Maathuis et al., Nat. Methods 7:247
-  (2010), text and Fig. 1; top 50 predictions, target = top 10% of effects:
-  IDA 33, Lasso 10, Elastic-net 8, random 5 +/- 2.1. (Its slide was cut on
-  2026-12-11; section 7's notes cite the result.)
+- Yeast knockout numbers: Maathuis et al., Nat. Methods 7:247 (2010), text
+  and Fig. 1; top 50 predictions, target = top 10% of effects: IDA 33, Lasso
+  10, Elastic-net 8, random 5 +/- 2.1. (Its slide was cut on 2026-12-11;
+  section 7's notes cite the result.) Their data (Hughes et al. 2000) are not
+  redistributable; appendix 08 reruns the comparison on `yeast_deletions.csv`
+  (below).
 - Regression slides (`make check` runs every listing and compares its printed
   output with the output box on the slide):
   - `kidney_stones.csv`: Charig et al. (BMJ 1986) as split by stone size in
@@ -63,7 +66,7 @@ the deck directory, e.g. `python3 -I data/k562_knockouts.py <download>`.
     (`smoking`), which agree cell for cell: 1,314 women, current or never
     smokers, surveyed 1972-74, traced 20 years later. Counts by smoker x age
     group (18-64, 65+; a band boundary, so exact) x died. The running example
-    for confounding (`sections/` files 1-4 and 8-10; notebooks 01, 03, 04, 08).
+    for confounding (`sections/` files 1-4 and 8-10; notebooks 01, 04, 05, 06; notebook 02 types its tables in).
     Died: smokers
     139/582 (23.9%), non-smokers 230/732 (31.4%); under 65, smokers 97/533
     (18.2%) vs non-smokers 65/539 (12.1%); 65+, 42/49 (85.7%) vs 165/193
@@ -97,7 +100,9 @@ the deck directory, e.g. `python3 -I data/k562_knockouts.py <download>`.
   - `birth_defects_1991.csv`: written by `birth_defects_1991.py` from the same
     NCHS 1991 file. Counts of 2,870,468 births with smoking, birth weight and
     all 22 congenital-anomaly check boxes recorded, by smoker x low_weight x
-    defect (any box ticked). Defects per 1000, non-smokers vs smokers: all
+    defect (any box ticked) x died (`aged`, the age at death, present: a linked
+    infant death record, as in `birthweight_1991.csv`; 24,024 deaths; column
+    added 2026-12-11 for appendix 04). Defects per 1000, non-smokers vs smokers: all
     babies 18.2 vs 20.6 (ratio 1.13); low weight 48.0 vs 44.5 (0.93). The
     anomaly box for renal agenesis is `renalage` (`renal` is the mother's renal
     disease). `congan` is not used: it marks the reporting areas that carry the
@@ -111,10 +116,10 @@ the deck directory, e.g. `python3 -I data/k562_knockouts.py <download>`.
     leaves 0.08, so part of the association is not the measured cell cycle.
 - The fitted line on the Cage plot is computed by pgfplots
   (`create col/linear regression`) from the same `.dat` file. (The Cage slide
-  was cut on 2026-12-11 and is in `sections/cut_for_length.tex`; notebook 01
-  keeps the example as an extra.)
+  was cut on 2026-12-11 and is in `sections/cut_for_length.tex`; appendix
+  notebook 01 works through the example.)
 
-## Hands-on notebooks 05-10 (sections 5-10)
+## Hands-on notebooks 03-06 (sections 5-10)
 
 - `hillstrom.csv`: written by `hillstrom.py` from
   `Kevin_Hillstrom_MineThatData_E-MailAnalytics_DataMiningChallenge_2008.03.20.csv`
@@ -126,32 +131,110 @@ the deck directory, e.g. `python3 -I data/k562_knockouts.py <download>`.
   is posted publicly for the challenge and widely reused, but confirm the
   terms before publishing `hillstrom.csv` itself (otherwise ship only the
   script).
-- Targeted-campaign subsample (notebooks 09 and 10, function `targeted`, not
+- Targeted-campaign subsample (notebook 06, function `targeted`, not
   a file): each customer is kept with probability
   `1 / (1 + exp(-1.5 * s))`, where `s = z(log history) - z(recency)` for
   emailed customers and `-s` for the others; `numpy` seed 3. Keeps 32,034
   customers, 67% emailed (mean history $356 vs. $131). Naive effect on visits
   0.1059; adjusted for {log history, recency}: regression 0.0598, IPW 0.0583,
   double ML 0.0606 (pgmpy dev; 0.0605 with 1.1.2). Over seeds 0-9: naive 0.1045 (SD 0.003), regression
-  0.0567 (SD 0.006). Fitted discrete network queried with do (notebook 10,
+  0.0567 (SD 0.006). Fitted discrete network queried with do (notebook 06,
   log history in 8 equal-size bins): 0.0586; 0.0563, 0.0532, 0.0590 with 4,
   16, 32 bins.
 - `k562_genes.csv`: written by `k562_extract.py` from the same
   `causalbench/causalbench_k562.tsv.gz` as `k562_knockouts.py`. 9 G2/M
   cell-cycle genes and 10 ribosomal-protein genes; 10,691 control cells plus
   4,513 cells in which one of the 19 genes was knocked down (15,204 rows,
-  values rounded to 3 decimals). Used in notebook 07 (discovery, the TPX2/NUF2
-  hidden-cause example, knockdown validation), notebook 08 (linear Gaussian
+  values rounded to 3 decimals). Used in notebook 04 (discovery, the TPX2/NUF2
+  hidden-cause example, knockdown validation), notebook 05 (linear Gaussian
   network on the control cells, knockdown predictions, EM for a hidden
   cell-cycle phase) and on the slide "Two Knockdowns
   Disagree About One Arrow" (10,691 control, 212 TPX2-knockdown and 404
   NUF2-knockdown cells). Licence: CausalBench repackages the Replogle
   et al. (Cell 2022) Perturb-seq data; confirm the data licence before
   publishing the extract.
-- Adult census data (notebooks 05-10): `pgmpy.datasets.load_dataset("adult")`
+- Adult census data (notebooks 03-06): `pgmpy.datasets.load_dataset("adult")`
   (UCI Machine Learning Repository, Becker and Kohavi 1996, CC BY 4.0); no
   file in this folder.
-- Sachs data (notebook 07, discovery with interventions and the pipeline):
+- Sachs data (notebook 04, discovery with interventions and the pipeline):
   `load_dataset("sachs_mixed")` (log-scale values, drug indicators, consensus
   graph) and `load_dataset("sachs_continuous")` (raw intensities, same 7,466
   cells in the same order); no file in this folder.
+
+## Appendix notebooks (`appendix/`, case studies of the motivating examples)
+
+Appendix 01-04, 06 and 07 use the files above (Cage, Whickham, Berkeley, the
+1991 births, IPL and K562). The others:
+
+- `hormone_therapy.csv`: written by `hormone_therapy.py` from NHANES 1999-2000
+  and 2001-2002 public-use files (DEMO, RHQ, MCQ, BPQ, DIQ, HUQ, SMQ, BMX, SAS
+  transport, https://wwwn.cdc.gov/nchs/nhanes/) and the NCHS public-use Linked
+  Mortality Files, deaths to 31 Dec 2019
+  (`NHANES_1999_2000_MORT_2019_PUBLIC.dat`, `NHANES_2001_2002_MORT_2019_PUBLIC.dat`,
+  https://ftp.cdc.gov/pub/Health_Statistics/NCHS/datalinkage/linked_mortality/);
+  18 files, 64 MB, downloaded 2026-12-11, no login. Terms: NCHS Data User
+  Agreement (statistical use only; no attempt to identify anyone; no linking
+  with identifiable data); nothing on redistribution. No SEQN in the extract.
+  One row per woman aged 50-79, eligible for linkage, taking female hormones now
+  (any of five pill/patch forms) or never having taken them, no reported heart
+  disease, angina, heart attack or stroke, all covariates recorded: 1,017 women
+  (358 users, 659 never), unweighted. Columns: age, hormones, years_on_hormones
+  and progestin (users only), college, low_income (< 2x poverty line), white,
+  smoker, obese (BMI >= 30), diabetes, high_bp, fair_poor_health, months
+  (interview to death or end of 2019; survivors >= 205), cause (heart =
+  UCOD_LEADING 001, cancer, stroke, other, alive). Deaths within 15 years, users
+  vs never: heart disease 13/358 (3.6%) vs 35/659 (5.3%), RR 0.68; other causes
+  13.7% vs 26.1%, RR 0.52; any cause 17.3% vs 31.4%, RR 0.55. Users: median 9
+  years on hormones, 90.5% >= 2 years, 38.5% with a progestin. Appendix 05
+  (Poisson RR, robust SE), adjusted for age + 8 recorded covariates: heart 1.07
+  (0.57-2.02), other causes 0.63 (0.47-0.86), any cause 0.69 (0.54-0.89). WHI
+  (Rossouw et al., JAMA 2002, Tables 2 and 4) and NHS numbers in appendix 05
+  are typed in from the papers.
+- `yeast_deletions.csv`: written by `yeast_deletions.py` from the Kemmeren et
+  al. (Cell 2014) deleteome, https://deleteome.holstegelab.nl (downloaded
+  2026-12-11, no login). Files: `data/downloads/causal_inference/limma_MARG_wt_pool.txt`
+  and `limma_MARG_wt_pool_platereader.txt` (161 + 101 wild-type cultures, log2
+  ratio against a wild-type reference pool), and
+  `data/downloads/deleteome_responsive_mutants_controls.txt` (700 responsive
+  deletion mutants, limma log2(mutant / wild type)). 212 MB as text; the
+  hybridizations are in GEO (GSE42527, GSE42526, GSE42215, GSE42217). 60 genes:
+  of the 619 responsive mutants in the standard background whose deletion
+  halves their own expression (M <= -1), the 60 with the most significant
+  perturbation links (p < 0.05, fold change > 1.7) among them. 262 wild-type
+  rows (`deleted` = none, `culture` = flask/plate) and 60 deletion rows, 4
+  decimals. Results (top 50 of 3,540 ordered pairs; target = top 10% of
+  |dY/dX|): random 5.0 +/- 2.1, Lasso 10, Elastic-net 10 (P = 0.024), IDA (pgmpy
+  PC, alpha 0.01, local IDA by hand) 13 (P = 0.0009), unadjusted wild-type
+  slope 15; in SD units 8, 10, 10, 14. With 40/80/100 genes, log2 units: Lasso
+  11/8/10, Elastic-net 10/7/11, IDA 7/21/21, unadjusted 13/17/20. Licence: none
+  stated on the deleteome site; NCBI places no restrictions on GEO data
+  (submitters may claim rights); confirm before publishing the extract.
+  Appendix notebook 08.
+- `pneumonia_sites.csv`: written by `pneumonia_sites.py` from two public chest
+  X-ray label files (downloaded 2026-12-11, no login): NIH ChestX-ray14
+  `Data_Entry_2017_v2020.csv` (https://nihcc.app.box.com/v/ChestXray-NIHCC;
+  "the usage of the data set is unrestricted", with a link, an acknowledgement
+  of the NIH Clinical Center and a citation of Wang et al., CVPR 2017) and the
+  Indiana University collection's `NLMCXR_reports.tgz`
+  (https://openi.nlm.nih.gov/imgs/collections/NLMCXR_reports.tgz;
+  Demner-Fushman et al., JAMIA 2016; CC BY-NC-ND 4.0, only counts kept:
+  confirm that the licence allows them before publishing, otherwise ship only
+  the script). Counts by site x pneumonia x infiltration: NIH per image
+  ("Pneumonia", "Infiltration" in `Finding Labels`), IU per report (MeSH major
+  headings "Pneumonia", "Infiltrate"). Pneumonia: NIH 1,431/112,120 (1.28%;
+  Zech et al. report 1,353, 1.2%), IU 42/3,955 reports (1.06%; Zech: 39/3,807
+  frontal images). Infiltration with vs without pneumonia: NIH 42.3% vs 17.4%,
+  IU 11.9% vs 1.5% (different label vocabularies). Appendix notebook 09.
+- `pneumonia_sim.csv`: SIMULATED, not measurements of X-rays; written by
+  `pneumonia_sim.py` (numpy, seed 2018) from `pneumonia_sites.csv`. 55,312 rows:
+  site (NIH 37,373, MSH 14,132, IU 3,807), pneumonia (exact counts at the real
+  NIH and IU rates and the published MSH rate 14,515/42,396, Zech et al., PLOS
+  Med. 2018, Table 1), lung findings `opacity` ~ N(pneumonia, 1) and
+  `infiltration` (NIH's real rates), site markers `token`, `contrast` (hospital
+  only). Free parameters set by hand to give the paper's pattern, so agreement
+  with the paper is by construction. Notebook 09 (logistic regression, 50% of
+  NIH+MSH for training, random_state 0): pooled held-out AUC 0.926 (paper
+  0.931); within NIH 0.786 (0.733), MSH 0.771 (0.805), IU 0.847 (0.815; 40
+  cases, bootstrap 0.788-0.902); hospital rate alone 0.857 (0.861); hospital
+  read off the markers 99.99% NIH, 99.94% MSH (99.95%, 99.98%); lungs-only
+  model 0.793 pooled, 0.803/0.787/0.855 within.

@@ -85,10 +85,11 @@
           binned. When the model is right, it is the most precise.
     \item Route 2, estimators of one effect, from regression to double ML:
           they need only a valid adjustment set from the graph (here
-          \{Age, Sex\}) and learn the rest from the data, flexibly with
+          \{Age, Sex\}, plus race and country of birth, which keeps it
+          valid) and learn the rest from the data, flexibly with
           machine-learning models. One number per fit. For the education
           effect: 0.048 per level from the fitted network (Part 1), 0.050
-          from double ML (notebook 10). (Double ML
+          from double ML (notebook 06). (Double ML
           supports valid confidence intervals in theory; pgmpy's estimator
           returns the point estimate only.)
     \item Both fail if the graph misses a hidden common cause: that is where
@@ -191,7 +192,7 @@ P(died | do(smoker = 0)) = 0.256
 \end{frame}
 
 
-% the census network of Part 1, queried at every education level; numbers from notebook 10
+% the census network of Part 1, queried at every education level; numbers from notebook 06
 \begin{frame}{The Fitted Model Gives the Whole Curve}
 \centering
 \begin{tikzpicture}
@@ -291,13 +292,14 @@ P(died | do(smoker = 0)) = 0.256
 \end{columns}
 \end{frame}
 
-% notebook: notebooks/src/10_estimation_sensitivity.py
+% notebook: notebooks/src/06_inference.py, sections 8-13
 \begin{frame}{Hands-On: Estimation and Sensitivity}
 \centering
-\handson{10\_estimation\_sensitivity.ipynb}{
-  \item Targeted campaign: four estimators vs.\ the experiment
-  \item Education $\to$ income: the same estimators, no ground truth
-  \item Sensitivity: robustness value and benchmarks for both
+\handson{06\_inference.ipynb}{
+  \item \S8--10: targeted campaign, four estimators vs.\ the experiment
+  \item \S10--11: education $\to$ income, no ground truth
+  \item \S13: robustness value and benchmarks for both
+  \item Later (\S12): Cornfield's question as an E-value
 }
 
 \note{

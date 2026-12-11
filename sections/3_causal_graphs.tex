@@ -323,7 +323,7 @@
 \end{frame}
 
 % numbers: data/k562_genes.csv, 10,691 control cells; partial correlation given the mean
-% of the 7 other G2/M genes (CDK1, NDC80, SMC4, TTK, RANGAP1, CKAP5, CENPE); notebook 03, section 2
+% of the 7 other G2/M genes (CDK1, NDC80, SMC4, TTK, RANGAP1, CKAP5, CENPE); notebook 02, section 2
 \begin{frame}{Forks: A Common Cause Creates Association}
 \begin{columns}[c]
 \begin{column}{0.5\textwidth}
@@ -376,10 +376,10 @@
           the graph says TPX2 $\ci$ NUF2 given the phase, cells at the same
           point of the cycle. We cannot see the phase, but seven other
           mitosis (G2/M) genes track it. Their average is a phase score (the
-          cell-cycle score of notebook 03), shaded: we condition on it.
+          cell-cycle score of notebook 02), shaded: we condition on it.
     \item Given the phase score, the correlation halves, to 0.13 (a partial
           correlation: the score's linear effect removed from both genes).
-          Lower, not zero: notebook 03's test still rejects independence.
+          Lower, not zero: notebook 02's test still rejects independence.
     \item Overlay 3, why only half: the score measures the phase imperfectly
           (and the genes may share other causes), so the valve shuts only
           partly. A confounder measured with error leaves part of the back

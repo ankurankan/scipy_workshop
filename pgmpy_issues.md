@@ -13,7 +13,12 @@ fixes*, #3774 *Move dagitty and lavaan parser to readwrite*): items 1, 2, 10, 17
 18 are **fixed**, items 4 and 20 are **mostly fixed** (see each item's status line).
 The workshop code was updated to match (no more workarounds for 1 and 2).
 Items 35-38 are new, found while writing the appendix notebooks; 35 is a silently
-wrong answer.
+wrong answer. Item 39 collects two small surprises from the notebook consolidation.
+
+**Notebook numbers.** On 2026-12-11 the ten workshop notebooks were merged into six,
+one per hands-on block. Entries below keep the numbers they were written with; the
+old numbers map as 01, 02 -> 01; 03, 04 -> 02; 05, 06 -> 03; 07 -> 04; 08 -> 05;
+09, 10 -> 06. The `fit_update` section of old 08 (item 31) was dropped with it.
 
 **Release plan (decided 2026-12-06).**
 - A release goes out just before the workshop.
@@ -1004,6 +1009,40 @@ weight connects smoking to the hidden other causes) needs exactly this query.
 
 **Suggested fix.** When the end node itself is latent, include it (or raise a
 `ValueError` that names `include_latents`). At least say so in the docstring.
+
+### 39. Two small API surprises
+
+- `with_role` adds to a role instead of replacing it:
+  `g.with_role("outcomes", "conversion")` on a graph whose outcome is `visit`
+  gives `["visit", "conversion"]`; changing the outcome needs
+  `g.without_role("outcomes").with_role("outcomes", "conversion")`. Worth a line
+  in the docstring, or a `replace=True` option.
+- An empty `Independencies` prints as an empty line
+  (`print(DAG([("A", "B"), ("B", "C"), ("A", "C")]).get_independencies())`), which
+  reads like a bug on a slide or in a notebook. Printing `(none)` would help.
+
+### 40. No IDA: the set of possible effects from a CPDAG
+
+Found in appendix 08 (yeast deletions). When PC returns a CPDAG and the effect
+of X on Y is not identifiable, `Adjustment().identify` only says so; there is
+no way to get the multiset of possible effects, one per valid parent set of X
+(Maathuis, Kalisch and Bühlmann, *Ann. Stat.* 2009; pcalg `ida`, `idaFast`,
+`jointIda`). This is the method of the knockout-prediction result the deck
+cites.
+
+```python
+from pgmpy.base import PDAG
+from pgmpy.identification import Adjustment
+g = PDAG(edge_list=[("X", "S", "--"), ("S", "Y", "--"), ("X", "Y", "--")],
+         roles={"exposures": "X", "outcomes": "Y"})
+Adjustment().identify(g)   # (g, False); no way to get {beta | pa(X) in {}, {S}}
+```
+
+Suggested fix: an estimator (local IDA first) that, for each locally valid
+parent set of X in the CPDAG, regresses Y on X and that set and returns the
+coefficients; summaries such as min |effect| rank candidate experiments.
+Appendix 08 has a 12-line local IDA (`get_parents`, `get_neighbors(edge_types="--")`,
+`has_edge`) that could serve as a reference.
 
 ---
 

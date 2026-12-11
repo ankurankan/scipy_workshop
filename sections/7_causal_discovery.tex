@@ -1,7 +1,7 @@
 % 7_causal_discovery.tex -- Part 1: Building the Causal Model: the graph from data (causal
 % discovery), and validation (1:10-1:45). No \section of its own.
 % Included from main.tex via \input.
-% Numbers: notebooks/src/07_causal_discovery.py, run on pgmpy dev.
+% Numbers: notebooks/src/04_causal_discovery.py, run on pgmpy dev.
 
 
 \subsection{From Data: Causal Discovery}
@@ -47,9 +47,9 @@
 }
 \end{frame}
 
-% the gene network PC learns in notebook 07, section 1 (3,000 control cells, alpha 0.001,
+% the gene network PC learns in notebook 04, section 1 (3,000 control cells, alpha 0.001,
 % at most 3 conditioning genes), as a PDAG. Drawn by figs/gene_network.py: rerun it if
-% the notebook's PC call changes. Numbers: notebook 07, section 1 (59 edges, 9 undirected).
+% the notebook's PC call changes. Numbers: notebook 04, section 1 (59 edges, 9 undirected).
 \begin{frame}{From Data: Causal Discovery}
 \centering
 \begin{tikzpicture}[scale=1.2,gene/.style={font=\footnotesize,inner sep=1pt,fill=white},
@@ -85,7 +85,7 @@
     \item 9 of the 59 edges stay undirected (bold): the independences do
           not fix their direction. PC returns a class of graphs, not one
           graph; the next slides show why. \texttt{return\_type="dag"}
-          picks one member, as notebook 07 does.
+          picks one member, as notebook 04 does.
     \item The score-based alternative, hill climbing, scores whole graphs
           instead (BIC); the validation slides compare the two. Both assume
           faithfulness: every independence in the data comes from the graph
@@ -98,7 +98,7 @@
 % Whickham table equally well, yet answer the rung-2 question differently. Moved here
 % from the ladder opening (3_causal_graphs.tex) on 2026-12-10: the opening now only says
 % a causal model helps; the difficulty of getting one belongs to discovery.
-% Numbers: notebook 07, section 1 (two graphs, one table): 0.306 and 0.239.
+% Numbers: notebook 04, section 2 (two graphs, one table): 0.306 and 0.239.
 \begin{frame}{Same Data, Two Graphs, Two Answers}
 \begin{columns}[T]
 \begin{column}{0.48\textwidth}
@@ -137,7 +137,7 @@
     \item Back to the Whickham women. Two graphs over the same three
           variables. Each has an arrow between every pair, so each can fit
           any table: pgmpy fits both to the 1,314 women, and their joint
-          distributions agree exactly (largest difference 0.000, notebook 07).
+          distributions agree exactly (largest difference 0.000, notebook 04).
     \item Ask both a rung-2 question: if every woman smoked, what share
           would die? Left, age is a common cause, and doing removes its
           influence: 0.31, the answer graph surgery gave earlier. Right,
@@ -234,7 +234,7 @@
 \end{frame}
 
 
-% pgmpy's expert-knowledge options; numbers: notebooks/src/07_causal_discovery.py (sections 2 and 4)
+% pgmpy's expert-knowledge options; numbers: notebooks/src/04_causal_discovery.py (sections 3 and 4)
 \begin{frame}{Expert Knowledge Narrows the Search}
 \centering
 \renewcommand{\arraystretch}{1.15}
@@ -283,7 +283,7 @@
           no causes (Joint Causal Inference). On all cells, PC from the data
           alone orients 15 protein edges, 4 as in the literature; with the drug
           indicators, 8, again 4 as in the literature. The indicators remove
-          wrong arrows (notebook 07, section 6). (On the 853 untreated cells
+          wrong arrows (notebook 04, sections 4 and 8). (On the 853 untreated cells
           alone: 4 directed edges, none as in the literature.)
     \item Constantinou et al.\ (2023): knowledge matters most when data are
           limited, which is the usual case (though some kinds of knowledge
@@ -292,7 +292,7 @@
 }
 \end{frame}
 
-% ExpertInLoop on the census; numbers: notebooks/src/07_causal_discovery.py (section 3)
+% ExpertInLoop on the census; numbers: notebooks/src/04_causal_discovery.py (section 5)
 \begin{frame}{Expert in the Loop: Data Propose, an Expert Orients}
 \begin{columns}[c]
 \begin{column}{0.56\textwidth}
@@ -401,7 +401,7 @@
 }
 \end{frame}
 
-% one wrong answer; numbers: notebooks/src/07_causal_discovery.py (section 3, exercise)
+% one wrong answer; numbers: notebooks/src/04_causal_discovery.py (section 5, exercise)
 \begin{frame}{One Wrong Answer Changes the Graph}
 \centering
 \begin{tikzpicture}[var/.append style={minimum width=1.3cm}]
@@ -451,7 +451,7 @@
 }
 \end{frame}
 
-% hidden common cause in real data: TPX2 and NUF2 (notebook 07, section 5)
+% hidden common cause in real data: TPX2 and NUF2 (notebook 04, section 6)
 \begin{frame}{Two Knockdowns Disagree About One Arrow}
 \begin{columns}[c]
 \begin{column}{0.52\textwidth}
@@ -578,8 +578,8 @@
 \subsection{Validating the Graph}
 
 % any graph, drawn by hand or learned, gets the same checks; the data decide which ones
-% we can run. Numbers: notebooks/src/06_building_the_graph.py (income, ImpliedCIs) and
-% notebooks/src/07_causal_discovery.py (sections 6-7: Fisher's C, BIC, knockdowns)
+% we can run. Numbers: notebooks/src/03_building_the_graph.py (income, ImpliedCIs) and
+% notebooks/src/04_causal_discovery.py (sections 7-8: Fisher's C, BIC, knockdowns, SHD)
 \begin{frame}{The Same Checks for Any Graph}
 \centering
 \renewcommand{\arraystretch}{1.5}
@@ -623,7 +623,7 @@
     \item Which checks we can run depends on the data, not on how the graph
           was made. With a known reference graph (simulations, the Sachs
           proteins), compare edges as well: SHD, adjacency and orientation
-          confusion matrices (notebook 07).
+          confusion matrices (notebook 04, section 8).
     \item After fitting, one more check for any graph: simulate from the
           model and compare with the real data. For the hand-drawn income
           graph it finds a second missing arrow, Sex $\to$ Education.
@@ -631,7 +631,7 @@
 }
 \end{frame}
 
-% numbers: notebooks/src/07_causal_discovery.py (sections 6-7); BIC on 3,000 held-out control cells
+% numbers: notebooks/src/04_causal_discovery.py (section 7); BIC on 3,000 held-out control cells
 \begin{frame}{Scores Can Disagree with Interventions}
 \centering
 \renewcommand{\arraystretch}{1.35}
@@ -687,14 +687,14 @@
 \end{frame}
 
 
-% notebook: notebooks/src/07_causal_discovery.py
+% notebook: notebooks/src/04_causal_discovery.py
 \begin{frame}{Hands-On: Causal Discovery}
 \centering
-\handson{07\_causal\_discovery.ipynb}{
-  \item Census: time tiers, then an expert in the loop
-  \item Drug indicators; two knockdowns and a hidden cause
-  \item Check the learned gene network against knockdowns
-  \item Take-home: validation metrics; discovery in a pipeline
+\handson{04\_causal\_discovery.ipynb}{
+  \item \S3--4: time tiers on the census; drugs as context
+  \item \S5: an expert in the loop, then one wrong answer
+  \item \S6--7: a hidden cause; scores vs.\ knockdowns
+  \item Later (\S8--10): reference graph, pipeline, faithfulness
 }
 
 \note{
@@ -716,9 +716,11 @@
           knockdown; the four tests point to a hidden common cause.
     \item Knockdowns: the PC graph is right for 30 of 75 predicted responders
           (40\%, base rate 26\%); none of its 32 cell-cycle predictions holds.
-    \item Take-home: metrics disagree (BIC prefers hill climbing, which is
-          right for only 23\% of responders); \texttt{GridSearchCV} over PC's
-          significance level in a log-transform pipeline (backup slide).
+    \item Metrics disagree (\S7, live): BIC prefers hill climbing, which is
+          right for only 23\% of responders. Take-home: the empty graph as a
+          baseline; metrics against the Sachs reference graph (\S8);
+          \texttt{GridSearchCV} over PC's significance level (\S9) and
+          faithfulness (\S10), both backup slides.
   \end{itemize}
 }
 \end{frame}

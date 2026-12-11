@@ -121,7 +121,7 @@ doing:  0.31
           tables are reused. Average the smokers' death rate over the
           population's ages: $.816 \times .182 + .184 \times .857 = .306$,
           the simulator's number up to sampling noise. The same sum with the
-          non-smokers' rates gives .256, notebook 04's ``nobody smokes''
+          non-smokers' rates gives .256, notebook 02's ``nobody smokes''
           (0.26): smoking adds about 5 points.
     \item Overlay 4: a randomized trial does the same surgery with a coin:
           the coin becomes the only parent of smoking, which then takes both
@@ -248,34 +248,33 @@ doing:  0.31
 }
 \end{frame}
 
-% end of section 2: notebooks/src/03_causal_graphs.py and 04_interventions_confounding.py
+% end of section 2: notebooks/src/02_what_if_causal_graphs.py
 \begin{frame}{Hands-On: Answering ``What If?'' with Causal Graphs}
 \centering
-\handson[Notebooks:]{03\_causal\_graphs.ipynb\\04\_interventions\_confounding.ipynb}{
-  \item Now (03): read independencies off the income graph
-  \item Later (03): gene fork, collider, tables, simulator
-  \item Later (04): intervene in the simulator and in pgmpy
-  \item Later (04): shutting the back door; a hidden cause
+\handson{02\_what\_if\_causal\_graphs.ipynb}{
+  \item Now (\S1, \S4): the income graph's claims and paths
+  \item Later (\S2--3): a fork in genes, a collider in births
+  \item Later (\S5--8): tables, simulator, seeing vs.\ doing
+  \item Later (\S9--10): the back door; Fisher's hidden gene
 }
 
 \note{
   \begin{itemize}
-    \item Live (about 5 minutes): notebook 03, exercise 1 only,
-          \texttt{is\_dconnected} on four income-graph queries. It is the
-          first pgmpy call of the workshop. \texttt{get\_independencies()}
-          prints exactly the three claims of ``Every Missing Arrow Is a
-          Claim''.
-    \item Take-home in 03: the TPX2--NUF2 fork with
-          \texttt{pgmpy.ci\_tests} (0.27, and 0.13 given the cell-cycle
-          score); a simulated collider; multiply the fitted Whickham tables
-          (0.0738); a coin instead of age deciding who smokes makes smokers
-          die more (0.31 vs.\ 0.26); the faithfulness example (backup slide).
-    \item Take-home in 04: nobody smoking gives 0.26 against 0.31 for
-          everyone smoking; \texttt{Adjustment} finds \{age\} for smoking,
-          and \{Age\} and \{Age, Sex\} for Education $\rightarrow$ Income;
-          Fisher's gene as a simulation: smoking does nothing, yet adjusting
-          for age gives $+0.05$; E-values (17.5 for smoking and lung cancer,
-          2.5 for infant death).
+    \item Live (about 5 minutes), the first pgmpy calls of the workshop:
+          \S1, \texttt{get\_independencies()} prints exactly the three
+          claims of ``Every Missing Arrow Is a Claim''; \S4,
+          \texttt{is\_dconnected} on four income-graph queries.
+    \item Take-home: the TPX2--NUF2 fork with \texttt{pgmpy.ci\_tests}
+          (0.27, and 0.13 given the cell-cycle score); a simulated collider
+          and the 1991 births (defects 48.0 vs.\ 44.5 per 1000 among
+          low-weight babies); multiply the Whickham tables (0.0738).
+    \item Take-home, continued: nobody smoking gives 0.26 against 0.31 for
+          everyone smoking, by hand and with \texttt{CausalInference}; a coin
+          instead of age deciding who smokes makes smokers die more (0.31
+          vs.\ 0.26); Fisher's gene: smoking does nothing, yet adjusting for
+          age gives $+0.05$.
+    \item Adjustment sets and E-values come back in notebook 06 (Part 2);
+          the faithfulness example (backup slide) is in notebook 04.
   \end{itemize}
 }
 \end{frame}

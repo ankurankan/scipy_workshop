@@ -6,10 +6,12 @@ helpers in src/_cells.py) and becomes two notebooks:
     notebooks/NN_name.ipynb            participants: exercise cells hold a starter
     notebooks/NN_name_solutions.ipynb  solutions + "What happened" discussion
 
-NN is the number of the deck's section file the notebook belongs to
-(sections/NN_*.tex); since the outline was compressed, file numbers are not
-section numbers. Code that also appears on a slide is copied from the slide
-with slide(...), so the notebook and the deck cannot drift apart.
+NN is the notebook's place in the workshop: one notebook per hands-on block
+(01 When Prediction Misleads, 02 What If with causal graphs, 03 building the
+graph, 04 causal discovery, 05 fitting and simulating, 06 inference). Each
+notebook follows the slides of the section files named in its SLIDE_SECTIONS,
+in slide order. Code that also appears on a slide is copied from the slide with
+slide(...), so the notebook and the deck cannot drift apart.
 
 Cells run in one namespace per notebook, from notebooks/ (data are in ../data/).
 Exercise starters must run as given, and later cells must not depend on names

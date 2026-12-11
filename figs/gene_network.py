@@ -1,4 +1,4 @@
-"""Draw the gene network that PC learns in notebook 07, section 1, as TikZ.
+"""Draw the gene network that PC learns in notebook 04, section 1, as TikZ.
 
 Writes figs/gene_network.tex, which the slide "From Data: Causal Discovery"
 (sections/7_causal_discovery.tex) inputs inside a tikzpicture. Same call as the
