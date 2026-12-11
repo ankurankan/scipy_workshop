@@ -202,14 +202,11 @@ CELLS = [
         Death but opens Smoking → LowWeight ← OtherCauses → Death. Compare with a
         world without other causes.
 
-        `is_dconnected` checks whether some path is open. One pgmpy detail: it
-        leaves latent nodes out of its answer unless `include_latents=True`, so
-        without the flag a latent endpoint always looks d-separated.
+        `is_dconnected` checks whether some path is open.
     """),
     code('''
         for given in [[], ["low_weight"]]:
-            open_ = bw_graph.is_dconnected("smoker", "other_causes", observed=given,
-                                           include_latents=True)
+            open_ = bw_graph.is_dconnected("smoker", "other_causes", observed=given)
             print(f"smoker - other_causes | {given}: d-connected = {open_}")
 
         no_direct = DAG(edges[:1] + edges[2:], latents={"other_causes"})  # no smoker -> died
@@ -410,8 +407,8 @@ CELLS = [
         for name, g in graphs.items():
             formula = ID().identify(g)
             print(f"{name:30s}", formula if formula is False else formula.to_latex())
-        for s in [0, 1]:  # adjustment_set: see the note below
-            q = doing.query(["died"], do={"smoker": s, "low_weight": 1}, adjustment_set=set(),
+        for s in [0, 1]:
+            q = doing.query(["died"], do={"smoker": s, "low_weight": 1},
                             show_progress=False).get_value(died=1)
             print(f"P(died | do(smoker = {s}, low_weight = 1)) = {1000 * q:.1f} per 1000")
     '''),
@@ -431,12 +428,6 @@ CELLS = [
         (*AJE* 2006, an invited commentary on Hernández-Díaz et al.) goes further and
         questions whether birth weight itself causes infant death; if it does not,
         "fixing weight" is not a meaningful intervention.
-
-        *Note on the code.* `adjustment_set=set()` states that the intervened pair
-        has no parents outside itself. Without it, pgmpy's current development
-        version uses all parents of the do-variables (here `smoker`, the parent of
-        `low_weight`) as the adjustment set, averages over `smoker`, and returns the
-        same number for both values.
     """),
 
     md("""

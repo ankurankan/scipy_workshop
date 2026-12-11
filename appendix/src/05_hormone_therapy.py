@@ -405,7 +405,7 @@ CELLS = [
              title="shaded: what a comparison of current users conditions on")
         for given in [[], ["early_event"], ["taking_now"]]:
             print(f"started, frailty d-connected given {given}:",
-                  prevalent.is_dconnected("started", "frailty", observed=given, include_latents=True))
+                  prevalent.is_dconnected("started", "frailty", observed=given))
         for adjustment in [["risk_factors"], []]:
             ok = Adjustment().validate(prevalent.with_role("adjustment", adjustment))
             print(f"adjustment set {adjustment} valid: {ok}")

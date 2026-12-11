@@ -291,11 +291,7 @@ CELLS = [
         **Step 6: the direct effect, department by department.** Intervene on both
         variables, then summarise the six differences. The direct effect varies across
         departments, so any single average depends on which department mix it is
-        weighted by. (We pass the adjustment set found in Step 4. In pgmpy's
-        development version at the time of writing, `query` otherwise adjusts for the
-        parents of the do-variables, which include Gender itself as the parent of
-        Department; that overrides `do(Gender)` and returns the same value for men and
-        women.)
+        weighted by. (We pass the adjustment set found in Step 4.)
     """),
     code('''
         adjust = direct_sets[0].get_role("adjustment")  # the empty set found in Step 4

@@ -359,19 +359,10 @@ CELLS = [
 
         Our expert knows only the time order, and does not know within a tier. The
         tests are Pearson's partial correlation, as for PC above, with a threshold of
-        $|r| \\geq 0.1$. `ExpertInLoop` compares the test statistic with the threshold
-        sign included, so a negative correlation would count as no association
-        (sex and marriage, $r = -0.42$; a pgmpy issue). The four-line subclass below
-        hands it $|r|$ instead.
+        $|r| \\geq 0.1$ on the test's effect size, so negative associations count too
+        (sex and marriage, $r = -0.42$).
     """),
     code('''
-        class AbsPearsonr(Pearsonr):
-            """Pearson's partial correlation, reporting |r|: negative associations count too."""
-            def run_test(self, X, Y, Z):
-                r, p_value = super().run_test(X, Y, Z)
-                return abs(r), p_value
-
-
         class TimeOrderExpert:
             """Orients one pair the way an expert who knows only the tiers would."""
 
@@ -391,7 +382,7 @@ CELLS = [
 
 
         def expert_in_loop(expert):
-            return ExpertInLoop(pairwise_estimator=expert, ci_test=AbsPearsonr(data=census),
+            return ExpertInLoop(pairwise_estimator=expert, ci_test="pearsonr",
                                 effect_size_threshold=0.1, show_progress=False).fit(census).causal_graph_
 
 
@@ -546,10 +537,10 @@ CELLS = [
         such as the cell-cycle phase.
     """),
     exercise(
-        """*(take-home)* The data metrics disagree with each other too. pgmpy's default
-        `score(X=...)` is the correlation score: the F1 of the independences the
-        graph implies against those found in the data. Add the empty graph (no edges)
-        as a baseline: what does each metric reward?""",
+        """*(take-home)* pgmpy's default `score(X=...)` is the correlation score: the
+        F1 of the pairs the graph connects against the pairs correlated in the data,
+        each pair tested on its own. Add the empty graph (no edges) as a baseline:
+        what does each metric reward?""",
         '''
         candidates = {"PC": learned, "hill climbing": climbed}  # <- add an empty DAG on `genes`
         for name, g in candidates.items():
@@ -564,11 +555,13 @@ CELLS = [
             print(f"{name:14s} correlation score {CorrelationScore().evaluate(X=held_out, causal_graph=g):.3f}, "
                   f"BIC {StructureScore('bic-g').evaluate(X=held_out, causal_graph=g):,.0f}")
         ''',
-        """BIC prefers hill climbing (it optimized BIC on similar cells); the
-        correlation score prefers PC (0.61), and ranks even the empty graph (0.38)
-        above hill climbing (0.00), whose dense graph implies almost no
-        independences. Data metrics check fit, not causal direction; the knockdowns
-        below do."""),
+        """Both prefer hill climbing: BIC (it optimized BIC on similar cells) and the
+        correlation score (0.87, PC 0.75). The empty graph scores 0: it connects no
+        pair, so it finds none of the correlated ones. Because the correlation score
+        tests each pair without conditioning, a dense graph that connects everything
+        loses little; the independences that tell the graphs apart are never
+        checked. Data metrics check fit, not causal direction; the knockdowns below
+        do."""),
     md("""
         **Against interventions** (slide "Scores Can Disagree with Interventions").
         A learned graph makes a causal prediction: silencing gene A changes its

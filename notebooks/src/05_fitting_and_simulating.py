@@ -88,13 +88,12 @@ CELLS = [
     """),
     code('''
         a = load_dataset("adult").data
-        occupation = a["occup"].astype(str)
         census = pd.DataFrame({
             "Age": pd.cut(a["age"], [16, 29, 44, 59, 90],
                           labels=["17-29", "30-44", "45-59", "60-90"]).astype(str),
             "Sex": a["sex"].astype(str),
             "Education": a["educ-num"],
-            "Occupation": occupation.where(occupation != "*"),
+            "Occupation": a["occup"].astype(str),  # missing if not recorded
             "Income": (a["Income"] == ">50K").astype(int)}).dropna()
         states = {"Age": ["17-29", "30-44", "45-59", "60-90"], "Sex": ["Female", "Male"],
                   "Education": list(range(1, 17)),
@@ -111,7 +110,7 @@ CELLS = [
 
 
         mle = fit_census(DiscreteMLE(state_names=states))
-        print(f"{len(census):,} complete rows; {(occupation == '*').sum():,} with an unknown occupation")
+        print(f"{len(census):,} complete rows; {a['occup'].isna().sum():,} with an unknown occupation")
         print({v: mle.get_cardinality(v) for v in states})
     '''),
     md("How many people sit behind each entry of the Income table?"),

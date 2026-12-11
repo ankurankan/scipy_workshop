@@ -68,7 +68,7 @@ CELLS = [
             "Native": (a["nat-count"] == "United-States").astype(int),
             "Education": a["educ-num"],
             "Married": (a["mar-stat"] == "Married-civ-spouse").astype(int),
-            "Occupation": a["occup"].astype(str), "Hours": a["hrs-wk"],
+            "Occupation": a["occup"].astype(str).fillna("unknown"), "Hours": a["hrs-wk"],
             "Income": (a["Income"] == ">50K").astype(int)})
         print(f"{len(mkt):,} customers, {w.n.sum():,} women, {len(census):,} people")
     '''),
@@ -707,12 +707,11 @@ CELLS = [
         level, summarised by a slope weighted by how common each level is.
     """),
     code('''
-        occupation = a["occup"].astype(str)
         census_cat = pd.DataFrame({
             "Age": pd.cut(a["age"], [16, 29, 44, 59, 90],
                           labels=["17-29", "30-44", "45-59", "60-90"]).astype(str),
             "Sex": a["sex"].astype(str), "Education": a["educ-num"],
-            "Occupation": occupation.where(occupation != "*"),
+            "Occupation": a["occup"].astype(str),  # missing if not recorded
             "Income": (a["Income"] == ">50K").astype(int)}).dropna()
         states = {"Age": ["17-29", "30-44", "45-59", "60-90"], "Sex": ["Female", "Male"],
                   "Education": list(range(1, 17)),

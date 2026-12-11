@@ -146,9 +146,7 @@ CELLS = [
     """),
     code('''
         def candidate(edges):
-            g = ADMG(edge_list=edges)
-            g.add_nodes_from(["Films", "Drownings"])  # graph 4 has no edge to create them
-            return g.with_role("exposures", "Films").with_role("outcomes", "Drownings")
+            return ADMG(edge_list=edges, exposures=["Films"], outcomes=["Drownings"])
 
         graphs = {"1. Films -> Drownings": [("Films", "Drownings", "->")],
                   "2. Drownings -> Films": [("Drownings", "Films", "->")],

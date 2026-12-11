@@ -15,6 +15,16 @@ The workshop code was updated to match (no more workarounds for 1 and 2).
 Items 35-38 are new, found while writing the appendix notebooks; 35 is a silently
 wrong answer. Item 39 collects two small surprises from the notebook consolidation.
 
+**Re-checked again 2026-12-11** against upstream `dev` at `b5a2c5b0` (#3775 *Fixes
+`CausalInference.query`, `ExpertInLoop` effect size usage, other smaller fixes*;
+#3776 *Few minor fixes*), re-running each repro and every notebook. Items 4, 15, 29,
+33 and 35-39 are **fixed**; 11 and 14 are **mostly fixed**; 5 is **documented**; 12
+gives a clearer error but behaves the same. 13 and 26 still reproduce. Two new items:
+43 (the fix for 38 deleted a parameter, which crashed appendix 04 and 05) and 44 (CI
+tests and missing values, which crashed notebook 03 once `adult` had missing values).
+The workshop code now runs on `b5a2c5b0`. The workarounds for 33, 35, 36 and 38 were
+removed, and the census code handles `adult`'s missing values (29).
+
 **Relevance review (2026-12-11).** Every item was checked against the current
 material: the deck (`sections/`, and the backup slides now in
 `appendix/backup_slides.tex`), the six workshop notebooks and the appendix
@@ -23,11 +33,13 @@ still reproduce (27 changed in detail, see its entry). Each entry now starts wit
 **Relevance** line, summarized in the table's last column:
 
 - **Still relevant** (used or worked around on the slides or in the workshop
-  notebooks): 5-9, 11-15, 19, 21, 26-30, 32-34, 39, 41, 42.
+  notebooks): 6-9, 11-14, 19, 21, 26-28, 30, 32, 34, 41, 42, 44.
 - **Appendix only** (only the appendix notebooks or appendix slides): 20 (PAGs),
-  24, 35, 36, 38, 40.
-- **Not relevant anymore**: fixed on dev (1, 2, 3, 10, 16, 17, 18); open part
-  unused (4); no longer in the material (22, 23, 31, 37); release only (25).
+  24, 40.
+- **Not relevant anymore**: fixed on dev (1-4, 10, 15-18, 29, 33, 35-39);
+  documented (5); no longer in the material (22, 23, 31); release only (25, 43).
+
+(Lists updated for `b5a2c5b0`, the second re-check above.)
 
 **Notebook numbers.** On 2026-12-11 the ten workshop notebooks were merged into six,
 one per hands-on block. Entries below keep the numbers they were written with; the
@@ -47,18 +59,18 @@ old numbers map as 01, 02 -> 01; 03, 04 -> 02; 05, 06 -> 03; 07 -> 04; 08 -> 05;
 | 1 | `Adjustment.validate` accepts mediators and colliders | bug, wrong result | yes | **fixed** (#3663) | none needed | no: fixed |
 | 2 | `TabularCPD.to_dataframe()` fails without parents | bug, crash | yes | **fixed** (#3774) | none needed | no: fixed |
 | 3 | `import pgmpy.inference` emits pgmpy's own FutureWarning | bug, noise | yes | fixed | none (harmless) | no: fixed |
-| 4 | `Adjustment(variant="all")` is not all sets; ignores extra exposures | inconsistency | yes | **mostly fixed** (#3663) | none needed | no: open part unused |
-| 5 | `sachs_mixed` indicator columns are `category` dtype | rough edge | yes | yes | `.astype(int)` | **yes**: nb 04 §4 |
+| 4 | `Adjustment(variant="all")` is not all sets; ignores extra exposures | inconsistency | yes | **fixed** (#3663, #3776) | none needed | no: fixed |
+| 5 | `sachs_mixed` indicator columns are `category` dtype | rough edge | yes | yes, now documented (#3776) | `.astype(int)`, now the documented usage | no: documented |
 | 6 | `causalbench_k562` loader not released | release | missing | present | `data/k562_genes.csv` extract (19 genes) | release check only |
 | 7 | No sensitivity analysis | missing feature |  |  | by hand: E-value, Cinelli-Hazlett (nb 06 §12-13) | **yes**: `10_estimation…`, nb 06 §12-13 |
 | 8 | No interventional causal discovery | missing feature |  |  | JCI via `ExpertKnowledge` tiers (nb 04 §4) | **yes**: `7_causal…`, nb 04 §4 |
 | 9 | No Hillstrom dataset | missing dataset |  |  | `data/hillstrom.csv` (licence unconfirmed) | **yes**: licence |
 | 10 | `DAG.from_dagitty` mis-parses three-member groups | bug, wrong result | yes | **fixed** (#3774) | not used in the workshop | no: fixed, unused |
-| 11 | Discovery `score()` rejects PDAGs, PC's default output | bug, crash | yes | partly fixed | `return_type="dag"` | **yes**: `8_fitting…`, nb 04 |
-| 12 | `score(true_graph=)` requires identical node sets | rough edge | yes | yes | drop context variables first | **yes**: nb 04 §8 |
+| 11 | Discovery `score()` rejects PDAGs, PC's default output | bug, crash | yes | **mostly fixed** (#3776) | `return_type="dag"` (needed for fitting anyway) | **yes** (minor): `8_fitting…`, nb 04 |
+| 12 | `score(true_graph=)` requires identical node sets | rough edge | yes | yes; the error names the nodes (#3776) | drop context variables first (now the documented recipe) | **yes**: nb 04 §8 |
 | 13 | `metric` is lost in `Pipeline.score` / `GridSearchCV` | sklearn integration | yes | yes | custom scorer callable (nb 04 §9) | **yes**: nb 04 §9 |
-| 14 | `CorrelationScore` cannot tell graphs apart | metric design | yes | yes | prefer Fisher's C, BIC (nb 04 §7) | **yes**: nb 04 §7 |
-| 15 | `sachs_mixed.expert_knowledge` is unusable | dataset bug | yes | yes | tiers built by hand (nb 04 §4) | **yes** (minor): nb 04 §4 |
+| 14 | `CorrelationScore` cannot tell graphs apart | metric design | yes | **mostly fixed** (#3776) | prefer Fisher's C, BIC (nb 04 §7) | **yes**: nb 04 §7, §9 |
+| 15 | `sachs_mixed.expert_knowledge` is unusable | dataset bug | yes | **fixed** (#3776) | tiers built by hand (nb 04 §4, kept: the exercise) | no: fixed |
 | 16 | `ExpertKnowledge` docstring uses the old API | docs | yes | fixed | none needed | no: fixed |
 | 17 | `Adjustment` on ADMGs: crashes (1.1.2), wrong sets (dev) | bug, wrong result | crash | **fixed** (#3663) | DAG with `latents=` (still fine) | no: fixed |
 | 18 | `Adjustment` on PDAGs: crashes (1.1.2), wrong sets (dev) | bug, wrong result | crash | **fixed** (#3663) | not used | no: fixed |
@@ -72,20 +84,22 @@ old numbers map as 01, 02 -> 01; 03, 04 -> 02; 05, 06 -> 03; 07 -> 04; 08 -> 05;
 | 26 | `Pearsonr(data=)` fails if any column is non-numeric | bug, crash (regression) | no | yes | numeric frames only (nb 02 §9) | **yes**: release blocker; nb 02 §9 |
 | 27 | PC resolves conflicting v-structures silently | new feature | yes | yes | shown on the slides as a hidden-cause example | **yes**: TPX2/NUF2 slide |
 | 28 | Discovery results and BIC values changed between 1.1.2 and dev | behaviour change, to confirm |  | yes | numbers updated to dev | **yes**: numbers in `7_causal…` |
-| 29 | `adult`: unknown values kept as `*`; `educ` order differs from `educ-num` | dataset bug | yes | yes | `educ-num`; unknown country counts as not US | **yes** (minor): census `Native` |
+| 29 | `adult`: unknown values kept as `*`; `educ` order differs from `educ-num` | dataset bug | yes | **fixed** (#3776) | `educ-num`; unknown occupation labelled `unknown` (nb 03, 06) or dropped (nb 05, 06) | no: fixed (census code updated) |
 | 30 | `DiscreteEM` drops rows with partly missing values | missing feature | yes | yes | complete cases; the note says so | **yes**: `8_fitting…`, nb 05 §4 |
 | 31 | `fit_update` over-weights the old table for nodes with parents | bug, wrong result | | yes | none (section dropped) | no: section dropped |
 | 32 | PC's edge order changes with Python's hash seed | reproducibility | | yes | `sorted(dag.edges())` | **yes**: `8_fitting…` slide |
-| 33 | `ExpertInLoop` ignores negative associations with signed tests | bug, wrong result | yes | yes | `AbsPearsonr` (nb 04 §5) | **yes**: `7_causal…`, nb 04 §5 |
+| 33 | `ExpertInLoop` ignores negative associations with signed tests | bug, wrong result | yes | **fixed** (#3775) | none (`AbsPearsonr` removed from nb 04 §5) | no: fixed |
 | 34 | `LLMPairwise` cannot answer "no direction" | missing feature | | yes | time-order expert says "don't know" | **yes**: `7_causal…`, nb 04 §5 |
-| 35 | A joint `do` on a variable and its parent ignores the parent's value | bug, wrong result | yes | yes | explicit `adjustment_set=` | appendix only (03, 04) |
-| 36 | `DAG`/`ADMG` constructors cannot give roles to nodes without edges | rough edge | yes | yes | `add_nodes_from` + `with_role` | appendix only (01) |
-| 37 | `Pearsonr.dof_` keeps a stale value after a conditional test | bug, stale value | | yes | none needed | no: nothing reads it |
-| 38 | `is_dconnected` to a latent node is always False by default | rough edge | yes | yes | `include_latents=True` | appendix only (04) |
-| 39 | `with_role` adds instead of replacing; empty `Independencies` prints blank | API surprises | | yes | `without_role`; `get_assertions()` | **yes**: nb 03 §5, nb 06 §5 |
+| 35 | A joint `do` on a variable and its parent ignores the parent's value | bug, wrong result | yes | **fixed** (#3775) | none (removed from appendix 04) | no: fixed |
+| 36 | `DAG`/`ADMG` constructors cannot give roles to nodes without edges | rough edge | yes | **fixed** (#3775) | none (appendix 01 sets the roles in the constructor) | no: fixed |
+| 37 | `Pearsonr.dof_` keeps a stale value after a conditional test | bug, stale value | | **fixed** (#3775) | none needed | no: fixed |
+| 38 | `is_dconnected` to a latent node is always False by default | rough edge | yes | **fixed** (#3775), see 43 | none (`include_latents=True` removed from appendix 04, 05) | no: fixed; see 43 |
+| 39 | `with_role` adds instead of replacing; empty `Independencies` prints blank | API surprises | | **fixed** (#3776: docstring; prints `Independencies()`) | `without_role` (the documented way); `get_assertions()` (kept, one line) | no: fixed |
 | 40 | No IDA (possible effects from a CPDAG) | new algorithm | missing | missing | local IDA by hand (appendix 08) | appendix only (08) |
 | 41 | No inverse propensity weighting estimator | missing feature | missing | missing | logistic regression and weights by hand (nb 06 §9) | **yes**: nb 06 §9, "Estimators", "Estimates With and Without a Ground Truth" |
 | 42 | GES, `ExhaustiveSearch` and `SP` take no expert knowledge | missing feature | n/a | missing | the material uses PC, hill climbing and `ExpertInLoop` | **yes**: note of "Expert Knowledge Narrows the Search", nb 04 §3 |
+| 43 | `is_dconnected(include_latents=)` removed without a deprecation | API, breaking change | no | yes (#3775) | argument dropped (appendix 04, 05) | no: material updated; matters for the release |
+| 44 | CI tests ignore missing values: `PillaiTrace` crashes, `Pearsonr` says "dependent" | bug, crash / wrong result | | yes | unknown occupations labelled `unknown` (nb 03, 06) | **yes**: census code, nb 03 §5 |
 
 Notebook (nb) numbers in the last two columns are the current ones (six notebooks);
 § is a notebook section. Backticked file names are deck files in `sections/`.
@@ -99,16 +113,17 @@ numbers: 06 building and checking graphs, 07 causal discovery, 08 identification
 notebook 08 became fitting and simulating).
 
 **Rough priority.**
-- Regression on dev that would ship in the release: 26.
-- Silently wrong answers: 35 (joint `do`; bites only the appendix notebooks), 13 and 14
-  on dev; confirm 28. (1, 10, 17 and 18 fixed
-  on 2026-12-11.)
-- Break the obvious first attempt: 11 and 15 (17-18 fixed on dev).
+- Regressions and breaking changes on dev that would ship in the release: 26, 43
+  (and the shims of 25).
+- Silently wrong answers: 44 (`Pearsonr` on missing values), 13, and the open part
+  of 14; confirm 28. (1, 10, 17, 18, 33 and 35 fixed on 2026-12-11.)
+- Break the obvious first attempt: 44 (`adult` now has missing values) and the open
+  part of 11 (11's default metric and 15 fixed on dev).
 - Feature work the workshop needs: 19 (latent discovery; the FCI slide has a
   placeholder), then 21. 20's PAG part matters only for an appendix slide. Items 7
   and 8 are also feature work.
-- Not needed by the workshop (2026-12-11 review): 4's open part, 22, 23, 25 (release
-  only), 31, 37.
+- Not needed by the workshop (2026-12-11 review): 22, 23, 25 and 43 (release only),
+  31.
 
 ---
 
@@ -240,10 +255,9 @@ Participants on 1.1.2 will see it in notebooks 03 and 04.
 
 ### 4. `Adjustment(variant="all")` does not return all adjustment sets
 
-**Relevance (2026-12-11): not relevant anymore.** The part the material uses is
-fixed (`variant="all"` on `9_identification.tex` and in notebooks 04 and 06). The
-open part, `variant="minimal"` with several exposures, appears nowhere: every query
-in the material has one exposure.
+**Relevance (2026-12-11): not relevant anymore.** Fixed on dev (#3663, #3776). The
+material uses `variant="all"` (`9_identification.tex`, notebooks 04 and 06); the
+last open part, `variant="minimal"` with several exposures, was never used.
 
 ```python
 g = DAG([("Z", "X"), ("Z", "Y"), ("X", "Y"), ("Z", "W")],
@@ -271,11 +285,16 @@ ignored, and the docstring now notes the exponential run time. **Still open:**
 `variant="minimal"` raises `NotImplementedError` for more than one exposure, so the
 two variants still differ.
 
+**Status (2026-12-11, `b5a2c5b0`).** **Fixed** by #3776: `minimal_dseparator` takes
+sets of start and end nodes, and `variant="minimal"` handles several exposures and
+outcomes. On the two-exposure graph above it returns {W, Z}, as `"all"` does.
+
 ### 5. Intervention indicators in `load_dataset("sachs_mixed")` are categorical
 
-**Relevance (2026-12-11): still relevant.** Notebook 04 §4 counts the cells per
-condition with `sachs.interventions.astype(int)`. Re-checked on `64eec5de`: still
-`category`.
+**Relevance (2026-12-11): not relevant anymore.** Documented rather than changed
+(#3776): the datasets guide now joins the indicators with
+`dataset.interventions.astype(int)`, exactly what notebook 04 §4 does. Re-checked on
+`b5a2c5b0`: still `category`, and `.sum()` still raises.
 
 The 9 indicator columns (`cd3_cd28`, `u0126`, ...) are `category` dtype with
 categories `[0, 1]`. Counting the cells per condition fails:
@@ -293,6 +312,10 @@ separate `.interventions` frame, still `category`:
 **Suggested fix.** Defensible for a mixed dataset, but surprising for binary
 indicators. Either document it in the dataset docstring or load the indicators
 as `int`/`bool`. Workshop workaround: `.interventions.astype(int)`.
+
+**Status (2026-12-11, `b5a2c5b0`).** **Documented** by #3776: `docs/guides/datasets.md`
+describes `interventions` and shows `.astype(int)` in its Sachs example. The dtype is
+unchanged; loading the indicators as integers would still save the step.
 
 ---
 
@@ -346,6 +369,11 @@ Magliacane and Claassen, JMLR 2020):
 
 **Candidates:** an `interventions=` / `context_variables=` argument for the
 discovery estimators, or a wrapper that applies the JCI constraints.
+
+**Status (2026-12-11, `b5a2c5b0`).** Still no API, but the construction is now
+documented: `docs/guides/datasets.md` (#3776) joins `sachs_mixed.interventions` to
+the data and runs PC with the dataset's tiers (item 15). Step 3 above (dropping
+`cd3_cd28`) is not in the guide's example.
 
 ### 9. No Hillstrom (MineThatData) e-mail dataset
 
@@ -407,10 +435,10 @@ does not use it.
 
 ### 11. Discovery estimators cannot score their own default output
 
-**Relevance (2026-12-11): still relevant.** Every PC call in notebook 04 and on the
-slide "Continuous Variables: One Regression per Node"
-(`8_fitting_and_simulating.tex`) passes `return_type="dag"`. Re-checked on
-`64eec5de`: `score(X)` on the default PDAG still raises.
+**Relevance (2026-12-11): still relevant (minor).** Every PC call in notebook 04 and
+on the slide "Continuous Variables: One Regression per Node"
+(`8_fitting_and_simulating.tex`) passes `return_type="dag"`; the slide needs a DAG
+to fit a network anyway. Mostly fixed on `b5a2c5b0` (see the status line).
 
 ```python
 from pgmpy.causal_discovery import PC
@@ -427,11 +455,18 @@ So `GridSearchCV(PC())` fails with default settings. Only
 extension of the PDAG (`PDAG.to_dag()`), or the error could say "use
 `return_type='dag'`". Either way the default estimator should score.
 
+**Status (2026-12-11, `b5a2c5b0`).** **Mostly fixed** by #3776. `PDAG.is_dconnected`
+(read along definite-status paths, Perković et al. 2017) lets the default metric,
+`CorrelationScore`, score a CPDAG, so `PC().fit(X).score(X)` and `GridSearchCV(PC())`
+work with default settings (1.0 on the chain repro). **Still open:** `FisherC`,
+`ImpliedCIs`, `StructureScore` and `OrientationConfusionMatrix` accept only DAGs; their
+error now ends "Fit the estimator with `return_type="dag"` to get a DAG."
+
 ### 12. `score(true_graph=...)` requires exactly the same nodes
 
 **Relevance (2026-12-11): still relevant.** Notebook 04 §8 (take-home) keeps only
 the protein part of each JCI graph before comparing it with the consensus graph.
-Re-checked: still raises.
+Re-checked on `b5a2c5b0`: still raises, now naming the differing nodes.
 
 ```python
 est = PC(ci_test="pearsonr", return_type="dag").fit(X)    # nodes a, b, c
@@ -446,12 +481,18 @@ reference graph does not, so users must strip them by hand
 **Suggested fix.** An option to compare on the intersection (or on the true
 graph's nodes), with a warning listing the nodes dropped.
 
+**Status (2026-12-11, `b5a2c5b0`).** **Clearer, still open.** #3776 adds the
+differing nodes to the error (`Differing nodes: ['d'].`), and the datasets guide's
+Sachs example shows the workaround: `est.causal_graph_.subgraph(dataset.data.columns)`
+before `SHD`. Comparing on the intersection is still left to the user.
+
 ### 13. The scoring metric is lost in sklearn pipelines and grid search
 
 **Relevance (2026-12-11): still relevant.** Notebook 04 §9 (take-home) tunes PC with
 `GridSearchCV` and needs a custom scorer; the slide "Discovery Inside a scikit-learn
-Pipeline" is now in `appendix/backup_slides.tex`. Re-checked: `Pipeline.score` still
-gives 0.0.
+Pipeline" is now in `appendix/backup_slides.tex`. Re-checked on `b5a2c5b0`: `Pipeline.score` still
+ignores `metric` and returns the default correlation score (now 1.0 instead of 0.0,
+after item 14's fix), against −8515.4 from the last step.
 
 `metric` is an argument of `score()`, not of the estimator. sklearn does not
 forward extra `score()` arguments without metadata routing, so it drops it
@@ -474,9 +515,10 @@ Notebook 07 works around it with a custom scorer.
 
 ### 14. `CorrelationScore` (the default data metric) cannot tell graphs apart
 
-**Relevance (2026-12-11): still relevant.** The exercise in notebook 04 §7 shows the
-empty graph beating hill climbing on this score. Re-checked: chain, complete and
-empty graphs all score 0.0.
+**Relevance (2026-12-11): still relevant.** The take-home exercise in notebook 04 §7
+compares this score with BIC, and §9 tunes PC with it (the default `GridSearchCV`
+score). Mostly fixed on `b5a2c5b0`: the empty graph no longer wins, and the §7
+solution text was rewritten for the new numbers (status line below).
 
 ```python
 # a -> b -> c, 2000 samples: every pair is marginally correlated
@@ -503,11 +545,23 @@ users will see.
 `ImpliedCIs`/`FisherC` do), report a measure that is defined when either
 class is empty, and reconsider it as the default.
 
+**Status (2026-12-11, `b5a2c5b0`).** **Mostly fixed** by #3776. F1 now takes
+"correlated" as the positive class (correlated pairs should be d-connected), the
+summary column is `d_separated`, the docstring says what is compared, and CPDAGs are
+accepted (item 11). The repro gives chain 1.000, complete 1.000, empty 0.000; on
+collider data (`a -> b <- c`) the true graph scores 1.000 and the chain 0.800. On
+the K562 held-out cells (notebook 04 §7): hill climbing 0.868, PC 0.752, empty
+0.000, where it was 0.000, 0.606 and 0.379. **Still open:** every pair is still
+tested marginally, so a chain and the complete graph tie, and denser graphs are
+favoured; the cross-validated scores in notebook 04 §9 fell from 0.86-0.97 to
+0.58-0.86 with the same selected level. Testing the implied conditional
+independencies, as `ImpliedCIs` does, is the remaining step.
+
 ### 15. `load_dataset("sachs_mixed").expert_knowledge` is unusable
 
-**Relevance (2026-12-11): still relevant.** Minor: notebook 04 §4 builds the
-drug-first tiers by hand instead of using the dataset's knowledge. Re-checked:
-`temporal_order` is still `[[], [], []]`.
+**Relevance (2026-12-11): not relevant anymore.** Fixed on dev (#3776). Notebook 04
+§4 keeps its hand-built drug-first tiers: it drops the redundant `cd3_cd28`, which
+the dataset's tiers include, and building the tiers is the exercise.
 
 - `required_edges` is exactly the ground-truth graph, so using it reproduces
   the answer.
@@ -517,6 +571,14 @@ drug-first tiers by hand instead of using the dataset's knowledge. Re-checked:
 **Suggested fix.** Encode what is actually known: the intervention indicators
 in the first tier, proteins in the second (the JCI construction of item 8).
 Keep the consensus graph only as `ground_truth`.
+
+**Status (2026-12-11, `b5a2c5b0`).** **Fixed** by #3776, as suggested: the
+interventional Sachs datasets (`sachs_mixed`, `sachs_continuous_jittered`,
+`sachs_continuous_jittered_logscale`) load `tiers.knowledge.txt`, with the 9
+indicators in the first tier and the 11 proteins in the second, and no required
+edges. The observational ones (`sachs_continuous`, `sachs_discrete`,
+`sachs_continuous_logscale`) no longer claim expert knowledge (`None`). The datasets
+guide shows the JCI recipe with PC. This also covers the documentation half of item 8.
 
 ### 16. `ExpertKnowledge` docstring uses the old API (1.1.2)
 
@@ -897,10 +959,8 @@ regression test that pins the result.
 
 ### 29. `adult` dataset: unknown values and education order
 
-**Relevance (2026-12-11): still relevant.** Minor. The census extract (notebook 03
-§3, used in notebooks 04-06) counts the 583 unknown countries as not born in the US,
-and Race - Native is one of the expert-in-the-loop pairs (`7_causal_discovery.tex`).
-Re-checked: `has_missing_data` is False, with 1,843 `*` occupations.
+**Relevance (2026-12-11): not relevant anymore.** Fixed on dev (#3776); the census
+code was updated to match (status line below).
 
 Found by the fact-check of the workshop's Adult examples (2026-12-09), on dev.
 
@@ -917,6 +977,21 @@ The workshop uses `educ-num`, so its results are unaffected; its `Native`
 column (`nat-count == "United-States"`) counts the 583 unknown entries as
 not born in the US. **To do:** mark `*` as missing (or set
 `has_missing_data`) and order `educ` as `educ-num` does.
+
+**Status (2026-12-11, `b5a2c5b0`).** **Fixed** by #3776, as suggested:
+`has_missing_data` is True, `*` is read as missing (1,836 `workclass`, 1,843 `occup`,
+583 `nat-count`), and `educ` ends `Masters, Prof-school, Doctorate`. **Effect on the
+workshop code.** The fix changed results silently, so the census code was updated
+(2026-12-11):
+- Notebooks 03 and 06 used `a["occup"].astype(str)`, which kept `*` as a 15th
+  category. Under pandas 3, `astype(str)` keeps NA as missing, so the Pillai tests
+  in notebook 03 §5 crashed (item 44), and notebook 06's "adding occupation" estimate
+  moved from 0.0380 to 0.0385. Both now label the unknowns explicitly
+  (`.fillna("unknown")`), which restores every number.
+- Notebooks 05 and 06 (fitted networks) dropped `*` with `.where(occupation != "*")`.
+  They now let `dropna()` drop the missing values: still 30,718 complete rows.
+- `Native` (`nat-count == "United-States"`) still counts the 583 unknown countries as
+  not born in the US, since NA compares unequal.
 
 ---
 
@@ -1028,9 +1103,9 @@ section (notebook 07, section 3), on dev (`21b1a75f`) and upstream dev. PyPI
 
 ### 33. `ExpertInLoop` ignores negative associations with signed tests
 
-**Relevance (2026-12-11): still relevant.** The expert-in-the-loop slides
-(`7_causal_discovery.tex`) and notebook 04 §5 rely on the `AbsPearsonr` workaround
-below.
+**Relevance (2026-12-11): not relevant anymore.** Fixed on dev (#3775). Notebook 04
+§5 now passes `ci_test="pearsonr"`; the `AbsPearsonr` workaround below and the text
+explaining it were removed.
 
 **Need.** Any association, positive or negative, whose effect size exceeds
 `effect_size_threshold` should be proposed as an edge.
@@ -1082,6 +1157,13 @@ with 0.01). Same 9 census edges (10 with the wrong answer) in 0.1 s instead of
 about a minute; the loop asks 12 pairs instead of 11 (Married - Hours, "don't
 know"), because Pillai's residuals for the binary variables differ slightly.
 
+**Status (2026-12-11, `b5a2c5b0`).** **Fixed** by #3775, as suggested: `ExpertInLoop`
+compares the test's `effect_size_` (|r| for `Pearsonr`) with the threshold, in both
+the edge search and the cycle breaking, and the legacy CI-test adapter sets
+`effect_size_ = |statistic|`. The repro gives `[('X', 'Y')]` for both signs.
+`ci_test="pearsonr"` with `effect_size_threshold=0.1` can replace `AbsPearsonr`.
+Custom CI tests must now set `effect_size_`.
+
 ### 34. `LLMPairwise` cannot answer "no direction"
 
 **Relevance (2026-12-11): still relevant.** The slide "A Language Model as the
@@ -1115,10 +1197,10 @@ example), on upstream dev `64eec5de`; each repro also fails the same way on PyPI
 
 ### 35. A joint `do` on a variable and its parent ignores the parent's value
 
-**Relevance (2026-12-11): appendix notebooks only.** No slide or workshop notebook
-combines `do` on a variable and its parent; appendix 03 and 04 pass
-`adjustment_set=` explicitly. Still a silently wrong answer: re-checked, `[0.15,
-0.15]`.
+**Relevance (2026-12-11): not relevant anymore.** Fixed on dev (#3775). Appendix 04
+no longer passes `adjustment_set=set()`, and its note on this bug was removed;
+appendix 03 still passes the set it identified in its Step 4, now without the
+explanation of the bug.
 
 ```python
 from pgmpy.factors.discrete import TabularCPD
@@ -1150,10 +1232,20 @@ the controlled direct effect, so any mediation example will hit it.
 (`get_parents(do_vars) - set(do_vars)`), and merge as `{**adj_evidence, **do}`
 so that `do` always wins. Test: the repro above.
 
+**Status (2026-12-11, `b5a2c5b0`).** **Fixed** by #3775, differently: without
+`adjustment_set`, `query` now runs the inference on the mutilated model
+`model.do(do)` instead of an adjustment formula. The repro gives `[0.10, 0.20]`; a
+single `do` gives the same as before (0.11); a latent parent of the do-variable no
+longer raises (it gives the interventional answer, 0.55 on a test model). An
+explicit `adjustment_set` still uses the adjustment formula, so its merge order
+(`{**do, **adj_evidence}`) matters only when a user passes a set that contains a
+do-variable.
+
 ### 36. `DAG` and `ADMG` constructors cannot give roles to nodes without edges
 
-**Relevance (2026-12-11): appendix notebooks only.** Appendix 01 needs it for the
-no-edge candidate graph.
+**Relevance (2026-12-11): not relevant anymore.** Fixed on dev (#3775). Appendix 01
+now builds its candidate graphs as `ADMG(edge_list=edges, exposures=["Films"],
+outcomes=["Drownings"])`, the no-edge graph included.
 
 ```python
 from pgmpy.base import DAG, ADMG
@@ -1169,11 +1261,14 @@ isolated nodes, so roles cannot be set there. Workaround: build the graph, then
 **Suggested fix.** Add the role variables as nodes, or accept a `nodes=`
 argument as `DAG`'s `latents=` already implies.
 
+**Status (2026-12-11, `b5a2c5b0`).** **Fixed** by #3775: the `DAG` and `_CoreGraph`
+constructors add the variables of `latents`, `exposures`, `outcomes` and `roles` as
+nodes. Both lines of the repro give a graph on X and Y with the roles set.
+
 ### 37. `Pearsonr.dof_` keeps a stale value after a conditional test
 
-**Relevance (2026-12-11): not relevant anymore.** Nothing in the material reads
-`Pearsonr.dof_` (appendix 06 prints `ChiSquare.dof_`, which is set on every call).
-Re-checked: still stale.
+**Relevance (2026-12-11): not relevant anymore.** Fixed on dev (#3775); nothing in
+the material reads `Pearsonr.dof_` anyway.
 
 ```python
 import numpy as np, pandas as pd
@@ -1186,10 +1281,14 @@ t.dof_   # 47, left over from the conditional test; a fresh marginal test has no
 **Suggested fix.** Set `dof_` on every call (`n - 2 - len(Z)`), as the other
 attributes are. Dev only (1.1.2 has no `Pearsonr` class).
 
+**Status (2026-12-11, `b5a2c5b0`).** **Fixed** by #3775, as suggested, in `Pearsonr`
+and `PearsonrEquivalence`: the repro gives 47, then 48.
+
 ### 38. `is_dconnected` to a latent node is always False by default
 
-**Relevance (2026-12-11): appendix notebooks only.** Appendix 04 passes
-`include_latents=True`.
+**Relevance (2026-12-11): not relevant anymore.** Fixed on dev (#3775). The fix
+removed the argument that appendix 04 and 05 passed (item 43); both now call
+`is_dconnected` without it, and appendix 04's note on the flag was removed.
 
 ```python
 from pgmpy.base import DAG
@@ -1206,11 +1305,15 @@ weight connects smoking to the hidden other causes) needs exactly this query.
 **Suggested fix.** When the end node itself is latent, include it (or raise a
 `ValueError` that names `include_latents`). At least say so in the docstring.
 
+**Status (2026-12-11, `b5a2c5b0`).** **Fixed** by #3775: `is_dconnected` always
+includes latent nodes, so the repro's default call gives True. The
+`include_latents` parameter was deleted rather than deprecated (item 43).
+
 ### 39. Two small API surprises
 
-**Relevance (2026-12-11): still relevant.** Notebook 06 §5 changes the outcome with
-`without_role(...).with_role(...)`, and notebook 03 §5 prints `get_assertions()` so
-that the complete graph's empty list shows as `[]`.
+**Relevance (2026-12-11): not relevant anymore.** Both fixed on dev (#3776).
+Notebook 06 §5's `without_role(...).with_role(...)` is now the documented way to
+change a role; notebook 03 §5 keeps `get_assertions()` for its one-line output.
 
 - `with_role` adds to a role instead of replacing it:
   `g.with_role("outcomes", "conversion")` on a graph whose outcome is `visit`
@@ -1220,6 +1323,11 @@ that the complete graph's empty list shows as `[]`.
 - An empty `Independencies` prints as an empty line
   (`print(DAG([("A", "B"), ("B", "C"), ("A", "C")]).get_independencies())`), which
   reads like a bug on a slide or in a notebook. Printing `(none)` would help.
+
+**Status (2026-12-11, `b5a2c5b0`).** **Fixed** by #3776, both as suggested: the
+`with_role` docstring says the role is added and shows
+`graph.without_role(role).with_role(role, variables)` for replacing it (the behaviour
+is unchanged), and an empty `Independencies` prints `Independencies()`.
 
 ### 40. No IDA: the set of possible effects from a CPDAG
 
@@ -1300,20 +1408,87 @@ the two exhaustive searches as a filter on candidate graphs.
 
 ---
 
+## Found while re-checking upstream dev `b5a2c5b0` (2026-12-11)
+
+Found by re-running every notebook on upstream dev after #3775 and #3776.
+
+### 43. `is_dconnected(include_latents=)` was removed without a deprecation
+
+**Relevance (2026-12-11): not relevant to the material anymore.** Appendix 04 and 05
+passed `include_latents=True` (the workaround for item 38) and crashed on
+`b5a2c5b0`; both now call `is_dconnected` without it. It matters for the release.
+
+```python
+from pgmpy.base import DAG
+g = DAG([("S", "L"), ("U", "L")], latents={"U"})
+g.is_dconnected("S", "U", observed=["L"], include_latents=True)
+# 1.1.2 and dev 64eec5de: True
+# dev b5a2c5b0: TypeError: DAG.is_dconnected() got an unexpected keyword argument 'include_latents'
+```
+
+**What happens.** #3775 fixed item 38 by always passing `include_latents=True` to
+`active_trail_nodes` and deleting the parameter from `is_dconnected`. Every call
+that passes it, including code written for 1.1.2, now raises.
+`active_trail_nodes` keeps `include_latents` (default False).
+
+**Suggested fix.** Keep the keyword for one release, ignore it, and raise a
+`FutureWarning` saying latent nodes are now always included (pgmpy's AGENTS.md rule 8;
+the `deprecate-api` skill), as item 25 asks for the graph constructors.
+
+### 44. CI tests do not check for missing values
+
+**Relevance (2026-12-11): still relevant.** Since item 29's fix, `adult` has missing
+values. Notebook 03 §5 tests the census with `PillaiTrace`, and crashed on
+`b5a2c5b0` until the census code labelled the unknown occupations `unknown`
+(notebooks 03 and 06).
+
+```python
+import numpy as np, pandas as pd
+from pgmpy.ci_tests import Pearsonr, PillaiTrace
+rng = np.random.default_rng(0); n = 300
+d = pd.DataFrame({"x": rng.normal(size=n), "z": rng.normal(size=n),
+                  "occ": pd.Categorical(rng.choice(["a", "b", "c"], size=n))})
+d.loc[:9, "occ"] = np.nan
+PillaiTrace(data=d)(X="occ", Y="x", Z=["z"])
+# ValueError: Unable to coerce to DataFrame, shape must be (300, 3): given (300, 4)
+PillaiTrace(data=d)(X="x", Y="z", Z=["occ"])   # runs, without a warning
+
+e = pd.DataFrame({"x": rng.normal(size=n), "y": rng.normal(size=n)})
+e.loc[:9, "x"] = np.nan
+t = Pearsonr(data=e)
+t(X="x", Y="y", Z=[]), t.p_value_              # (False, nan): "dependent", silently
+```
+
+**What happens.**
+- `PillaiTrace`: a categorical X or Y with missing values gets one dummy column fewer
+  than its predictions (`get_residuals`, `ci_tests/_base.py:125`), and pandas raises
+  a shape error that does not mention missing values. Missing values in Z pass
+  without a warning.
+- `Pearsonr`: the p-value is NaN, and `NaN >= significance_level` is False, so the
+  test reports dependence. A test that always reports dependence never lets PC
+  remove an edge.
+
+Datasets tagged `has_missing_data` (now `adult`) go straight into these tests.
+
+**Suggested fix.** Check the columns of each test for missing values. Either raise a
+`ValueError` naming them, or drop the incomplete rows for that test (test-wise
+deletion) with a warning. Test: the repro above.
+
+---
+
 ## Suggested build order
 
 Dependencies first, then the order in which the workshop material uses the
-features. Item 26 is a regression on dev: fix it before the release. Item 35
-gives silently wrong do-queries: fix it early. Small independent bugs (5,
-36-38) and the check in 28 fit in anywhere (2, 10 and 16 are fixed; 37 is no longer
-used by the material).
+features. Item 26 is a regression on dev and 43 a breaking change: fix both before
+the release, with the shims of 25. Item 44 (missing values) and the check in 28 fit
+in anywhere. Fixed or documented so far: 1-5, 10, 15-18, 29, 33, 35-39.
 
 | Step | Items | Needs | Unblocks in the workshop / tutorial |
 |---|---|---|---|
 | 1 | `PAG` class (part of 19) | dev's `_CoreGraph` (already stores circle marks) | FCI output; identification from PAGs |
 | 2 | Generalized adjustment, amenability (20); fixes 1, 17, 18 | step 1 for PAGs | **done on dev for DAG/PDAG/ADMG/MAG (2026-12-11)**; PAGs follow step 1 |
 | 3 | FCI (rest of 19) and PAG metrics | step 1 | "FCI: Discovery That Allows Hidden Causes" placeholder; notebook 04 §6 |
-| 4 | Discovery API: `scoring` parameter (13), PDAG/PAG scoring (11), node mismatch (12), `CorrelationScore` (14), JCI wrapper (8), Sachs expert knowledge (15), conflict reporting in PC (27), expert knowledge in GES (42) | steps 1, 3 for PAGs | validation slides; the pipeline slide (appendix); interventional discovery; the TPX2/NUF2 slide |
+| 4 | Discovery API: `scoring` parameter (13), PDAG/PAG scoring for the other metrics (11), node mismatch (12), conditional tests in `CorrelationScore` (14), JCI wrapper (8), conflict reporting in PC (27), expert knowledge in GES (42). **Done on dev (2026-12-11):** Sachs expert knowledge (15), CPDAGs in the default metric (11), the F1 class in `CorrelationScore` (14) | steps 1, 3 for PAGs | validation slides; the pipeline slide (appendix); interventional discovery; the TPX2/NUF2 slide |
 | 5 | Front-door estimator (23), sensitivity analysis (7), IPW estimator (41) | none | notebook 06 §12-13 without hand-written code (7); §9 without hand-written IPW (41); 23 is not needed: the material never estimates the front door |
 | 6 | ID return shape and IDC (21), efficient adjustment (22), instruments (24) | step 2 for a shared result type | the ID slide (21); 22 and 24 are not needed by the workshop |
 | 7 | Constructor shims (25) | none | needed for the release, not for the material |
@@ -1321,3 +1496,6 @@ used by the material).
 Until a step lands, the material keeps a placeholder where its output goes. It
 uses what already works on dev: DAGs with `latents=` for `Adjustment` and
 `Frontdoor`, and `ID` on ADMGs.
+
+Not in a step: 44 (missing values in CI tests) and 43 (deprecation shim) are small
+and independent; 43 belongs with 25 before the release.

@@ -171,7 +171,7 @@ CELLS = [
         The rest of the workshop uses a numeric version with the names of the deck's
         income graph. `Education` is the education level `educ-num`, from 1 (preschool)
         to 16 (doctorate); 9 = high-school graduate, 13 = bachelor's degree.
-        `Occupation` keeps all 15 categories (`*` = not recorded).
+        `Occupation` keeps all 15 categories (`unknown` = not recorded).
     """),
     code('''
         a = adult.data
@@ -182,7 +182,7 @@ CELLS = [
             "Native": (a["nat-count"] == "United-States").astype(int),  # 1 = born in the US
             "Education": a["educ-num"],                              # 1 (preschool) to 16 (doctorate)
             "Married": (a["mar-stat"] == "Married-civ-spouse").astype(int),
-            "Occupation": a["occup"].astype(str),
+            "Occupation": a["occup"].astype(str).fillna("unknown"),  # 1,843 not recorded
             "Hours": a["hrs-wk"],                                    # hours worked per week
             "Income": (a["Income"] == ">50K").astype(int),           # 1 = income > $50K
         })
