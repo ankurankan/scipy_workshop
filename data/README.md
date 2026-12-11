@@ -24,9 +24,9 @@ the deck directory, e.g. `python3 -I data/k562_knockouts.py <download>`.
   replication archive of Levitt (AER 1997),
   https://eml.berkeley.edu/replications/mccrary/ . Cross-city r = 0.60.
   City-years with any missing count are dropped first, so a few averages cover
-  fewer years (Chicago 15, without its rape counts for 1986-92; New Orleans 18). No
-  longer used: its slide was cut, and the notebook extra was dropped when the
-  notebooks were consolidated (2026-12-11).
+  fewer years (Chicago 15, without its rape counts for 1986-92; New Orleans 18). Used
+  only by the cut police slides (kept in `sections/cut_for_length.tex`); the
+  notebook extra was dropped when the notebooks were consolidated (2026-12-11).
 - `ipl_toss.py`: toss statistics from Cricsheet IPL match data
   (https://cricsheet.org/downloads/ipl_csv2.zip, ODC-By). On the download of
   2026-12-06: 1,218 matches with an outright winner (2008-2026; 16 super-over

@@ -1,8 +1,9 @@
 """Notebook 03 (sections 5 and 6: the opening of Part 1, Building the Causal Model).
 
 Merges the old notebooks 05 (Meet the Data) and 06 (Building and Checking the Graph).
-Sections 1-3 serve the take-home slide "Take-Home: Meet the Data"
+Sections 1-3 serve the slide "Before the Hands-On: Meet the Data"
 (sections/5_three_questions.tex): the three datasets, one descriptive question each.
+They are not run live, but participants run them before section 4 (they load its data).
 Sections 4-7 follow sections/6_building_the_graph.tex and its hands-on slide "Hands-On:
 Building and Checking Graphs": the income graph by hand (code from the slide), its
 missing arrows as d-separation claims and one CI test ("Missing Arrows Are Testable",
@@ -19,8 +20,8 @@ other genes respond (K562 knockdown cells)? **Society:** does education raise
 income (UCI Adult census extract)? Part 1 of the workshop builds a causal model for
 them, starting with the graph.
 
-Sections 1-3 meet the data, one descriptive question per dataset: *take-home*, about 10
-minutes. Sections 4-7 draw the income and marketing graphs by hand and test the
+Sections 1-3 meet the data, one descriptive question per dataset: not run live,
+about 10 minutes, but run them before section 4. Sections 4-7 draw the income and marketing graphs by hand and test the
 independences they imply: the live hands-on, about 20 minutes, with two exercises marked
 *live*. In the session, run all cells of sections 1-3 first (they load the data), then
 start at section 4. Learning graphs from data is notebook 04.
@@ -39,7 +40,7 @@ CELLS = [
     '''),
 
     md("""
-        ## 1. Marketing: the Hillstrom email experiment *(take-home)*
+        ## 1. Marketing: the Hillstrom email experiment *(run before section 4)*
 
         64,000 customers who bought in the last year were randomly split into three
         groups of about 21,300: a men's merchandise email, a women's merchandise
@@ -97,7 +98,7 @@ CELLS = [
         10.6%, 0.57% and \\$0.65 without an email."""),
 
     md("""
-        ## 2. Biology: knockdown cells *(take-home)*
+        ## 2. Biology: knockdown cells *(run before section 4)*
 
         Single K562 leukemia cells from a Perturb-seq screen (Replogle et al., *Cell*
         2022, as packaged by CausalBench, Chevalley et al. 2025). In each cell, one
@@ -150,7 +151,7 @@ CELLS = [
         genes; the other 18 genes show what responds."""),
 
     md("""
-        ## 3. Society: the Adult census extract *(take-home)*
+        ## 3. Society: the Adult census extract *(run before section 4)*
 
         32,561 adults from the 1994 US Current Population Survey (Becker and Kohavi,
         UCI Machine Learning Repository, 1996), loaded through pgmpy. It records

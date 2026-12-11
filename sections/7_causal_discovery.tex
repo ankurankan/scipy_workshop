@@ -312,8 +312,8 @@
 \end{column}
 \begin{column}{0.4\textwidth}
   \begin{itemize}
-    \item<2-> Census: asked 11 of 28 pairs
-    \item<2-> ``Don't know'' for 2 pairs
+    \item<2-> Census: asked 12 of 28 pairs
+    \item<2-> ``Don't know'' for 3 pairs
     \item<2-> 9 arrows, none against time
   \end{itemize}
 \end{column}
@@ -327,16 +327,17 @@
   \begin{itemize}
     \item PC took the knowledge up front, as tiers. \texttt{ExpertInLoop}
           asks for it only where the data need it, one pair at a time.
-    \item The loop: test every pair given the current graph (Pillai's
-          trace, as in the checks on the income graph); take the strongest
+    \item The loop: test every pair given the current graph (Pearson's
+          partial correlation, as for PC); take the strongest
           association the graph does not explain yet; ask the expert which
           way the arrow points; add it; repeat. Arrows the data no longer
           support are removed. It stops when the graph explains every
           association above the threshold ($|r| \geq 0.1$ here).
     \item Overlay 2, the census: 8 variables, 28 pairs, and the expert was
-          asked about 11. Our expert knows only the time order. It answered
-          9 and said ``don't know'' for race and birthplace and for sex and
-          race (same tier), so those pairs stay unlinked. The result: 9
+          asked about 12. Our expert knows only the time order. It answered
+          9 and said ``don't know'' for race and birthplace, sex and race, and
+          marriage and working hours (same tier), so those pairs stay
+          unlinked. The result: 9
           arrows, none pointing back in time (PC from data alone: 4 of 16).
     \item The expert can be a person (the paper has a graphical
           interface), a rule like the time order, or a language model: next
@@ -675,7 +676,8 @@
           not beat non-causal ones on real data (CausalBench). Interventions
           are the test that counts.
     \item On yeast deletions, a causal method found three times as many true
-          effects as Lasso (Maathuis et al., Nat.\ Methods 2010). Here, on 19 human genes
+          effects as Lasso (Maathuis et al., Nat.\ Methods 2010; a rerun on
+          newer yeast data, appendix notebook 08, finds a smaller gap). Here, on 19 human genes
           with a strong hidden cause, plain correlation wins. Which method
           wins depends on the data, and only interventions tell.
     \item This scorecard asks only which genes respond, which the graph
@@ -700,10 +702,10 @@
 \note{
   \begin{itemize}
     \item Live (about 30 minutes). Census: 4 of 16 PC edges point back in time
-          without tiers, none of 19 with them. Expert in the loop: asked 11
+          without tiers, none of 19 with them. Expert in the loop: asked 12
           of 28 pairs, 9 arrows, none against time; with one wrong answer
           (Income $\to$ Married) the loop also adds Sex $\to$ Income. Each
-          run takes about a minute. Optional: a language model as the expert
+          run takes well under a second. Optional: a language model as the expert
           (needs an API key). Take-home: the learned graph
           gives the adjustment sets \{Age, Race, Native\}, \{Age, Sex,
           Race\} and \{Age, Sex, Race, Native\} for education and income;

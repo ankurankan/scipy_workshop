@@ -356,11 +356,20 @@ CELLS = [
         can answer "don't know"; the pair is then left out.
 
         Our expert knows only the time order, and does not know within a tier. The
-        tests are Pillai's trace, as in notebook 03; for two variables it is the
-        squared correlation, so a threshold of 0.01 means $|r|$ of at least 0.1. Each
-        run takes about a minute.
+        tests are Pearson's partial correlation, as for PC above, with a threshold of
+        $|r| \\geq 0.1$. `ExpertInLoop` compares the test statistic with the threshold
+        sign included, so a negative correlation would count as no association
+        (sex and marriage, $r = -0.42$; a pgmpy issue). The four-line subclass below
+        hands it $|r|$ instead.
     """),
     code('''
+        class AbsPearsonr(Pearsonr):
+            """Pearson's partial correlation, reporting |r|: negative associations count too."""
+            def run_test(self, X, Y, Z):
+                r, p_value = super().run_test(X, Y, Z)
+                return abs(r), p_value
+
+
         class TimeOrderExpert:
             """Orients one pair the way an expert who knows only the tiers would."""
 
@@ -380,8 +389,8 @@ CELLS = [
 
 
         def expert_in_loop(expert):
-            return ExpertInLoop(pairwise_estimator=expert, ci_test="pillai", effect_size_threshold=0.01,
-                                show_progress=False).fit(census).causal_graph_
+            return ExpertInLoop(pairwise_estimator=expert, ci_test=AbsPearsonr(data=census),
+                                effect_size_threshold=0.1, show_progress=False).fit(census).causal_graph_
 
 
         expert = TimeOrderExpert()

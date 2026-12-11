@@ -900,10 +900,12 @@ affected. `Pearsonr` already reports `effect_size=abs(coef)` in its result.
 
 **Test.** The repro above should give `[('X', 'Y')]` for both signs.
 
-**Workshop workaround.** `ci_test="pillai"` with `effect_size_threshold=0.01`
-(Pillai's trace for two variables is r², so this is |r| >= 0.1). It gives
-the same 9 census edges as a Pearson test on |r| >= 0.1, but takes about a
-minute instead of 0.2 s.
+**Workshop workaround.** Notebook 04 (section 5) passes a four-line subclass,
+`AbsPearsonr(Pearsonr)`, whose `run_test` returns `abs(r)`, with
+`effect_size_threshold=0.1` (since 2026-12-11; before that `ci_test="pillai"`
+with 0.01). Same 9 census edges (10 with the wrong answer) in 0.1 s instead of
+about a minute; the loop asks 12 pairs instead of 11 (Married - Hours, "don't
+know"), because Pillai's residuals for the binary variables differ slightly.
 
 ### 34. `LLMPairwise` cannot answer "no direction"
 
