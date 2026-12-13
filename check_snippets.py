@@ -54,11 +54,12 @@ def main(paths):
                 with contextlib.redirect_stdout(out):
                     exec(compile(ESCAPE.sub(r"\1", body), label, "exec"), namespaces[name])
                 print(f"ok    {label}")
+                last = (label, out.getvalue())
             except Exception:
                 failed += 1
                 print(f"FAIL  {label}")
                 traceback.print_exc()
-            last = (label, out.getvalue())
+                last = None
     print(f"{blocks} code blocks, {failed} failures")
     return 1 if failed else 0
 

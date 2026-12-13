@@ -48,13 +48,14 @@
           and 162,751 cells: 10,691 unperturbed (non-targeting), 118,787 with
           one of the 622 genes knocked down, and the rest with a knockdown of
           a gene outside the 622. CausalBench keeps only knockdown cells in
-          which the target fell below the 10th percentile of control cells,
-          so every kept knockdown worked by construction. It loads with
+          which the target fell at or below the 10th percentile of control
+          cells (0 for TPX2), so every kept knockdown took by construction. It loads with
           \texttt{load\_dataset("causalbench\_k562")}.
     \item In the Whickham survey or the birth weights we could guess the hidden
           variable. Here, nobody can draw the graph: 622 genes give 193,131
           pairs, and for most of them the biology is unknown.
-    \item TPX2 and NUF2 are correlated ($r = 0.27$ in unperturbed cells).
+    \item TPX2 and NUF2 are correlated ($r = 0.27$ on the \texttt{log1p}
+          scale in unperturbed cells).
           The three graphs fit that equally well, so unperturbed cells cannot
           choose between them. Can anything? The next two slides.
   \end{itemize}
@@ -114,7 +115,7 @@ NUF2 without TPX2: -45%
         ymin=-55,ymax=8,ytick={-40,-20,0},axis lines=left,
         ylabel={Change in NUF2 (\%)},
         symbolic x coords={See,Do},xtick={See,Do},enlarge x limits=0.5,
-        xticklabels={Cells without\\TPX2,TPX2\\knocked down},
+        xticklabels={No TPX2\\detected,TPX2\\knocked down},
         xticklabel style={align=center}]
       \addplot[fill=black!30,draw=black!55] coordinates {(See,-45)};
       \addplot[visible on=<2->,fill=posgreen!55,draw=posgreen] coordinates {(Do,-2)};
@@ -154,9 +155,11 @@ NUF2 without TPX2: -45%
           cells, the 14\% with no TPX2 detected have 45\% less NUF2 than
           average.
     \item Doing: in the 212 cells where TPX2 is knocked down (TPX2 $-100\%$),
-          NUF2 changes by only $-2\%$ ($t = -0.7$). The reverse also holds:
-          knocking down NUF2 (404 cells) changes TPX2 by $+3\%$, although
-          seeing suggests $-20\%$.
+          NUF2 changes by only $-2\%$ on normalized counts ($t = -0.7$ on the
+          \texttt{log1p} scale). The reverse also holds:
+          knocking down NUF2 (404 cells) changes TPX2 by $+3\%$ on counts
+          ($t = -1.0$ on log scale), although seeing suggests $-20\%$. That
+          rules out any large causal effect between the two.
     \item Neither gene drives the other. Both are mitosis genes: in the cells
           without TPX2, every other G2/M gene is 28--60\% lower, S-phase
           genes are not lower, and the median gene changes by $-3\%$. These

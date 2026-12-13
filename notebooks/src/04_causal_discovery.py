@@ -101,9 +101,11 @@ CELLS = [
         The graph splits into the two modules: cell-cycle genes connect to cell-cycle
         genes and ribosomal genes to ribosomal genes, with no edge between them. The
         data recover the coarse structure of the biology. 9 of the 59 edges stay
-        undirected (bold on the slide "From Data: Causal Discovery"): the
-        independences do not fix their direction, and PC returns a class of graphs
-        (section 2). `return_type="dag"` picks one member of the class. That graph
+        undirected (bold on the slide "From Data: Causal Discovery"): they form a
+        3-clique and a 4-clique in the ribosome, encoding $6 \\times 24 = 144$
+        Markov-equivalent DAGs that share the same independences (section 2).
+        `return_type="dag"` picks one arbitrary member of that class; predicted
+        descendants within those cliques depend on which member is picked. That graph
         makes the knockdown predictions of section 7, and notebook 05 fits its
         parameters.
     """),
@@ -185,8 +187,11 @@ CELLS = [
         cannot or must exist (`forbidden_edges`, `required_edges`), and variables
         that nothing in the data causes (`root_nodes`). For the census we are sure of
         a time order: sex, race, country of birth and age come first; education comes
-        before marriage and working hours; income comes last. First, PC from the data
-        alone:
+        before marriage and working hours; income comes last. (Note: `Pearsonr` is a
+        fast linear approximation here—five of the eight columns are binary—and
+        `temporal_order` constrains edges *between* tiers, not *within* a tier, so
+        selection-induced edges like `Sex -> Age` can still appear unless blocked with
+        `forbidden_edges` or `root_nodes`.) First, PC from the data alone:
     """),
     code('''
         tiers = [["Sex", "Race", "Native", "Age"], ["Education"], ["Married", "Hours"], ["Income"]]
@@ -222,9 +227,11 @@ CELLS = [
         """From data alone, 4 of the 16 edges run backwards in time: working hours
         causing education and sex, income causing marriage and race. The data fix which
         variables are adjacent far better than which way the arrows point. With the
-        tiers, none of the 19 edges points back in time. The knowledge also changes which
-        variables PC conditions on, so the set of edges changes, not only their
-        directions. Discovery proposes, the expert decides."""),
+        tiers, none of the 19 edges points back in time (though edges *within* tier 0,
+        such as `Sex -> Age` from sample selection, are still allowed unless forbidden
+        explicitly). The knowledge also changes which variables PC conditions on, so
+        the set of edges changes, not only their directions. Discovery proposes, the
+        expert decides."""),
     exercise(
         """*(take-home)* Does the learned graph agree with the hand-drawn income
         graph about what to adjust for (slide "Identification From a Learned Graph" in
@@ -286,10 +293,11 @@ CELLS = [
         variable*. Nothing measured in a cell decides which drug it received, so the
         indicators have no parents; tiers (drugs first) enforce this. Every edge
         drug → protein is then causal, and the indicators help orient protein edges:
-        if a drug moves A but not its neighbour B, then B → A ← drug is a
-        v-structure. (The 8 drug indicators are mutually exclusive, so they are
-        connected among themselves; those edges carry no information.) For a fair
-        comparison, PC also runs on all cells *without* the indicators.
+        if a drug moves A and B with `drug ⟂ B | A`, Meek's rule orients
+        `drug → A → B`; if a drug moves A but not its neighbour B, then
+        `B → A ← drug` is a v-structure. (The 8 drug indicators are mutually exclusive,
+        so they are connected among themselves; those edges carry no information.) For
+        a fair comparison, PC also runs on all cells *without* the indicators.
     """),
     code('''
         pooled = pd.concat([sachs.data[proteins], flags[drugs]], axis=1)
@@ -394,13 +402,14 @@ CELLS = [
         print(f"{len(loop_graph.edges())} edges; against time:", against_time(loop_graph))
     '''),
     md("""
-        **A language model as the expert** *(optional: needs an API key)*. pgmpy's
-        `LLMPairwise` asks a language model, through LiteLLM, which of two variables
-        causes the other (slide "A Language Model as the Expert"). It sees only the
-        names and the descriptions below, never the data, and it always picks a
-        direction: it cannot answer "don't know". Set `USE_LLM = True` with a provider
-        key (for the default model, `GEMINI_API_KEY`; see the LiteLLM documentation
-        for others), then compare its graph with `loop_graph`.
+        **A language model as the expert** *(optional: needs `pip install litellm` and
+        an API key)*. pgmpy's `LLMPairwise` asks a language model, through LiteLLM,
+        which of two variables causes the other (slide "A Language Model as the
+        Expert"). It sees only the names and the descriptions below, never the data,
+        and it always picks a direction: it cannot answer "don't know". Set
+        `USE_LLM = True` with `litellm` installed and a provider key (for the default
+        model, `GEMINI_API_KEY`; see the LiteLLM documentation for others), then
+        compare its graph with `loop_graph`.
     """),
     code('''
         USE_LLM = False  # True sends the variable descriptions below to the language model
@@ -426,6 +435,8 @@ CELLS = [
         wrong = []  # <- [("Income", "Married")]
         wrong_graph = expert_in_loop(TimeOrderExpert(wrong=wrong))
         print("wrong:", ", ".join(f"{u} -> {v}" for u, v in wrong))
+        print("only with the wrong answer:", [f"{u} -> {v}" for u, v in sorted(set(wrong_graph.edges()) - set(loop_graph.edges()))])
+        print("only with the right answer:", [f"{u} -> {v}" for u, v in sorted(set(loop_graph.edges()) - set(wrong_graph.edges()))])
         ''',
         '''
         wrong = [("Income", "Married")]
@@ -471,8 +482,12 @@ CELLS = [
     md("""
         Silencing TPX2 leaves NUF2 alone, but given TPX2 the two are dependent:
         the pattern of a collider, silence_TPX2 → TPX2 ← NUF2. The NUF2 knockdown
-        shows the mirror image, silence_NUF2 → NUF2 ← TPX2. The two conclusions
-        point the TPX2-NUF2 edge in opposite directions.
+        shows the mirror image, silence_NUF2 → NUF2 ← TPX2. (Strictly, because the two
+        knockdown flags are mutually exclusive and weakly dependent, $r = -0.027,
+        p = 0.005$, the marginal test `silence_TPX2 ⟂ NUF2` passes here only because
+        the knockdown arms are a small share of the pooled cells; conditioning on
+        `silence_NUF2` closes that design path.) The two conclusions point the
+        TPX2-NUF2 edge in opposite directions.
     """),
     exercise(
         """*(live, 4 min)* Run PC with the knockdowns in the first tier. Which way
@@ -503,9 +518,10 @@ CELLS = [
         A hidden common cause fits all four tests: TPX2 ← cell-cycle phase → NUF2.
         PC assumes every common cause is measured. **FCI** (Fast Causal Inference;
         slide "FCI: Discovery That Allows Hidden Causes") does not: its output marks
-        each edge end with what the data can say, and on these data it would report
-        TPX2 ↔ NUF2, "a hidden common cause, no effect either way". FCI is not in
-        pgmpy yet.
+        each edge end with what the data can say, and on these data (with randomized
+        exogenous knockdowns) it would report TPX2 ↔ NUF2, "a hidden common cause, no
+        effect either way", alongside the design edge between the two knockdown flags.
+        FCI is not in pgmpy yet.
     """),
 
     md("""
@@ -538,9 +554,9 @@ CELLS = [
     """),
     exercise(
         """*(take-home)* pgmpy's default `score(X=...)` is the correlation score: the
-        F1 of the pairs the graph connects against the pairs correlated in the data,
-        each pair tested on its own. Add the empty graph (no edges) as a baseline:
-        what does each metric reward?""",
+        F1 of the pairs the graph marginally d-connects against the pairs correlated in
+        the data, each pair tested on its own. Add the empty graph (no edges) as a
+        baseline: what does each metric reward?""",
         '''
         candidates = {"PC": learned, "hill climbing": climbed}  # <- add an empty DAG on `genes`
         for name, g in candidates.items():
@@ -628,8 +644,12 @@ CELLS = [
         in the data, so PC turns their correlations into edges (the TPX2-NUF2 pair of
         section 6). On the ribosome both do well (graph: 30 of 43; correlation: 55 of
         72), but so would a guess: 65 of the 90 ribosomal pairs respond, because
-        silencing a small-subunit protein (RPS) lowers all nine other ribosomal genes.
-        A better
+        silencing any small-subunit protein (RPS) lowers all nine other ribosomal
+        genes. That means at least $65 - 45 = 20$ pairs respond in *both* directions
+        (cyclic co-dependence in ribosome assembly). No 10-node DAG can have more than
+        $\\binom{10}{2} = 45$ ancestor–descendant pairs (and PC's 43 depends slightly
+        on which of its 144 equivalent DAGs `return_type="dag"` chose), whereas
+        symmetric correlation predicts both directions. A better
         score is not a more accurate graph, and causal methods need not beat
         non-causal ones on real data: check against interventions, not only
         scores."""),
@@ -653,10 +673,11 @@ CELLS = [
         print(adjacency["cm"].to_string())
     '''),
     md("""
-        `score(true_graph=...)` needs the same nodes in both graphs, and SHD and the
-        orientation matrix need DAGs. For the three graphs of section 4 we therefore
-        keep the protein part and orient their undirected edges arbitrarily with
-        `to_dag()`:
+        `score(true_graph=...)` needs the same nodes in both graphs, and
+        `OrientationConfusionMatrix` needs DAGs (SHD accepts PDAGs too in pgmpy dev).
+        For the three graphs of section 4 we keep the protein part and orient their
+        undirected edges arbitrarily with `to_dag()` (note that for DAGs, orientation
+        precision and recall are equal because both restrict to shared adjacencies):
     """),
     code('''
         def protein_dag(pdag):
@@ -695,8 +716,9 @@ CELLS = [
         "Discovery Inside a scikit-learn Pipeline" in `appendix/backup_slides.tex`): `fit`, `score`,
         `get_params`/`set_params`, `clone`. They can be the last step of a
         `Pipeline` and be tuned with `GridSearchCV`, which scores each candidate on
-        held-out folds. The raw Sachs intensities (`sachs_continuous`, same cells)
-        are skewed, so the pipeline log-transforms them before PC.
+        held-out folds. The raw Sachs intensities (`sachs_continuous`, same cells before
+        the pre-jittering/scaling of `sachs_mixed`, so edge counts at a given $\\alpha$
+        differ slightly) are skewed, so the pipeline log-transforms them before PC.
     """),
     code('''
         raw = load_dataset("sachs_continuous").data.loc[unperturbed.values]
@@ -712,31 +734,33 @@ CELLS = [
               "| SHD to consensus:", search.best_estimator_[-1].score(true_graph=consensus))
     '''),
     exercise(
-        """*(take-home)* Tune with Fisher's C instead (a custom scorer), and compute
-        the SHD to the consensus graph for every significance level. Does the data
-        metric pick the graph closest to the consensus? (`Pipeline.score` does not
+        """*(take-home)* Tune with held-out BIC instead (a custom scorer using
+        `StructureScore('bic-g')`; unlike a goodness-of-fit p-value such as Fisher's C,
+        BIC is a proper penalized log-likelihood score for model selection), and
+        compute the SHD to the consensus graph for every significance level. Does the
+        data metric pick the graph closest to the consensus? (`Pipeline.score` does not
         pass a `metric` on to PC, so call the last step directly.)""",
         '''
-        def fisher_c(estimator, X, y=None):
+        def bic_scorer(estimator, X, y=None):
             Xt = estimator[:-1].transform(X)  # everything before PC
-            return estimator[-1].score(X=Xt)  # <- metric=FisherC(ci_test="pearsonr", show_progress=False)
+            return estimator[-1].score(X=Xt)  # <- metric="structure_score"
 
-        search_c = GridSearchCV(pipe, {"pc__significance_level": [1e-4, 1e-2, 0.2]},
-                                cv=KFold(5, shuffle=True, random_state=0), scoring=fisher_c).fit(raw)
-        print("selected:", search_c.best_params_)
+        search_b = GridSearchCV(pipe, {"pc__significance_level": [1e-4, 1e-2, 0.2]},
+                                cv=KFold(5, shuffle=True, random_state=0), scoring=bic_scorer).fit(raw)
+        print("selected:", search_b.best_params_)
         ''',
         '''
-        def fisher_c(estimator, X, y=None):
+        def bic_scorer(estimator, X, y=None):
             Xt = estimator[:-1].transform(X)  # everything before PC
-            return estimator[-1].score(X=Xt, metric=FisherC(ci_test="pearsonr", show_progress=False))
+            return estimator[-1].score(X=Xt, metric="structure_score")
 
         levels = [1e-4, 1e-3, 1e-2, 0.05, 0.1, 0.2]
-        search_c = GridSearchCV(pipe, {"pc__significance_level": levels},
-                                cv=KFold(5, shuffle=True, random_state=0), scoring=fisher_c).fit(raw)
-        print("selected:", search_c.best_params_)
-        for alpha, mean_p in zip(levels, search_c.cv_results_["mean_test_score"]):
+        search_b = GridSearchCV(pipe, {"pc__significance_level": levels},
+                                cv=KFold(5, shuffle=True, random_state=0), scoring=bic_scorer).fit(raw)
+        print("selected:", search_b.best_params_)
+        for alpha, mean_bic in zip(levels, search_b.cv_results_["mean_test_score"]):
             fitted = pipe.set_params(pc__significance_level=alpha).fit(raw)
-            print(f"alpha {alpha:<7} mean Fisher's C p {mean_p:.3f}, "
+            print(f"alpha {alpha:<7} mean held-out BIC {mean_bic:8,.1f}, "
                   f"{len(fitted[-1].causal_graph_.edges())} edges, "
                   f"SHD {fitted[-1].score(true_graph=consensus)}")
         ''',
@@ -757,8 +781,8 @@ CELLS = [
         the two paths cancel.
     """),
     exercise(
-        """Is pill use associated with thrombosis overall? And among women who are
-        not pregnant?""",
+        """*(take-home)* Is pill use associated with thrombosis overall? And among women
+        who are not pregnant?""",
         '''
         rng = np.random.default_rng(2)
         n = 2_000_000
@@ -782,7 +806,9 @@ CELLS = [
         ''',
         """Overall the risks are equal (about 0.026): the direct effect (+0.014) and the
         effect through pregnancy ($-0.35 \\times 0.04 = -0.014$) cancel, so PC would
-        drop the edge Pill → Thrombosis. Among non-pregnant women the pill more than
+        drop the edge Pill → Thrombosis (and because `Pregnancy` is not in the
+        separating set `{}`, PC would even orient a false collider
+        `Pill → Pregnancy ← Thrombosis`!). Among non-pregnant women the pill more than
         doubles the risk (0.024 vs 0.010). Exact cancellations are rare, but near
         cancellations with small samples are not: a missing edge in a learned graph
         is a claim to check, like any other."""),

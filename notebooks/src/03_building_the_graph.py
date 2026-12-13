@@ -148,7 +148,7 @@ CELLS = [
         """As constructed, each knockdown silences its target: TPX2 is not detected in any of the 212
         TPX2-knockdown cells (−100%; it is detected in 86% of control cells), and
         RPS6 drops by 95%. The median over the 19 genes is −95%. Partly by
-        construction: CausalBench keeps only cells in which the target fell below the
+        construction: CausalBench keeps cells in which the target fell at or below the
         10th percentile of control cells. The knockdowns are interventions on single
         genes; the other 18 genes show what responds."""),
 
@@ -179,10 +179,10 @@ CELLS = [
             "Age": a["age"],
             "Sex": (a["sex"] == "Female").astype(int),               # 1 = female
             "Race": (a["race"] == "White").astype(int),              # 1 = white
-            "Native": (a["nat-count"] == "United-States").astype(int),  # 1 = born in the US
+            "Native": (a["nat-count"] == "United-States").astype(int),  # 1 = US (583 missing -> 0)
             "Education": a["educ-num"],                              # 1 (preschool) to 16 (doctorate)
             "Married": (a["mar-stat"] == "Married-civ-spouse").astype(int),
-            "Occupation": a["occup"].astype(str).fillna("unknown"),  # 1,843 not recorded
+            "Occupation": a["occup"].astype("string").fillna("unknown"),  # 1,843 not recorded
             "Hours": a["hrs-wk"],                                    # hours worked per week
             "Income": (a["Income"] == ">50K").astype(int),           # 1 = income > $50K
         })
@@ -252,7 +252,7 @@ CELLS = [
         can check it. `Occupation` has 15 categories, so we use a test for mixed data:
         Pillai's trace (Ankan and Textor, AAAI 2023), from `pgmpy.ci_tests`. Called
         with `X`, `Y` and the conditioning set `Z`, it returns `True` if the data are
-        compatible with the independence at the 5% level. The third claim:
+        compatible with the independence at the 5% level. Checking one of the three claims:
     """),
     code('''
         inc = income[list(income_graph.nodes())].astype({"Occupation": "category"})
@@ -262,15 +262,18 @@ CELLS = [
     '''),
     md("""
         Rejected: the graph is wrong somewhere. Had the test passed, the graph would
-        survive but not be proven: another graph may imply the same independences, or
-        the test may lack power. A test can reject a graph, never prove it.
+        survive but not be proven: another graph may imply the same independences, a
+        hidden common cause between adjacent nodes leaves all implied independences
+        unchanged, or the test may lack power (or miss nonlinear dependence). A test
+        can reject a graph, never prove it.
     """),
 
     md("""
         ## 6. Checking the income graph against data
 
-        `ImpliedCIs` finds every independence a graph implies, one per missing arrow,
-        and tests each with the chosen CI test:
+        `ImpliedCIs` finds a minimal basis of conditional independences implied by the
+        graph (one per missing arrow; other implied independences follow from them) and
+        tests each with the chosen CI test:
     """),
     code('''
         income_tests = ImpliedCIs(ci_test="pillai", show_progress=False).evaluate(
@@ -280,8 +283,8 @@ CELLS = [
     md("""
         All three claims are rejected. With 32,561 people, even negligible
         dependences are significant, so look at the *size* of each dependence too:
-        every pgmpy CI test stores an effect size after it runs (how strong the
-        dependence is, not a causal effect).
+        every pgmpy CI test stores an effect size after it runs (here partial $\\eta^2$:
+        how strong the dependence is, not a causal effect).
     """),
     code('''
         for u, v, z in income_tests[["u", "v", "cond_vars"]].itertuples(index=False):
@@ -312,9 +315,11 @@ CELLS = [
         in the UCI documentation), and in 1994 fewer older women were in paid work.
         Selecting on a common *effect* of age and sex, a collider, most likely creates
         the dependence. Women's and men's mean education levels differ by 0.07 (10.036
-        vs. 10.103; effect size 0.0002): tiny on average, so we keep the graph for now
-        and revisit it. Notebook 05's simulation check shows where the difference hides
-        (the highest education levels) and adds `Sex → Education`."""),
+        vs. 10.103; effect size 0.0002): tiny on average because `Education` is coded
+        numerically here, so Pillai's trace tests only the difference in means. We keep
+        the graph for now and revisit it: notebook 05 treats `Education` as 16 discrete
+        levels, and its simulation check exposes where the sex difference hides (the
+        highest education levels) and adds `Sex → Education`."""),
 
     md("""
         ## 7. By hand: the marketing graph
@@ -322,9 +327,11 @@ CELLS = [
         The same steps for the email experiment. Time order does most of the work.
         Purchase history, recency and whether the customer is new were recorded
         *before* the email; the email was assigned by lot, so no arrow points into it;
-        a purchase needs a website visit first. All variables are numeric, so a
-        partial-correlation test (`pearsonr`) will do; past spending is skewed, so it
-        enters as its logarithm.
+        a purchase needs a website visit first. All variables are numeric, so a fast
+        partial-correlation test (`pearsonr`) gives a linear approximation (4 of the 6
+        variables are binary and `conversion` is always 0 when `visit = 0`, so treat
+        borderline p-values with care); past spending is skewed, so it enters as its
+        logarithm.
     """),
     code('''
         mkt["log_history"] = np.log(mkt.history)
@@ -348,7 +355,8 @@ CELLS = [
     exercise(
         """*(live, 5 min)* One implied independence fails at the 5% level. Add the
         arrow it points to, then compare the whole graph before and after with
-        Fisher's C test (one p-value that combines all implied independences).""",
+        Fisher's C test (a global p-value combining Shipley's d-separation basis of
+        implied independences).""",
         '''
         fixed = marketing.copy()
         # <- add the missing arrow: fixed.add_edge("...", "...")
@@ -366,12 +374,18 @@ CELLS = [
               .evaluate(X=m, causal_graph=fixed).round(3).to_string())
         ''',
         """The weakest test is `log_history ⟂ conversion | visit` (p = 0.011; borderline
-        among 7 tests, and Fisher's C over all of them gives 0.070): among
-        customers who visited, big past spenders buy more often. Adding
-        `log_history → conversion` raises Fisher's C from p = 0.070 to p = 0.36,
-        and every remaining implied independence passes.
+        among 7 tests—it would not clear a Bonferroni cutoff of 0.05/7 = 0.007, and
+        Fisher's C over Shipley's parent-union basis gives p = 0.070, which does not
+        reject at 5%). Note that `FisherC` uses parent-union conditioning sets (so the
+        basis p-values are independent under the null), rather than directly pooling
+        the 7 minimal-separator p-values printed by `ImpliedCIs` above. Still, domain
+        knowledge agrees: among customers who visited, big past spenders buy more
+        often. Adding `log_history → conversion` raises Fisher's C from p = 0.070 to
+        p = 0.36 (on the same data, so treat the post-edit jump cautiously), and every
+        remaining implied independence passes.
         Note what passing does *not* show: a graph can pass every test and still be
-        wrong, because Markov-equivalent graphs imply the same independences."""),
+        wrong, because Markov-equivalent graphs imply the same independences (and
+        hidden confounders between linked nodes change none of them)."""),
 
     md("""
         ## Take-home

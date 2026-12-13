@@ -44,7 +44,7 @@
 
 
 % the two estimation routes of Part 2 (design doc, "Framing for Part 2"), drawn on the
-% smoking graph that the next slide queries
+% revised income graph (with Age -> Occupation, Sex -> Education)
 \begin{frame}{Two Routes From a Model to a Number}
 \centering
 % both panels on Part 2's income graph (with Age -> Occupation, Sex -> Education):
@@ -86,10 +86,9 @@
           binned. When the model is right, it is the most precise.
     \item Route 2, estimators of one effect, from regression to double ML:
           they need only a valid adjustment set from the graph (here
-          \{Age, Sex\}, plus race and country of birth, which keeps it
-          valid) and learn the rest from the data, flexibly with
+          \{Age, Sex\}) and learn the rest from the data, flexibly with
           machine-learning models. One number per fit. For the education
-          effect: 0.048 per level from the fitted network (Part 1), 0.050
+          effect: 0.048 per level from the fitted network (Part 1), 0.051
           from double ML (notebook 06). (Double ML
           supports valid confidence intervals in theory; pgmpy's estimator
           returns the point estimate only.)
@@ -148,7 +147,7 @@ P(died | do(smoker = 0)) = 0.256
           million draws. Every term came from a fitted table, so the answer
           trusts all of them.
     \item The same call works for any fitted discrete network: the targeted
-          email campaign in the notebook gives 0.059 with past spending in 8
+          email campaign in the notebook gives 0.057 with past spending in 8
           bins, against the experiment's 0.061.
   \end{itemize}
 }
@@ -156,42 +155,135 @@ P(died | do(smoker = 0)) = 0.256
 
 \begin{frame}{Estimators}
 \begin{columns}[c]
-\begin{column}{0.48\textwidth}
-  \plan{6.3}{
-    \item Regression adjustment
-    \item Inverse propensity weighting
-    \item ML-based: g-computation with boosting, double ML
-    \item Same adjustment set, different estimators
-  }
+\begin{column}{0.53\textwidth}
+  \renewcommand{\arraystretch}{1.28}
+  \setlength{\tabcolsep}{3.5pt}
+  {\scriptsize
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    \textbf{Estimator} & \textbf{Models} & \textbf{Watch out for} \\
+    \midrule
+    Regression & linear $E[Y \mid X, Z]$ & misses nonlinearity \\
+    \visible<2->{G-comp.\ (ML)} & \visible<2->{flexible $\hat{E}[Y \mid X, Z]$} & \visible<2->{regularization bias} \\
+    \visible<2->{IPW} & \visible<2->{propensity $P(X \mid Z)$} & \visible<2->{poor overlap (positivity)} \\
+    \visible<3->{\textcolor{mpurp}{\textbf{Double ML}}} & \visible<3->{both + cross-fitting} & \visible<3->{still needs valid $Z$} \\
+    \bottomrule
+  \end{tabular}}
 \end{column}
-\begin{column}{0.48\textwidth}
+\begin{column}{0.44\textwidth}
   \centering
-  \figplaceholder{6}{Estimator code snippet}
+  \begin{tikzpicture}[api/.style={draw=mblue!70,fill=mblue!5,rounded corners=3pt,thick,
+                                  text width=4.4cm,align=left,inner sep=5pt,font=\scriptsize}]
+    \node[var,text width=4.4cm,align=center,draw=posgreen!80,fill=posgreen!8,font=\scriptsize] (z) at (0,2.2)
+      {\textbf{Graph roles}\\[-1pt]\texttt{exposures}, \texttt{outcomes}, \texttt{adjustment}};
+    \node[api] (n) at (0,0.75)
+      {\textbf{\texttt{NaiveAdjustmentRegressor}}\\
+       linear or ML outcome model\\[-1pt]
+       \texttt{.fit(X, y)} \quad (sklearn API)};
+    \node[api,draw=mpurp!80,fill=mpurp!6,visible on=<3->] (d) at (0,-0.95)
+      {\textbf{\texttt{DoubleMLRegressor}}\\
+       cross-fitted outcome + treatment\\[-1pt]
+       \texttt{nuisance\_estimators=...}};
+    \draw[->,thick,black!45] (z) -- (n);
+    \draw[->,thick,mpurp!70,visible on=<3->] (n) -- (d);
+  \end{tikzpicture}
 \end{column}
 \end{columns}
-\end{frame}
 
-% merged with "Income: Estimating the Effect of Education" (cut_for_length.tex)
-\begin{frame}{Estimates With and Without a Ground Truth}
-\centering
-\figplaceholder{7.2}{Forest plot. Marketing: naive, regression, IPW, boosting, double ML, fitted network vs.\ the experiment (vertical line). Income: naive, regression, double ML and the fitted network, no line.}
-
-\vspace{0.6em}
-\plan{11}{
-  \item Marketing: naive 0.106; adjusted 0.051--0.061; experiment 0.061
-  \item Income: 0.048--0.054 per level; no ground truth
-  \item Agreement is not validation: all assume the same graph
-}
+\vspace{0.7em}
+\visible<4->{\takeaway{Same adjustment set $Z$, different ways to model the data}}
+\source{Double ML: V. Chernozhukov et al., \emph{Double/debiased machine learning for treatment and structural parameters}, Econometrics J.\ 2018.}
 
 \note{
   \begin{itemize}
-    \item Marketing: naive 0.106; regression 0.060, IPW 0.058, g-computation
-          with boosting 0.051, double ML 0.061, fitted network 0.059; the
-          experiment 0.061 (95\% CI 0.055--0.066).
-    \item Income: naive 0.056, regression 0.054 per level, double ML
-          0.050, fitted network 0.048 (notebook 06, sections 10--11). No
-          experiment: every number rests on its graph, and they agree because
-          they share it, not because it is right.
+    \item Route 2 estimators all take the \emph{same} valid adjustment set $Z$
+          from identification; they differ only in how they learn from data.
+    \item Regression adjustment fits a linear model of $Y$ on $X$ and $Z$:
+          fast and transparent, but assumes linearity.
+    \item G-computation replaces the linear model with a flexible ML model
+          (e.g.\ gradient boosting) and averages predictions with $X=1$ vs.\
+          $X=0$. Regularization can shrink the treatment effect (we see 0.051
+          vs.\ 0.061 on the next slide).
+    \item Inverse propensity weighting (IPW) models the treatment assignment
+          $P(X \mid Z)$ instead and reweights the two groups so they look
+          alike. It requires \emph{positivity} (overlap): if some customer
+          types almost never go un-emailed, weights blow up.
+    \item Double ML models both outcome and treatment with ML and uses
+          cross-fitting + residualization so first-order nuisance errors
+          cancel. In pgmpy, \texttt{NaiveAdjustmentRegressor} and
+          \texttt{DoubleMLRegressor} read the adjustment set directly from the
+          graph's roles.
+  \end{itemize}
+}
+\end{frame}
+
+% merged with "Income: Estimating the Effect of Education" (cut_for_length.tex)
+% numbers: notebooks/src/06_inference.py (sections 8-11; targeted campaign & 5-node income graph)
+\begin{frame}{Estimates With and Without a Ground Truth}
+\begin{columns}[T]
+\begin{column}{0.51\textwidth}
+  \centering
+  {\footnotesize\textbf{Marketing:} email $\to$ visit (targeted subsample)}\\[0.2em]
+  \begin{tikzpicture}
+    \begin{axis}[width=6.2cm,height=4.8cm,xmin=0.04,xmax=0.115,
+        ymin=0.5,ymax=6.5,ytick={1,...,6},
+        yticklabels={fitted network,double ML,g-comp.\ (boost),IPW,regression,naive},
+        xlabel={effect on visit rate},
+        xtick={0.05,0.07,0.09,0.11},
+        xticklabel style={/pgf/number format/fixed,/pgf/number format/precision=2},
+        scaled x ticks=false,axis x line=bottom,axis y line=left,
+        tick label style={font=\scriptsize},label style={font=\footnotesize},clip=false]
+      % experiment 95% CI band and truth line
+      \fill[posgreen,opacity=0.16] (axis cs:0.0554,0.5) rectangle (axis cs:0.0663,6.5);
+      \draw[posgreen,thick,dashed] (axis cs:0.0609,0.5) -- (axis cs:0.0609,6.5);
+      \node[anchor=south,font=\scriptsize,text=posgreen] at (axis cs:0.0609,6.55) {experiment 0.061};
+      \addplot[only marks,mark=*,mark size=2.6pt,mred] coordinates {(0.1059,6)};
+      \addplot[only marks,mark=*,mark size=2.6pt,mblue] coordinates {(0.0598,5) (0.0583,4) (0.0572,1)};
+      \addplot[only marks,mark=*,mark size=2.6pt,mpurp] coordinates {(0.0514,3) (0.0602,2)};
+    \end{axis}
+  \end{tikzpicture}
+\end{column}
+\begin{column}{0.47\textwidth}
+  \centering
+  \visible<2->{%
+  {\footnotesize\textbf{Income:} education $\to$ $>$\$50K ($\{$Age, Sex$\}$)}\\[0.2em]
+  \begin{tikzpicture}
+    \begin{axis}[width=5.6cm,height=4.8cm,xmin=0.04,xmax=0.062,
+        ymin=0.5,ymax=4.5,ytick={1,...,4},
+        yticklabels={fitted network,double ML,regression,naive},
+        xlabel={effect per education level},
+        xtick={0.045,0.050,0.055,0.060},
+        xticklabel style={/pgf/number format/fixed,/pgf/number format/precision=3},
+        scaled x ticks=false,axis x line=bottom,axis y line=left,
+        tick label style={font=\scriptsize},label style={font=\footnotesize},clip=false]
+      \addplot[only marks,mark=*,mark size=2.6pt,mred] coordinates {(0.0557,4)};
+      \addplot[only marks,mark=*,mark size=2.6pt,mblue] coordinates {(0.0541,3) (0.0478,1)};
+      \addplot[only marks,mark=*,mark size=2.6pt,mpurp] coordinates {(0.0506,2)};
+      \node[font=\scriptsize,text=black!45,align=center] at (axis cs:0.0585,1.2) {no ground\\truth line};
+    \end{axis}
+  \end{tikzpicture}}
+\end{column}
+\end{columns}
+
+\vspace{0.3em}
+\visible<3->{\takeaway{Agreement is not validation: all adjusted estimates assume the same graph}}
+
+\note{
+  \begin{itemize}
+    \item Marketing (left): the naive comparison (0.106) is 74\% too high.
+          With the valid adjustment set \{log\_history, recency\}, every
+          adjusted estimator moves to the experiment's neighbourhood (green
+          band: 0.061, 95\% CI 0.055--0.066): regression 0.060, IPW 0.058,
+          double ML 0.061, fitted network 0.057 (8 bins, with
+          \texttt{recency $\to$ history\_bin}). Boosting g-computation (0.051)
+          falls slightly low from regularization shrinkage---precisely the bias
+          double ML removes.
+    \item Income (right): using the 5-node graph's valid adjustment set
+          \{Age, Sex\} (notebook 06, sections 10--11): naive 0.056, regression
+          0.054, double ML 0.051, fitted network 0.048 per level.
+    \item Notice what is missing on the right: the green line. Without an
+          experiment, estimators agreeing around 0.05 tells us only that they
+          share the same graph (no hidden ability), not that the graph is right.
   \end{itemize}
 }
 \end{frame}
@@ -205,12 +297,13 @@ P(died | do(smoker = 0)) = 0.256
       xmin=0.5,xmax=16.5,ymin=0,ymax=0.7,xtick={1,4,9,13,16},
       xticklabels={1,4,HS 9,BA 13,16},ytick={0,0.2,0.4,0.6},
       xlabel={education level $e$},ylabel={$P(\text{Income} > 50\text{K} \mid \cdo(e))$},
+      legend cell align=left,
       legend style={draw=none,font=\footnotesize,at={(0.03,0.97)},anchor=north west}]
     \addplot[thick,mblue,mark=*,mark size=1.6pt] coordinates {
       (1,0.000) (2,0.027) (3,0.045) (4,0.049) (5,0.052) (6,0.074) (7,0.072) (8,0.106)
       (9,0.161) (10,0.224) (11,0.260) (12,0.259) (13,0.394) (14,0.468) (15,0.585) (16,0.588)};
     \addlegendentry{fitted census network}
-    \addplot[visible on=<2->,thick,black!40,domain=1:16,samples=2] {0.240 + 0.0539*(x - 10.13)};
+    \addplot[visible on=<2->,thick,black!40,domain=1:16,samples=2] {0.240 + 0.0541*(x - 10.13)};
     \only<2->{\addlegendentry{one slope: 0.054 per level}}
   \end{axis}
 \end{tikzpicture}
@@ -221,14 +314,19 @@ P(died | do(smoker = 0)) = 0.256
   \begin{itemize}
     \item The census network of Part 1, asked the do-question at every
           education level: one fit, sixteen queries.
-    \item Regression gives one number, 0.054 per level (grey line, drawn
-          through the curve's weighted mean); double ML gives 0.050. The curve shows
-          where the effect is: almost flat before high school, steep after.
+    \item Linear regression gives one number, 0.054 per level (grey line,
+          drawn through the curve's weighted mean); double ML gives 0.051. The
+          curve shows where the effect is: almost flat before high school,
+          steep after (note \texttt{educ-num} is an ordinal credential code,
+          so 11--12 are two associate degrees and 15--16 are professional
+          school vs.\ doctorate; flexible Route 2 models with categorical
+          \texttt{C(Education)} can estimate the curve too).
     \item The network's own weighted slope is 0.048. It differs from the
-          regression's 0.054 because its graph leaves out race and country of
-          birth, it cuts age into four groups, and it weights the levels
-          differently. Which number to trust depends on which model to
-          trust: the point of the previous slides.
+          regression's 0.054 because it cuts age into four groups, drops the
+          1,843 rows with unknown occupation, enforces Age $\ci$ Sex in its
+          joint distribution, and weights the levels differently. Which number
+          to trust depends on which model to trust: the point of the previous
+          slides.
     \item All of these slopes assume no common cause of education and
           income outside the adjustment set, ability for one. How strong
           would one have to be? Next.
@@ -256,8 +354,8 @@ P(died | do(smoker = 0)) = 0.256
 \end{column}
 \begin{column}{0.52\textwidth}
   \begin{block}<2->{Cornfield condition}
-    If a binary hidden factor $U$ fully explains the observed relative
-    risk $\mathit{RR}$ of $X$ on $Y$, then
+    If a binary hidden factor $U$ fully explains an observed relative
+    risk $\mathit{RR} > 1$ of $X$ on $Y$, then
     \[ \frac{P(U{=}1 \mid X{=}1)}{P(U{=}1 \mid X{=}0)} \;\geq\; \mathit{RR}. \]
   \end{block}
 \end{column}
@@ -271,7 +369,7 @@ P(died | do(smoker = 0)) = 0.256
   \begin{itemize}
     \item Every estimate so far rests on the graph. What if a common cause
           is missing from it? Back to Fisher's gene from ``Hidden Common
-          Causes'' in Part 1, and from the front door a few minutes ago: Cornfield and colleagues answered Fisher without measuring
+          Causes'' in Section 2, and from the front door a few minutes ago: Cornfield and colleagues answered Fisher without measuring
           any gene. Smokers had about nine times the lung-cancer risk of
           non-smokers.
     \item For a hidden factor to explain all of that, it would have to be
@@ -287,28 +385,83 @@ P(died | do(smoker = 0)) = 0.256
 }
 \end{frame}
 
+% Cinelli & Hazlett (2020) analytic contour plot for Marketing without recency
+% (beta_hat = 0.084480, se*sqrt(df) = 0.873319, RV = 0.0922; notebooks/src/06_inference.py §13)
 \begin{frame}{Sensitivity Analysis}
 \begin{columns}[c]
-\begin{column}{0.48\textwidth}
+\begin{column}{0.51\textwidth}
   \centering
-  \figplaceholder{6}{Sensitivity contour plot}
+  {\footnotesize Marketing with \texttt{recency} hidden ($\hat\beta = 0.085$, truth $0.061$)}\\[0.2em]
+  \begin{tikzpicture}
+    \begin{axis}[width=6.3cm,height=4.4cm,axis lines=left,
+        xmin=0,xmax=0.40,ymin=0,ymax=0.020,
+        xtick={0,0.1,0.2,0.3,0.4},ytick={0,0.005,0.010,0.015,0.020},
+        yticklabel style={/pgf/number format/fixed,/pgf/number format/precision=3},
+        scaled y ticks=false,
+        xlabel={confounder partial $R^2$ with treatment},
+        ylabel={confounder partial $R^2$ with outcome},
+        tick label style={font=\scriptsize},label style={font=\footnotesize},clip=true]
+      % exact contours: R2_Y = ((0.08448 - c) / 0.87332)^2 * (1 - x) / x
+      \addplot[black!35,thick,domain=0.03:0.40,samples=60] {((0.08448-0.06)/0.87332)^2 * (1-x)/x};
+      \addplot[black!35,thick,domain=0.10:0.40,samples=60] {((0.08448-0.04)/0.87332)^2 * (1-x)/x};
+      \addplot[black!35,thick,domain=0.20:0.40,samples=60] {((0.08448-0.02)/0.87332)^2 * (1-x)/x};
+      \addplot[mred,very thick,dashed,domain=0.31:0.40,samples=40] {(0.08448/0.87332)^2 * (1-x)/x};
+      \node[font=\scriptsize,text=black!55,fill=white,inner sep=1pt] at (axis cs:0.065,0.0145) {0.06};
+      \node[font=\scriptsize,text=black!55,fill=white,inner sep=1pt] at (axis cs:0.155,0.0165) {0.04};
+      \node[font=\scriptsize,text=black!55,fill=white,inner sep=1pt] at (axis cs:0.275,0.0165) {0.02};
+      \node[font=\scriptsize,text=mred,fill=white,inner sep=1pt] at (axis cs:0.355,0.0175) {\textbf{0}};
+      % actual recency and 1x history benchmark
+      \addplot[visible on=<2->,only marks,mark=*,mark size=2.4pt,posgreen] coordinates {(0.2327,0.00263)};
+      \node[visible on=<2->,anchor=east,align=right,font=\scriptsize,text=posgreen,fill=white,inner sep=1pt] at (axis cs:0.218,0.0026) {recency\\(actual): 0.060};
+      \addplot[visible on=<2->,only marks,mark=*,mark size=2.4pt,mblue] coordinates {(0.3230,0.00481)};
+      \node[visible on=<2->,anchor=south east,font=\scriptsize,text=mblue,align=right,fill=white,inner sep=1pt] at (axis cs:0.395,0.0056) {1$\times$ history:\\0.043};
+    \end{axis}
+  \end{tikzpicture}
 \end{column}
-\begin{column}{0.48\textwidth}
-  \plan{6.3}{
-    \item How strong must an unmeasured confounder be to overturn the conclusion?
-    \item Strength relative to observed covariates (benchmarking)
-    \item Marketing: hide recency and see whether the analysis warns us; income: how robust?
-    \item Robustness value and benchmarks (Cinelli and Hazlett, \emph{JRSS-B} 2020)
-  }
+\begin{column}{0.46\textwidth}
+  \begin{itemize}
+    \item Parameterize hidden $Z$ by two partial $R^2$ values
+    \item \textbf{Robustness value (RV):} equal strength that kills the effect
+    \item<2-> Marketing (hide recency): $\mathrm{RV} = 0.09$; $1\times$ history brackets recency
+    \item<3-> Income: $\mathrm{RV} = 0.30$; $1\times$ age barely moves it (0.054 $\to$ 0.053)---but is ability like age?
+  \end{itemize}
 \end{column}
 \end{columns}
+
+\vspace{0.3em}
+\visible<4->{\takeaway{Sensitivity analysis turns ``there may be confounding'' into a concrete threshold}}
+\source{C. Cinelli and C. Hazlett, \emph{Making sense of sensitivity: extending omitted variable bias}, JRSS-B 82(1):39--67, 2020.}
+
+\note{
+  \begin{itemize}
+    \item Cinelli and Hazlett (2020) generalize Cornfield's question to linear
+          regression. Any omitted confounder $Z$ is summarized by two partial
+          $R^2$ numbers: how much residual variance of the treatment it
+          explains ($R^2_{D \sim Z \mid X}$) and how much residual variance of
+          the outcome ($R^2_{Y \sim Z \mid D, X}$).
+    \item Each contour shows the bias-adjusted estimate; the dashed red curve
+          is where the estimate hits zero. The \emph{robustness value} (RV) is
+          the strength, equal on both axes, that brings the effect to zero.
+    \item Left, a test where we know the answer: hide \texttt{recency} in the
+          targeted campaign. Without it, the estimate jumps to 0.085 (39\% too
+          high; RV = 0.09). Benchmarking a hidden confounder as strong as
+          \texttt{log\_history} gives 0.043 (blue dot); actual recency (green
+          dot) sits right on the 0.060 contour, matching the experiment (0.061).
+    \item Right, Income (\{Age, Sex\}): RV = 0.30---a hidden cause must
+          explain 30\% of the residual variance of both education and income
+          to kill the effect. Benchmarking against observed age barely moves
+          it (0.054 $\to$ 0.053), because age explains under 1\% of education.
+          Whether ability reaches 30\% is a domain judgment, not a statistical
+          one.
+  \end{itemize}
+}
 \end{frame}
 
 % notebook: notebooks/src/06_inference.py, sections 8-13
 \begin{frame}{Hands-On: Estimation and Sensitivity}
 \centering
 \handson{06\_inference.ipynb}{
-  \item \S8--10: targeted campaign, four estimators vs.\ the experiment
+  \item \S8--10: targeted campaign, five estimators vs.\ the experiment
   \item \S10--11: education $\to$ income, no ground truth
   \item \S13: robustness value and benchmarks for both
   \item Later (\S12): Cornfield's question as an E-value
@@ -318,14 +471,14 @@ P(died | do(smoker = 0)) = 0.256
   \begin{itemize}
     \item Live (about 12 minutes). Experiment 0.061 (95\% CI 0.055--0.066);
           naive 0.106, regression 0.060, IPW 0.058, g-computation with
-          boosting 0.051, double ML 0.061, fitted network 0.059 (8 bins;
-          0.053--0.059 for 4 to 32 bins).
-    \item Hiding recency: estimate 0.084, robustness value 0.09; a
+          boosting 0.051, double ML 0.061, fitted network 0.057 (8 bins;
+          0.051--0.059 for 4 to 32 bins).
+    \item Hiding recency: estimate 0.085 (0.0845), robustness value 0.09; a
           confounder as strong as past spending gives 0.043, recency's actual
           strength gives 0.060.
-    \item Education: 0.054 per level (double ML 0.050, fitted network
-          0.048), robustness value
-          0.30; every observed covariate explains under 1\% of education.
+    \item Education (\{Age, Sex\}): 0.054 per level (double ML 0.051, fitted
+          network 0.048), robustness value 0.30; observed covariates explain
+          under 1\% of education.
   \end{itemize}
 }
 \end{frame}

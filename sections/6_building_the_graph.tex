@@ -11,24 +11,23 @@
 \vspace{0.6em}
 \begin{tikzpicture}[route/.style={stage,minimum height=1.1cm,text width=3.1cm},
                     lbl/.style={anchor=east,font=\footnotesize\bfseries,text=black!55}]
-  \node[lbl,visible on=<2->] at (-1.95,0) {graph};
-  \node[route,visible on=<2->] (k) at (0,0) {\textbf{By hand}\\[1pt]domain knowledge};
-  \node[route,visible on=<3->] (c) at (4.4,0) {\textbf{Combined}\\[1pt]knowledge + data};
-  \node[route,visible on=<3->] (d) at (8.8,0) {\textbf{From data}\\[1pt]causal discovery};
-  \node[ann,font=\footnotesize,visible on=<2->] at (0,-0.85) {marketing, income};
-  \node[ann,font=\footnotesize,visible on=<3->] at (4.4,-0.85) {census, knockdowns};
-  \node[ann,font=\footnotesize,visible on=<3->] at (8.8,-0.85) {genes};
-  \begin{scope}[visible on=<4->]
+  \node[lbl,visible on=<1->] at (-1.95,0) {graph};
+  \node[route,visible on=<1->] (k) at (0,0) {\textbf{By hand}\\[1pt]domain knowledge};
+  \node[route,visible on=<2->] (c) at (4.4,0) {\textbf{Combined}\\[1pt]knowledge + data};
+  \node[route,visible on=<2->] (d) at (8.8,0) {\textbf{From data}\\[1pt]causal discovery};
+  \node[ann,font=\footnotesize,visible on=<1->] at (0,-0.85) {marketing, income (5 vars)};
+  \node[ann,font=\footnotesize,visible on=<2->] at (4.4,-0.85) {census (8 vars), knockdowns};
+  \node[ann,font=\footnotesize,visible on=<2->] at (8.8,-0.85) {genes};
+  \begin{scope}[visible on=<3->]
     \node[lbl] at (-1.95,-2.2) {then};
     \node[route] (p) at (0,-2.2) {\textbf{Parameters}\\[1pt]fitted from data};
-    \node[route] (ch) at (4.4,-2.2) {\textbf{Checks}\\[1pt]data, interventions};
+    \node[route] (ch) at (4.4,-2.2) {\textbf{Checks (throughout)}\\[1pt]data, interventions};
     \draw[->,very thick,mblue!70] (p) -- (ch);
   \end{scope}
 \end{tikzpicture}
 
-\vspace{0.8em}
-\vspace{0.8em}
-\visible<5->{\takeaway{The assumptions enter here: every later answer is only as good as the model}}
+\vspace{1.0em}
+\visible<4->{\takeaway{The assumptions enter here: every later answer is only as good as the model}}
 
 \note{
   \begin{itemize}
@@ -79,7 +78,7 @@
       \draw[cause] (A) -- (E);
       \draw[cause] (A) to[bend left=28] (I);
       \draw[cause] (S) -- (O);
-      \draw[cause] (S) to[bend right=25] (I);
+      \draw[cause] (S.south east) .. controls (2.2,-1.65) and (4.9,-1.35) .. (I.south west);
       \draw[cause] (E) -- (O);
       \draw[cause] (E) -- (I);
       \draw[cause] (O) -- (I);
@@ -111,8 +110,10 @@ income_graph = DAG([
 \note{
   \begin{itemize}
     \item Drawing by hand works with a handful of variables and a clear time
-          order. Lay the variables out by when they are settled: age and sex
-          at birth, education at school, occupation at work, income last.
+          order---revisiting Section 2's illustrative income graph, now ordered
+          by time. Lay the variables out by when they are settled: age (birth
+          year in this 1994 cross-section) and sex at birth, education at
+          school, occupation at work, income last.
     \item An arrow can only point forward in time, so the time order fixes
           the direction of every arrow between tiers. Which arrows exist is
           knowledge: education shapes the job and the pay; sex affects
@@ -178,9 +179,11 @@ income_graph = DAG([
           predicts that age and occupation are independent among people with
           the same education. That is a statement about data, so a
           conditional independence test can check it.
-    \item If the test rejects it, the graph is wrong somewhere. If it does
-          not, the graph survives, but it is not proven: another graph may
-          imply the same independences, or the test may lack power.
+    \item If the test rejects it, the graph (or test model, e.g.\ linearity) is
+          wrong somewhere. If it does not, the graph survives, but it is not
+          proven: another graph may imply the same independences, hidden
+          confounders between linked nodes change no implied independences, or
+          the test may lack power (or miss nonlinear dependence).
     \item The next slide runs exactly this test, and the other two, on the
           census.
   \end{itemize}
@@ -203,19 +206,20 @@ income_graph = DAG([
     \draw[->,very thick,posgreen,visible on=<4->] (A) -- (O);
   \end{tikzpicture}
   \par\vspace{0.4em}
-  {\footnotesize\color{black!55} dashed: the three missing arrows}
+  {\footnotesize\color{black!55} \alt<4->{dashed: two remaining missing arrows}{dashed: the three missing arrows}}
 \end{column}
-\begin{column}{0.5\textwidth}
-  \setlength{\tabcolsep}{4pt}
+\begin{column}{0.50\textwidth}
+  \setlength{\tabcolsep}{2.5pt}
+  {\small
   \begin{tabular}{@{}lcc@{}}
     \toprule
-    Implied by the graph & $p$ & \begin{tabular}[b]{@{}c@{}}partial\\$\eta^2$\end{tabular} \\
+    Implied by the graph & $p$ & \begin{tabular}[b]{@{}c@{}}partial $\eta^2$\\{\scriptsize(effect size)}\end{tabular} \\
     \midrule
     Age $\ci$ Occupation $\mid$ Education & \visible<2->{$< .001$} & \visible<2->{\alert<4->{.028}} \\
     Age $\ci$ Sex & \visible<2->{$< .001$} & \visible<2->{.008} \\
     Education $\ci$ Sex & \visible<2->{$.027$} & \visible<2->{.0002} \\
     \bottomrule
-  \end{tabular}
+  \end{tabular}}
   \vspace{0.6em}
   \begin{itemize}
     \item<2-> All three tests fail
@@ -229,9 +233,9 @@ income_graph = DAG([
 
 \note{
   \begin{itemize}
-    \item A graph implies conditional independences, one for each missing
-          arrow (slide ``Missing Arrows Are Testable''). pgmpy lists them
-          with \texttt{ImpliedCIs} and tests each on the census data.
+    \item A graph implies conditional independences; \texttt{ImpliedCIs} lists
+          a minimal basis (one per missing arrow; all other implied
+          independences follow from them) and tests each on the census data.
     \item All three are rejected. With 32,561 people even negligible
           dependences are significant, so look at the size of each one too
           (the effect size of the test, partial $\eta^2$: how strong the dependence is, not a
@@ -241,17 +245,20 @@ income_graph = DAG([
           hands-on with the answer (overlays 4--6).
     \item Overlay 4. The largest by far is age and occupation given education: people
           move into other jobs with experience. Age $\to$ Occupation belongs
-          in the graph. This revised graph is the income graph we use from
-          here on.
+          in the graph. We carry this revised graph through Part 1 until the
+          simulation check.
     \item Overlay 5. Age and sex: not a missing arrow. Women in the extract are
           younger (36.9 vs.\ 39.4 years) because it keeps only adults in paid
           work: most likely selection, not causation.
     \item Overlay 6. Education and sex: mean education differs by only 0.07 levels
-          between women and men. Tiny on average, so we keep the graph for
-          now and revisit it once the model is fitted: the simulation check
-          in Part 1 shows where the difference hides.
+          between women and men (because \texttt{Education} is coded numerically
+          here, Pillai's trace tests only the mean difference). Tiny on average,
+          so we keep the graph for now and revisit it once the model is fitted:
+          notebook 05 treats education as 16 categories and its simulation check
+          shows where the difference hides.
     \item Passing every test would still not prove the graph; a failed test
-          tells us where to look.
+          tells us where to look. Hand-drawing and checking worked for 5
+          variables; next, what about 622 genes?
   \end{itemize}
 }
 \end{frame}
@@ -272,11 +279,11 @@ income_graph = DAG([
     \item Income: all three implied independences fail; Age
           $\to$ Occupation is missing; Age--Sex comes from selection;
           Education--Sex is tiny on average, and notebook 05 returns to it.
-    \item Marketing: the weakest test
-          is past spending $\ci$ purchase $\mid$ visit ($p = 0.011$, borderline
-          among 7 tests: Fisher's $C$ gives 0.07); adding the
-          arrow past spending $\to$ purchase raises the $p$-value of Fisher's
-          $C$ test from 0.07 to 0.36.
+    \item Marketing: the weakest \texttt{ImpliedCIs} test is past spending
+          $\ci$ purchase $\mid$ visit ($p = 0.011$, borderline among 7 tests;
+          Fisher's $C$ combines Shipley's parent-union basis rather than the
+          minimal-separator rows directly, giving $p = 0.070$). Adding past
+          spending $\to$ purchase raises Fisher's $C$ from 0.070 to 0.36.
   \end{itemize}
 }
 \end{frame}

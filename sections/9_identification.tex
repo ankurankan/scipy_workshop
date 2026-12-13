@@ -35,8 +35,9 @@
 \note{
   \begin{itemize}
     \item Welcome back. Part 1 ended with a fitted model that answers
-          what-if questions: simulating do(smoker) gave 0.31 and 0.26. Those
-          answers sit on rung 2, and the model gives one for any question.
+          what-if questions: simulating do(smoker) gave 0.31 and 0.26. Because
+          the learned Biology gene graph failed the knockdown check, Part 2
+          carries Marketing and Income forward.
     \item The strip: answering a what-if question takes three steps. Part 1
           was the first, the causal model; Part 2 is the other two,
           identification and estimation. This is Pearl's inference engine
@@ -109,9 +110,10 @@
 
 \note{
   \begin{itemize}
-    \item The easy case. In the e-mail data a coin decided who got an email,
-          so nothing about the customer (past spending, how recently they
-          bought) can point into Email: there is no back door.
+    \item The easy case. In the Hillstrom data emails were assigned at random
+          (three equal arms: men's email, women's email, or none---so 2/3 got
+          an email), so nothing about the customer (past spending, how recently
+          they bought) can point into Email: there is no back door.
     \item Then seeing equals doing: the difference in visit rates between the
           two groups, 16.7\% vs.\ 10.6\%, is the causal effect, +6.1 points.
     \item This is the toss from the motivating examples, and the coin in the
@@ -275,8 +277,12 @@
           adjusted for. Income: education's parents are age and sex (sex
           through the arrow Sex $\to$ Education that the simulation check of
           Part 1 found), and \{Age, Sex\} is the set pgmpy will return.
-    \item Why it works: the parents carry every back door into $X$, and they
-          cannot be mediators or colliders, because they come before $X$.
+    \item Why it works: parents come before $X$ (so they cannot be mediators
+          or descendants of $X$), and every back-door path starts with an arrow
+          $P_1 \to X$ where $P_1 \in \mathrm{Pa}_X$ is a non-collider, so
+          conditioning on \emph{all} parents blocks every back door at its
+          first step (even if another parent is a collider further along a
+          path; assuming positivity $P(x \mid \mathrm{pa}) > 0$).
     \item So with everything observed there is nothing left to identify;
           the question is which set to use. The parents are one valid set,
           not the only one: which recorded variables may we use, and which
@@ -372,7 +378,7 @@
 
 \note{
   \begin{itemize}
-    \item The valve rule of Part 1, stated formally: the general rule
+    \item The valve rule of Section 2, stated formally: the general rule
           behind the three panels. A back-door path starts
           with an arrow \emph{into} the treatment; it carries association that
           is not effect.
@@ -390,7 +396,7 @@
 }
 \end{frame}
 
-% income graph as revised in the Building section (Age -> Occupation); output checked by check_snippets.py
+% income graph as revised in Part 1 (Age -> Occupation, Sex -> Education); output checked by check_snippets.py
 \begin{frame}[fragile]{pgmpy Finds Adjustment Sets}
 \begin{columns}[T]
 \begin{column}{0.64\textwidth}
@@ -661,7 +667,7 @@ print([s.get_role("adjustment") for s in sets])
   \node[font=\small\bfseries,text=mred] at (2.1,-0.65) {no adjustment set};
   % the options
   \node[opt,visible on=<2->] (o1) at (9.2,2.3) {\textbf{A recorded mediator}\\[1pt]front door, ID algorithm};
-  \node[opt,visible on=<3->] (o2) at (9.2,0.7) {\textbf{An instrument}\\[1pt]tied to income only via education};
+  \node[opt,visible on=<3->] (o2) at (9.2,0.7) {\textbf{An instrument}\\[1pt]shifts education, unrelated to ability,\\acts on income only via education};
   \node[opt,visible on=<4->,draw=mpurp!70,fill=mpurp!6] (o3) at (9.2,-0.9) {\textbf{Sensitivity analysis}\\[1pt]how strong must ability be?};
   \draw[->,very thick,black!35,visible on=<2->] (4.6,0.7) -- (o1.west);
   \draw[->,very thick,black!35,visible on=<3->] (4.6,0.7) -- (o2.west);
@@ -760,7 +766,7 @@ ability = ADMG(edge_list=[("Education", "Income", "->"),
                exposures={"Education"}, outcomes={"Income"})
 print(ID().identify(ability))
 \end{lstlisting}
-\begin{lstlisting}[style=output]
+\begin{lstlisting}[style=output,basicstyle=\ttfamily\scriptsize]
 \sum_{Tar} P(Tar \mid Smoking) \left[ \sum_{Smoking} P(Smoking) P(Cancer \mid Smoking, Tar) \right]
 False
 \end{lstlisting}
@@ -768,11 +774,12 @@ False
 \note{
   \begin{itemize}
     \item Adjustment and the front door are special cases. The ID algorithm
-          (Shpitser and Pearl 2006, built on the do-calculus) is complete:
-          whenever the effect can be computed from observed data, it returns
+          (Shpitser and Pearl 2006, built on the do-calculus) is complete for
+          nonparametric identification: whenever the effect can be computed
+          from observed data without functional-form assumptions, it returns
           the formula; otherwise it proves that it cannot.
-    \item The graph is written with \texttt{<>} for ``hidden common cause''
-          instead of drawing the hidden node.
+    \item An ADMG (acyclic directed mixed graph) writes a hidden common cause
+          as a bidirected edge \texttt{<>} instead of drawing the hidden node.
     \item Smoking: it returns the front-door formula of the previous slide
           (the inner \texttt{Smoking} is a summation index $s'$, not the
           exposure value).
@@ -780,8 +787,8 @@ False
           exists, whatever data we collect on these variables.
     \item \texttt{ID} is in pgmpy's development branch; it ships with the
           next release.
-    \item Either way, identification ends with a formula. Turning a formula
-          into a number is the next section.
+    \item When an effect is identifiable, identification hands us a formula.
+          Turning a formula into a number is the next section.
   \end{itemize}
 }
 \end{frame}

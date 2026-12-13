@@ -68,7 +68,7 @@ CELLS = [
             "Native": (a["nat-count"] == "United-States").astype(int),
             "Education": a["educ-num"],
             "Married": (a["mar-stat"] == "Married-civ-spouse").astype(int),
-            "Occupation": a["occup"].astype(str).fillna("unknown"), "Hours": a["hrs-wk"],
+            "Occupation": a["occup"].astype("string").fillna("unknown"), "Hours": a["hrs-wk"],
             "Income": (a["Income"] == ">50K").astype(int)})
         print(f"{len(mkt):,} customers, {w.n.sum():,} women, {len(census):,} people")
     '''),
@@ -83,10 +83,11 @@ CELLS = [
         (**estimation**)? The running question: how much would income change if we
         changed someone's education?
 
-        The easy case first. In the Hillstrom data a coin decided who got an email,
-        so nothing about the customer points into `email`: there is no back door,
-        and the difference in visit rates is the causal effect. It is the truth
-        against which we check everything else.
+        The easy case first. In the Hillstrom data emails were assigned at random
+        (three equal arms: men's email, women's email, or none), so nothing about the
+        customer points into `email`: there is no back door, and the difference in
+        visit rates is the causal effect. It is the truth against which we check
+        everything else.
     """),
     code('''
         rates = mkt.groupby("email").visit.agg(["mean", "count"])
@@ -97,7 +98,7 @@ CELLS = [
         print(f"effect of an email: {truth:.4f} (95% CI {truth_ci[0]:.4f} to {truth_ci[1]:.4f})")
     '''),
     md("""
-        The marketing graph from notebook 03. The coin is the only cause of
+        The marketing graph from notebook 03. Random assignment is the only cause of
         `email`, so `email` has no parent in the graph:
     """),
     code('''
@@ -149,10 +150,13 @@ CELLS = [
         ## 3. Adjust for the parents, if they were recorded
 
         If every parent of the exposure is recorded, adjusting for the parents is
-        always valid (Pearl 2009, Theorem 3.2.2): they carry every back door, and
-        they cannot be mediators or colliders because they come before the
-        exposure. Smoking's only parent is age (education's parents, age and sex,
-        are the set pgmpy returns in section 4):
+        always valid (Pearl 2009, Theorem 3.2.2): parents come before the exposure (so
+        they cannot be mediators or descendants of it), and every back-door path begins
+        $X \\leftarrow P_1 - \\dots - Y$ where its first node $P_1 \\in \\mathrm{Pa}_X$
+        is a non-collider, so conditioning on *all* parents blocks every back door at
+        its first step (even if another parent is a collider further along a path).
+        Smoking's only parent is age (education's parents, age and sex, are the set
+        pgmpy returns in section 4):
     """),
     code('''
         whickham_graph = DAG([("age", "smoker"), ("age", "died"), ("smoker", "died")],
@@ -217,12 +221,12 @@ CELLS = [
     """),
     slide("9_", "pgmpy Finds Adjustment Sets"),
     md("""
-        `Adjustment(variant="all")` lists every valid set. It tries every subset of
-        the observed variables, leaving out the exposure, the outcome, and anything
-        caused by a variable on a causal path from one to the other (so the run time
-        grows quickly with graph size). Here there is one set, {Age, Sex}; occupation
-        never appears, because it is a descendant of education. The back-door paths
-        it shuts:
+        `Adjustment(variant="all")` lists every valid set. It searches subsets of the
+        observed variables, leaving out the exposure, the outcome, and the forbidden
+        set (descendants of nodes other than the exposure on proper causal paths; so
+        run time grows quickly with graph size). Here there is one set, {Age, Sex};
+        occupation never appears, because it is a descendant of education. The
+        back-door paths it shuts:
     """),
     code('''
         print("adjust for nothing:")
@@ -273,8 +277,12 @@ CELLS = [
         \\$131 for the others, and they visit more for reasons unrelated to the email:
         the naive difference (0.106) is 74% larger than the true effect (0.061). In
         the graph, history and recency now point into `email`. (Strictly, selection
-        is a collider `email → kept ← history, recency` that we condition on; the
-        adjustment below is valid because selection depends on nothing else.)
+        is a collider `email → kept ← history, recency` that we condition on; adjusting
+        for `{log_history, recency}` cleanly recovers the conditional effect given
+        those covariates, and because Hillstrom is 2/3 emailed rather than 50/50,
+        marginalizing over `obs` targets the *selected-population* ATE—which matches
+        the full experiment's 0.061 closely here because the email effect is nearly
+        homogeneous across history and recency.)
     """),
     code('''
         targeted_graph = rct_graph.copy()
@@ -530,7 +538,8 @@ CELLS = [
     code('''
         def fitted_network_effect(bins):
             d = obs.assign(history_bin=pd.qcut(obs.log_history, bins, labels=False, duplicates="drop"))
-            network = DiscreteBayesianNetwork([("history_bin", "email"), ("recency", "email"),
+            network = DiscreteBayesianNetwork([("recency", "history_bin"),
+                                               ("history_bin", "email"), ("recency", "email"),
                                                ("history_bin", "visit"), ("recency", "visit"),
                                                ("email", "visit")])
             network.fit(d[["history_bin", "recency", "email", "visit"]], estimator=DiscreteMLE())
@@ -554,10 +563,11 @@ CELLS = [
         for bins in [4, 16, 32]:
             print(f"{bins} bins: {fitted_network_effect(bins):.4f}")
         ''',
-        """Between 0.053 and 0.059, and 16 bins falls outside the experiment's
-        interval. The flexible estimators of the next section never bin anything;
-        the fitted network has to, and every such choice is part of the model it
-        trusts. In return it answers any query from one fit."""),
+        """Between 0.051 and 0.059: coarse 4-bin discretization (0.051) under-adjusts
+        and falls outside the experiment's interval, while finer bins approach 0.059.
+        The flexible estimators of the next section never bin anything; the fitted
+        network has to, and every such choice is part of the model it trusts. In return
+        it answers any query from one fit."""),
 
     md("""
         ## 9. Same adjustment set, different estimators
@@ -570,7 +580,9 @@ CELLS = [
         * **g-computation**: a flexible model (gradient boosting), then the average
           difference between predictions with everybody emailed and nobody emailed;
         * **inverse propensity weighting (IPW)**: model who gets an email, then
-          reweight customers so that both groups look alike;
+          reweight customers so that both groups look alike (requires *positivity*:
+          every customer type must have a non-zero chance of both treatment arms, or
+          weights blow up);
         * **double machine learning (DML)**: flexible models for both, combined so
           that their errors largely cancel (Chernozhukov et al. 2018).
     """),
@@ -674,15 +686,13 @@ CELLS = [
         to draw, so seed 3 is a typical draw."""),
     md("""
         **Income: no ground truth.** No experiment here: the answer rests entirely on
-        the graph. We extend the income graph with race and country of birth, which
-        also come before education; {Age, Sex, Race, Native} is then a valid
-        adjustment set.
+        the 5-node income graph from section 4, whose valid adjustment set is
+        `{Age, Sex}`. (Extending the graph with `Race` and `Native` gives nearly
+        identical estimates: regression 0.054, DML 0.050.)
     """),
     code('''
-        confounders = ["Age", "Sex", "Race", "Native"]
-        income_graph = income.copy()
-        income_graph.add_edges_from([(c, v) for c in ["Race", "Native"] for v in ["Education", "Income"]])
-        income_graph = income_graph.with_role("adjustment", confounders)
+        confounders = ["Age", "Sex"]
+        income_graph = income.with_role("adjustment", confounders)
         print("valid adjustment set:", Adjustment().validate(income_graph))
 
         Xi, yi = census[["Education", *confounders]], census.Income
@@ -707,12 +717,13 @@ CELLS = [
         level, summarised by a slope weighted by how common each level is.
     """),
     code('''
+        a_complete = a.dropna(subset=["occup"])  # drop missing before .astype(str) (pandas 2 & 3 safe)
         census_cat = pd.DataFrame({
-            "Age": pd.cut(a["age"], [16, 29, 44, 59, 90],
+            "Age": pd.cut(a_complete["age"], [16, 29, 44, 59, 90],
                           labels=["17-29", "30-44", "45-59", "60-90"]).astype(str),
-            "Sex": a["sex"].astype(str), "Education": a["educ-num"],
-            "Occupation": a["occup"].astype(str),  # missing if not recorded
-            "Income": (a["Income"] == ">50K").astype(int)}).dropna()
+            "Sex": a_complete["sex"].astype(str), "Education": a_complete["educ-num"],
+            "Occupation": a_complete["occup"].astype(str),
+            "Income": (a_complete["Income"] == ">50K").astype(int)})
         states = {"Age": ["17-29", "30-44", "45-59", "60-90"], "Sex": ["Female", "Male"],
                   "Education": list(range(1, 17)),
                   "Occupation": sorted(census_cat.Occupation.unique()), "Income": [0, 1]}
@@ -745,12 +756,15 @@ CELLS = [
     '''),
     md("""
         One more education level raises the probability of earning over \\$50K by
-        about 5 points under every estimator: 0.054 from regression, 0.050 from
-        double ML, 0.048 from the fitted network. The network's slope is smaller
-        because its graph leaves out race and country of birth, it cuts age into
-        four groups, and it weights the levels differently. More useful is the
-        curve itself: 0.015 per level up to level 8, 0.061 from high school (9)
-        on. One slope hides that shape; the fitted model shows it.
+        about 5 points under every estimator: 0.054 from regression, 0.051 from
+        double ML, 0.048 from the fitted network. The network's slope is slightly
+        smaller because it cuts age into four groups, drops the 1,843 rows with unknown
+        occupation, enforces `Age ⟂ Sex` in its joint distribution, and weights the
+        levels differently. More useful is the curve itself (`educ-num` is an ordinal
+        credential code, which explains the flat steps at associate degrees 11–12 and
+        professional/doctorate 15–16): 0.015 per level up to level 8, 0.061 from high
+        school (9) on. A single linear slope hides that shape (though flexible Route 2
+        models with categorical `C(Education)` can estimate the curve too).
 
         The estimators agree because they share the same assumption: no common
         cause of education and income outside the adjustment set. Ability and
@@ -771,7 +785,8 @@ CELLS = [
         A modern version is the *E-value* (VanderWeele and Ding, *Annals of Internal
         Medicine* 2017): the minimum strength, as a risk ratio with both treatment
         and outcome, that a hidden common cause needs to fully explain an observed
-        risk ratio $RR$: $E = RR + \\sqrt{RR\\,(RR - 1)}$. (Appendix notebook 06, on
+        risk ratio $RR \\ge 1$: $E = RR + \\sqrt{RR\\,(RR - 1)}$ (for protective ratios
+        $0 < RR < 1$, invert to $1/RR$ first). (Appendix notebook 06, on
         the IPL toss, uses it on real data.)
     """),
     exercise(
@@ -780,7 +795,7 @@ CELLS = [
         '''
         def e_value(rr):
             """Minimum confounder strength (risk-ratio scale) that explains rr away."""
-            # Exercise: implement the formula above
+            # Exercise: implement the formula above (invert rr < 1 to 1/rr first)
             return float("nan")
 
 
@@ -790,6 +805,7 @@ CELLS = [
         '''
         def e_value(rr):
             """Minimum confounder strength (risk-ratio scale) that explains rr away."""
+            rr = max(rr, 1 / rr)  # handle protective risk ratios (0 < rr < 1)
             return rr + np.sqrt(rr * (rr - 1))
 
 
@@ -836,10 +852,14 @@ CELLS = [
 
 
         def benchmark(outcome_fit, treatment_fit, xj, k=1.0):
-            """(R2_D, R2_Y) of a confounder k times as strong as covariate xj (Cinelli and Hazlett, Sec. 6)."""
+            """(R2_D, R2_Y) of a confounder k times as strong as covariate xj (Cinelli and Hazlett, Sec. 4.4)."""
             r2dx, r2yx = partial_r2(treatment_fit, xj), partial_r2(outcome_fit, xj)
-            r2_d = k * r2dx / (1 - r2dx)
+            r2_d = min(k * r2dx / (1 - r2dx), 1.0 - 1e-12)
+            if k * r2dx >= 1.0:
+                return r2_d, 1.0
             r2zx = k * r2dx**2 / ((1 - k * r2dx) * (1 - r2dx))
+            if r2zx >= 1.0:
+                return r2_d, 1.0
             r2_y = ((np.sqrt(k) + np.sqrt(r2zx)) / np.sqrt(1 - r2zx))**2 * r2yx / (1 - r2yx)
             return r2_d, min(r2_y, 1.0)
 
@@ -881,7 +901,7 @@ CELLS = [
         contour_plot(short, "email", points, r2_max=(0.4, 0.02))
     '''),
     md("""
-        Without recency the estimate is 0.084, 39% too high. The robustness value is
+        Without recency the estimate is 0.0845, 39% too high. The robustness value is
         0.09: a confounder explaining 9% of the residual variance of both email and
         visits would remove the effect. A confounder as strong as purchase history
         would lower it to 0.043. The real hidden confounder, recency, is somewhat
@@ -894,14 +914,14 @@ CELLS = [
         as strong as each observed covariate. Would a confounder like age overturn
         the conclusion? Would ability?""",
         '''
-        outcome_fit = smf.ols("Income ~ Education + Age + Sex + Race + Native", data=census).fit()
-        treatment_fit = smf.ols("Education ~ Age + Sex + Race + Native", data=census).fit()
+        outcome_fit = smf.ols("Income ~ Education + Age + Sex", data=census).fit()
+        treatment_fit = smf.ols("Education ~ Age + Sex", data=census).fit()
         print(f"estimate {outcome_fit.params['Education']:.4f}")
         # <- robustness_value(...), then benchmark(outcome_fit, treatment_fit, xj) for each covariate
         ''',
         '''
-        outcome_fit = smf.ols("Income ~ Education + Age + Sex + Race + Native", data=census).fit()
-        treatment_fit = smf.ols("Education ~ Age + Sex + Race + Native", data=census).fit()
+        outcome_fit = smf.ols("Income ~ Education + Age + Sex", data=census).fit()
+        treatment_fit = smf.ols("Education ~ Age + Sex", data=census).fit()
         print(f"estimate {outcome_fit.params['Education']:.4f}, "
               f"robustness value {robustness_value(outcome_fit, 'Education'):.3f}")
         points = {f"1x {xj}": benchmark(outcome_fit, treatment_fit, xj) for xj in confounders}
@@ -912,9 +932,9 @@ CELLS = [
         ''',
         """The robustness value is 0.30: a hidden confounder would have to explain
         30% of the residual variance of both education and income to remove the
-        effect. Each observed covariate explains under 1% of education, so a
-        confounder like age, sex, race or country of birth barely moves the
-        estimate (0.054 → 0.053 for age). But that comparison is reassuring only if
+        effect (adding Race and Native gives the same 0.30). Each observed covariate
+        explains under 1% of education, so a confounder like age or sex barely moves
+        the estimate (0.054 → 0.053 for age). But that comparison is reassuring only if
         the hidden confounder resembles the observed ones. Ability and family
         background predict education far better than age does; whether they reach
         30% is a substantive question, not a statistical one. Sensitivity analysis

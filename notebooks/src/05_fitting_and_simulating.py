@@ -88,13 +88,14 @@ CELLS = [
     """),
     code('''
         a = load_dataset("adult").data
+        a_complete = a.dropna(subset=["occup"])  # drop missing before .astype(str) (pandas 2 & 3 safe)
         census = pd.DataFrame({
-            "Age": pd.cut(a["age"], [16, 29, 44, 59, 90],
+            "Age": pd.cut(a_complete["age"], [16, 29, 44, 59, 90],
                           labels=["17-29", "30-44", "45-59", "60-90"]).astype(str),
-            "Sex": a["sex"].astype(str),
-            "Education": a["educ-num"],
-            "Occupation": a["occup"].astype(str),  # missing if not recorded
-            "Income": (a["Income"] == ">50K").astype(int)}).dropna()
+            "Sex": a_complete["sex"].astype(str),
+            "Education": a_complete["educ-num"],
+            "Occupation": a_complete["occup"].astype(str),
+            "Income": (a_complete["Income"] == ">50K").astype(int)})
         states = {"Age": ["17-29", "30-44", "45-59", "60-90"], "Sex": ["Female", "Male"],
                   "Education": list(range(1, 17)),
                   "Occupation": sorted(census.Occupation.unique()), "Income": [0, 1]}
@@ -111,7 +112,7 @@ CELLS = [
 
         mle = fit_census(DiscreteMLE(state_names=states))
         print(f"{len(census):,} complete rows; {a['occup'].isna().sum():,} with an unknown occupation")
-        print({v: mle.get_cardinality(v) for v in states})
+        print({v: int(mle.get_cardinality(v)) for v in states})
     '''),
     md("How many people sit behind each entry of the Income table?"),
     code('''
@@ -120,15 +121,17 @@ CELLS = [
         n = census.groupby(parents).size().reindex(combos, fill_value=0)
         print(f"Income parent combinations: {len(n):,}; empty: {(n == 0).sum()}; "
               f"1-3 people: {n.between(1, 3).sum()}")
-        empty = n[n == 0].index[0]
-        print(f"an empty combination {empty}: MLE P(Income = 1) = "
+        empty = tuple(int(x) if isinstance(x, np.integer) else x for x in n[n == 0].index[0])
+        print(f"an empty combination {empty}: pgmpy MLE fallback P(Income = 1) = "
               f"{mle.get_cpds('Income').get_value(Income=1, **dict(zip(parents, empty))):.2f}")
     '''),
     md("""
         One cell holds a single woman: education level 1, a clerical job, aged
         30-44, not a high earner. Counting says no such woman ever earns over
-        \\$50K. A Dirichlet prior adds pseudo-counts to every entry: K2 adds 1, BDeu
-        spreads an *equivalent sample size* (here 5) over all entries of a table.
+        \\$50K (while for empty cells, 0/0 is undefined mathematically and pgmpy
+        defaults to a uniform 0.50). A Dirichlet prior adds pseudo-counts to every
+        entry: K2 adds 1, BDeu spreads an *equivalent sample size* (here 5) over all
+        entries of a table.
     """),
     code('''
         one = {"Education": 1, "Occupation": "Adm-clerical", "Age": "30-44", "Sex": "Female"}
@@ -190,9 +193,13 @@ CELLS = [
         ## 3. Continuous variables: one regression per node
 
         For continuous variables a linear Gaussian network replaces each table with
-        a linear regression on the parents plus Gaussian noise. The graph is the
-        one PC learned from 3,000 control cells in notebook 04; the regressions use
-        all control cells.
+        a linear regression on the parents plus Gaussian noise (in pgmpy's printout
+        `N(mean; 0.428)`, the second number is the residual **standard deviation**, not
+        variance; note that single-cell log-counts are zero-inflated, so Gaussian noise
+        is an approximation). The graph is the one PC learned from 3,000 control cells
+        in notebook 04; the regressions use all control cells. (`sorted(dag.edges())`
+        fixes the edge order across Python hash seeds; if a graph could have isolated
+        nodes, call `add_nodes_from(sorted(dag.nodes()))` as well.)
     """),
     slide("8_", "Continuous Variables: One Regression per Node"),
     code('''
@@ -207,8 +214,11 @@ CELLS = [
         TPX2 and NUF2 share a hidden common cause, the cell-cycle phase. We add it
         to the model as a latent variable with two states and let `DiscreteEM`
         learn its table and its effect on four mitosis genes, each split into high
-        and low at its median. (With only two genes a two-state hidden cause is not
-        identifiable: 5 parameters, 3 degrees of freedom.)
+        and low at its median (for zero-inflated genes like NUF2 and NDC80 whose median
+        is 0, `>` splits detected vs. undetected). With only two genes a two-state
+        hidden cause is not identifiable (5 parameters, 3 degrees of freedom); three
+        genes already give generic identifiability, and four give over-identification
+        and sharper separation.
     """),
     code('''
         indicators = ["TPX2", "NUF2", "CDK1", "NDC80"]
@@ -270,9 +280,10 @@ CELLS = [
             h = max(t.state_names["phase"], key=lambda s: t.get_value(TPX2=1, phase=s))
             print(f"rng {seed}: r = {np.corrcoef(p_high(m, h), score)[0, 1]:.2f}")
         ''',
-        """The same r for every start: EM finds the same phase. Which state is called
-        "high" is arbitrary (the labels can swap), which is why we name the state by
-        its effect on TPX2 rather than by its label.""",
+        """The same r across all three starts: EM finds the same phase here (in general
+        EM only guarantees a local optimum, so checking multiple seeds is good habit).
+        Which state is called "high" is arbitrary (the labels can swap), which is why
+        we name the state by its effect on TPX2 rather than by its label.""",
     ),
     md("""
         *Missing values.* pgmpy's `DiscreteEM` learns hidden **columns**. Rows with
@@ -298,7 +309,7 @@ CELLS = [
         ## 6. Simulated data should look like real data
 
         The census graph leaves arrows out. Simulate a million people from its
-        fitted network (many, so that chance plays no part) and compare the share
+        fitted network (many, so that Monte Carlo noise is tiny) and compare the share
         of high earners by education with the census:
     """),
     code('''
@@ -317,10 +328,10 @@ CELLS = [
     '''),
     md("""
         Up to level 14 the curves agree; at levels 15 and 16 (professional school,
-        doctorate) the model predicts too few high earners. The graph says that
-        sex does not affect education given age. Notebook 03's tests flagged this
-        claim, but the average difference is tiny. The data disagree in a way the
-        averages hide:
+        doctorate) the model predicts too few high earners. The graph implies
+        `Sex ⟂ Education` (both marginally and given age). Notebook 03's marginal test
+        flagged this claim, but because `Education` was numeric it compared only means,
+        hiding a stark difference in the upper tail:
     """),
     code('''
         women = census.groupby("Education").Sex.apply(lambda s: (s == "Female").mean())
@@ -340,10 +351,11 @@ CELLS = [
               f"{education_effect(fixed):.3f} with it")
     '''),
     md("""
-        The misfit is gone. The effect of education does not change: its do-query
-        never uses education's own table, which is the only table the arrow
-        changes. The adjustment sets do change: with `Sex → Education`, sex is a
-        common cause of education and income, so a valid set must contain it.
+        The misfit is gone (the tiny remaining 0.010 gap comes from the unmodeled
+        selection dependence between Age and Sex). The effect of education does not
+        change: its do-query never uses education's own table, which is the only table
+        the arrow changes. The adjustment sets do change: with `Sex → Education`, sex
+        is a common cause of education and income, so a valid set must contain it.
         Notebook 06 uses the graph with this arrow.
     """),
 
@@ -372,8 +384,8 @@ CELLS = [
         ''',
         """Given smoking: 0.24 against 0.31, the raw comparison, because smokers are
         younger. Setting smoking: 0.31 against 0.26, because `do` cuts the arrow from
-        age and every simulated woman keeps her age distribution. Seeing and doing
-        differ by exactly the confounding.""",
+        age and the simulated population keeps the overall age distribution. Seeing and
+        doing differ by exactly the confounding.""",
     ),
 
     md("""
@@ -383,7 +395,8 @@ CELLS = [
         same PC graph also predicts by how much. Set the knocked-down
         gene to its average level in the knockdown cells with
         `simulate(do={gene: level})` and compare each gene's predicted shift with
-        what the knockdown cells show.
+        what the knockdown cells show (all shifts are in `log(1 + normalized count)`
+        units, not percentage points).
     """),
     code('''
         def predicted_shift(model, knockdown):
@@ -404,23 +417,27 @@ CELLS = [
     '''),
     exercise(
         """*(live, 4 min)* Predict the RPS19 knockdown. The model predicts almost no
-        change, yet the knockdown cells show every ribosomal gene dropping. Why?
-        (Hint: `genes.get_children(...)`.)""",
+        change for any other gene, yet the knockdown cells show every ribosomal gene
+        dropping. Why? (Hint: `genes.get_children(...)`.)""",
         '''
         kd = "RPS12"  # <- "RPS19"
         print(pd.DataFrame({"predicted": predicted_shift(genes, kd),
-                            "observed": observed_shift(kd)}).round(2).T.to_string())
+                            "observed": observed_shift(kd)}).round(2).to_string())
         ''',
         '''
         kd = "RPS19"
         print(pd.DataFrame({"predicted": predicted_shift(genes, kd),
-                            "observed": observed_shift(kd)}).round(2).T.to_string())
+                            "observed": observed_shift(kd)}).round(2).to_string())
         print("children of RPS19 in the learned graph:", genes.get_children("RPS19"))
         ''',
-        """RPS19 has no children in the learned graph, so setting it changes nothing
-        downstream. The knockdown cells disagree: RPS19 matters to the other
-        ribosomal genes, and PC oriented its edges the wrong way. A fitted model
-        inherits every mistake of its graph; good parameters cannot repair it.""",
+        """RPS19 has no children (it is a sink) in the learned DAG, so setting it
+        changes nothing downstream. The knockdown cells disagree: every small-subunit
+        gene (`RPS3, RPS6, RPS9, RPS12, RPS19`) lowers all nine other ribosomal genes
+        (notebook 04 §7). That mutual co-dependence is cyclic, and **every finite DAG
+        must have at least one sink**—so no acyclic graph can capture all directions
+        at once, just as linear extrapolation overshoots on RPS12. A fitted model
+        inherits every assumption and mistake of its graph; good parameters cannot
+        repair it.""",
     ),
     md("""
         *(take-home)* All knockdowns at once: for each ribosomal knockdown, the

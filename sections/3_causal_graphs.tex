@@ -63,8 +63,9 @@
     \node[nt] at (11.6,3.6) {$P(d_{s'} \mid s, d)$};
   \end{scope}
 \end{tikzpicture}
+\par\vspace{0.2em}{\footnotesize\color{black!55} $s$: smoked,\quad $s'$: did not smoke,\quad $d$: died}
 
-\vspace{0.8em}
+\vspace{0.5em}
 \visible<4->{\takeaway{A causal model lets us climb the ladder}}
 \source{J. Pearl and D. Mackenzie, \emph{The Book of Why}, Basic Books 2018, ch.~1; J. Pearl, The seven tools of causal inference, \emph{Commun. ACM} 62(3), 2019.}
 
@@ -90,8 +91,8 @@
           is her outcome in a world where she did not smoke. Questions of
           blame, regret and responsibility live here.
     \item This workshop stays on rung 2, with a causal graph (next slide).
-          Rung 3 needs the full mechanism, noise terms included (appendix slide
-          ``Would They Have Bought Anyway?'').
+          Rung 3 needs the full mechanism, noise terms included (backup slide
+          ``Would They Have Bought Anyway?'' in \texttt{appendix/backup\_slides.tex}).
   \end{itemize}
 }
 \end{frame}
@@ -126,7 +127,7 @@
 
 \vspace{1.2em}
 \begin{tabular}{@{}l@{\hspace{1.2em}}l@{}}
-  \visible<3->{\textbf{Rung 2}} & \visible<3->{the causal graph, plus data} \\[3pt]
+  \visible<3->{\textbf{Rung 2}} & \visible<3->{the causal graph, plus data (when identified)} \\[3pt]
   \visible<4->{\color{black!50}\textbf{Rung 3}} & \visible<4->{\color{black!50}the full mechanism, noise terms included}
 \end{tabular}
 
@@ -151,13 +152,14 @@
           graph is observed. The end of this section (``Hidden Common Causes'')
           and Part 2 ask what happens when some are not.
     \item Rung 3 asks about one woman we have already seen: would she have
-          died, had she not smoked? To replay her life we need the full
-          mechanism, including her noise terms: everything about her that we
-          never observe and that also decided her outcome. The next slide
-          gives them a symbol. They are rarely known.
+          died, had she not smoked? To compute that counterfactual we need the
+          full structural functions and the distribution of the unobserved
+          noise terms (everything about her that we never observe and that
+          also decided her outcome). The next slide gives them a symbol. They
+          are rarely known.
     \item This workshop stays on rung 2: every what-if question from here on
-          is about doing. The slide ``Would They Have Bought Anyway?'' (appendix)
-          shows a rung-3 question.
+          is about doing. The backup slide ``Would They Have Bought Anyway?''
+          (\texttt{appendix/backup\_slides.tex}) shows a rung-3 question.
   \end{itemize}
 }
 \end{frame}
@@ -191,8 +193,8 @@
     \item Node: a variable
     \item Arrow: who \alert{listens} to whom
   \end{itemize}
-  \begin{block}<3->{Causal graph}
-    A DAG $\mathcal{G}$ in which each variable is set by its own mechanism
+  \begin{block}<3->{Structural causal model (causal graph)}
+    A directed acyclic graph (DAG) $\mathcal{G}$ where each variable is set by
     \[ V_i := f_i\big(\mathrm{Pa}(V_i),\, U_i\big), \]
     with independent noise terms $U_i$.
   \end{block}
@@ -213,10 +215,11 @@
           From data we will estimate what each equation implies, one table
           per node, such as $P(\text{Smoking} \mid \text{Age})$ (two slides
           on).
-    \item In general: a structural causal model, one assignment per
-          variable, with independent noise terms $U_i$: the noise terms rung
-          3 would need. Acyclic: no variable listens to itself, even
-          indirectly.
+    \item In general: a Markovian structural causal model, one assignment per
+          variable, with independent noise terms $U_i$ (meaning no unmeasured
+          common causes are left out of the graph---we relax that later with
+          bidirected arcs $\leftrightarrow$). Directed acyclic graph (DAG):
+          no variable listens to itself, even indirectly.
   \end{itemize}
 }
 \end{frame}
@@ -231,10 +234,10 @@
     \incomegraph
     % missing arrows
     \draw[ghost,visible on=<2->] (A) -- node[claim,above,fill=white,inner sep=1pt]{no link} (S);
-    \draw[ghost,visible on=<3->] (S) -- node[claim,pos=0.8,above,sloped,inner sep=1pt]{no direct\\effect} (E);
-    \draw[ghost,visible on=<4->] (A) -- node[claim,pos=0.8,above,sloped,inner sep=1pt]{only via\\education} (O);
+    \draw[ghost,visible on=<3->] (S) -- node[claim,pos=0.78,above,sloped,fill=white,inner sep=1pt]{no effect} (E);
+    \draw[ghost,visible on=<4->] (A) -- node[claim,pos=0.78,above,sloped,fill=white,inner sep=1pt]{only via\\education} (O);
   \end{tikzpicture}
-  \par\vspace{0.3em}{\footnotesize\color{black!55} illustrative; not the final income graph}
+  \par\vspace{0.3em}{\footnotesize\color{black!55} preview of Part 1's census dataset; illustrative}
 \end{column}
 \begin{column}{0.42\textwidth}
   \begin{itemize}
@@ -249,11 +252,13 @@
 \note{
   \begin{itemize}
     \item What does a graph assume? Look at what it leaves out. A first
-          sketch of a graph for the census data: drawing an arrow is cheap, it
-          only says ``this effect may exist, of any size, including zero''.
+          sketch of a graph for Part 1's census dataset: drawing an arrow is
+          cheap, it only says ``this effect may exist, of any size, including
+          zero'' (though its direction still rules out reverse causation, and
+          leaving out bidirected arcs assumes no hidden common causes).
     \item Leaving an arrow out is the strong statement. Three claims here:
-          age and sex are unrelated; sex does not change education
-          directly; age changes occupation only through education.
+          age and sex are unrelated; sex does not affect education; age
+          changes occupation only through education.
     \item Each is debatable, and that is the point: the graph puts the
           assumptions on the table where the audience can argue with them.
     \item Claims can be checked. Once we know how to read a graph, each
@@ -401,10 +406,10 @@ non-smokers: 0.31
 print(f"seeing: {died[smoke].mean():.2f}")
 
 # doing: replace the line for S, rerun the rest
-smoke = np.full(n, True)                  # do(S = yes)
-died = coin(0.121 + 0.734*old + 0.061*smoke
-            - 0.059*old*smoke)            # unchanged
-print(f"doing:  {died.mean():.2f}")
+smoke_do = np.full(n, True)               # do(S=yes)
+died_do = coin(0.121 + 0.734*old + 0.061*smoke_do
+               - 0.059*old*smoke_do)      # unchanged
+print(f"doing:  {died_do.mean():.2f}")
 \end{lstlisting}
 \begin{lstlisting}[style=output]
 seeing: 0.24
@@ -493,7 +498,7 @@ doing:  0.31
   $P(D{=}\text{yes} \mid \cdo(S{=}\text{no})) = .816 \times .121 + .184 \times .855 = .256$
 \end{block}
 \vspace{0.4em}
-\visible<4->{\takeaway{Example 1, answered: smoking adds 5 points of deaths}}
+\visible<4->{\takeaway{Example 1, answered (under this graph): smoking adds 5 points of deaths}}
 
 \note{
   \begin{itemize}
@@ -517,8 +522,9 @@ doing:  0.31
           values. Nobody may randomize
           smoking. The toss of Example 3 is such a coin: nothing points
           into it, so toss winners against losers (51.6\%) is already a causal
-          comparison. The choice to field first has arrows into it (the
-          pitch, the dew); the randomized emails of Part 2 are a coin again.
+          comparison. The choice to field first has arrows into it (team
+          strength and unrecorded factors); the randomized emails of Part 2
+          are a coin again.
     \item General form: $P(v \mid \cdo(x)) = \prod_{V_i \notin X} P(v_i \mid
           \mathrm{pa}_i)$ for $v$ consistent with $x$.
   \end{itemize}

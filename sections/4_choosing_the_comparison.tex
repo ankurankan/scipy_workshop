@@ -43,7 +43,7 @@
   \end{tikzpicture}\\[0.8em]
   smokers' babies die more overall,\\
   less among small babies\\[0.5em]
-  {\color{mred}\textbf{wrong:} it creates the bias}
+  {\color{mred}\textbf{wrong:} it creates the bias}\par
 \end{uncoverenv}
 \end{column}
 \end{columns}
@@ -55,8 +55,8 @@
     \item Section 1 told each example's story. Two of them used the same move
           with opposite results. Example 1: comparing within age groups fixed
           the model (under 65, smokers died more, 18\% against 12\%; at 65
-          and over about the same; adjusting for age flips the sign to $+5.4$
-          points). Example 2: comparing
+          and over about the same; additive regression gives $+5.4$ points,
+          population-standardized adjustment $+5.0$). Example 2: comparing
           within a group, the small babies, created the paradox.
     \item In the numbers the two look alike: an association that reverses
           when you split by a third variable. No statistic of the data tells
@@ -89,6 +89,7 @@
   \end{tikzpicture}
   \par\vspace{1.4em}
   $S \not\ci C$ \qquad \visible<2->{$S \ci C \mid T$}
+  \par\vspace{0.2em}{\footnotesize\color{black!55} ($\ci$: independent)}
 \end{column}
 \begin{column}{0.46\textwidth}
   \begin{itemize}
@@ -145,7 +146,7 @@
     \pic[visible on=<2-4>] at ([yshift=0.45cm]S.north) {valve=open};
     \pic[visible on=<5->] at ([yshift=0.45cm]S.north) {valve=shut};
     \node[ann,font=\footnotesize,text=posgreen,below=4pt] at ($(T)!0.5!(R)$) {causal path};
-    \node[ann,font=\footnotesize,text=mred,visible on=<2->,anchor=south] at ([yshift=0.75cm]S.north) {back door};
+    \node[ann,font=\footnotesize,text=mred,visible on=<2->,anchor=south] at ([yshift=0.75cm]S.north) {back door (a fork)};
   \end{tikzpicture}
 \end{column}
 \begin{column}{0.52\textwidth}
@@ -202,13 +203,14 @@
     \node[var,alt=<2->{obsvar}{}] (L) at (2.2,0) {Low weight};
     \node[var] (S) at (0,1.5) {Smoking};
     \node[var] (D) at (4.4,1.5) {Defects};
+    \node[ann,font=\scriptsize,anchor=south] at (D.north) {(often fatal)};
     \draw[cause] (S) -- (L); \draw[cause] (D) -- (L);
     \draw[->,black!30] (S) -- node[ann,above] {weak} (D);
     \pic[visible on=<1>] at ([yshift=-0.45cm]L.south) {valve=shut};
     \pic[visible on=<2->] at ([yshift=-0.45cm]L.south) {valve=open};
   \end{tikzpicture}
   \par\vspace{1em}
-  \visible<2->{within low weight: the collider path opens}
+  \visible<2->{within low weight: the collider (two arrows in) opens}
   \par\vspace{0.8em}
   \visible<3->{non-smoker's small baby: defect likelier}
 \end{column}
@@ -260,7 +262,8 @@
           deaths per 1,000 low-weight babies with and without one), so they
           are one reason low-weight babies of non-smokers die more often.
           Only one: among low-weight babies with no recorded defect,
-          smokers' babies still die less (51 vs.\ 63 per 1,000). Other
+          smokers' babies still die less (50 vs.\ 63 per 1,000; 50.5 vs.\
+          63.3). Other
           unrecorded causes of low weight carry most of the paradox.
     \item The opposite of Example 1: there, conditioning on the middle (a
           fork) shut a path; here, conditioning on the middle (a collider)
@@ -355,8 +358,9 @@
       \draw[hl,black!60,visible on=<4->] (S.east) .. controls (6.2,2.6) and (6.0,-0.6) .. (I.east);
     \end{scope}
     \pic[visible on=<3->] at ([yshift=0.42cm]A.north) {valve=open};
-    \pic[visible on=<4>] at ([yshift=0.42cm]O.north) {valve=shut};
-    \pic[visible on=<5->] at ([yshift=0.42cm]O.north) {valve=open};
+    \pic[visible on=<4>] at ([xshift=-0.55cm,yshift=0.42cm]O.north) {valve=shut};
+    \pic[visible on=<5->] at ([xshift=-0.55cm,yshift=0.42cm]O.north) {valve=open};
+    \pic[visible on=<2-4>] at ([xshift=-0.45cm,yshift=-0.42cm]O.south) {valve=open};
     \pic[visible on=<5->] at ([xshift=-0.45cm,yshift=-0.42cm]O.south) {valve=shut};
   \end{tikzpicture}
 \end{column}
@@ -410,8 +414,10 @@
     \draw[latcause,visible on=<2->] (C) -- (P);
     \pic at ([yshift=0.45cm]C.north) {valve=open};
   \end{tikzpicture}
-  \par\vspace{1.2em}
-  $\text{TPX2} \not\ci \text{NUF2}$ \qquad \visible<2->{$\text{TPX2} \ci \text{NUF2} \mid \text{phase}$}
+  \par\vspace{1.0em}
+  $\text{TPX2} \not\ci \text{NUF2}$ \quad \visible<2->{$\text{TPX2} \ci \text{NUF2} \mid \textcolor{mpurp}{\text{phase}}$}
+  \par\vspace{0.25em}
+  \visible<3->{\alert{$\text{TPX2} \not\ci \text{NUF2} \mid \text{phase score}$}}
 \end{column}
 \begin{column}{0.48\textwidth}
   \centering
@@ -504,8 +510,8 @@
           to get lung cancer. Then smoking would not cause cancer at all.
     \item Nobody measured such a gene, so the observational data could not
           rule it out: a fork with a hidden middle variable.
-    \item Example 3's choice to field first is the same problem: the pitch
-          and the dew drive it, and nobody records them. No analysis of the
+    \item Example 3's choice to field first is the same problem: team strength
+          and unrecorded factors drive it, and nobody records them. No analysis of the
           match data can settle it; a randomized choice could.
     \item Notation: a dashed bidirected edge stands for an unmeasured
           common cause.
@@ -532,7 +538,7 @@
   Smoking & age is a back door & adjust: $+5$ points \\
   \uncover<2->{Birth weight} & \uncover<2->{low weight is a collider} & \uncover<2->{all babies: $1.54\times$} \\
   \uncover<3->{Toss} & \uncover<3->{a coin: no back door} & \uncover<3->{toss winners: $51.6\%$} \\
-  \uncover<3->{Field first} & \uncover<3->{a back door nobody recorded} & \uncover<3->{needs an experiment} \\
+  \uncover<3->{Field first} & \uncover<3->{a back door nobody recorded} & \uncover<3->{not identified from these data} \\
   \uncover<4->{TPX2 $\rightarrow$ NUF2} & \uncover<4->{the cell cycle drives both} & \uncover<4->{knockdown: $-2\%$} \\
   \bottomrule
 \end{tabular}
@@ -542,14 +548,15 @@
 \note{
   \begin{itemize}
     \item The four failures of section 1, answered. Smoking: age is a back
-          door, so compare within age; under intervention smoking adds 5
+          door, so compare within age; under this graph smoking adds 5
           points of deaths. Birth weight: low weight is a collider, so do not
           restrict to it; across all babies, smokers' babies die 1.54 times as
-          often.
+          often (removing collider bias, though unadjusted for maternal confounders).
     \item Overlay 3, the toss: a coin, nothing points into it, so the plain
           comparison is causal and the toss barely matters (51.6\%). The
-          choice to field first has a back door through conditions nobody
-          records; only a randomized choice could settle it.
+          choice to field first has a back door through factors nobody
+          records, so it is not identified from these data alone (needs an
+          experiment, recorded confounders, or sensitivity analysis).
     \item Overlay 4, TPX2: the cell cycle drives both genes, so seeing misled;
           the knockdown answers the what-if ($-2\%$, not $-45\%$).
     \item Every answer needed data, but the graph decided which comparison to
@@ -565,7 +572,7 @@
 \centering
 \handson{02\_what\_if\_causal\_graphs.ipynb}{
   \item Now (\S1): the income graph's claims
-  \item Now (\S5): pgmpy answers Example 1's what-if
+  \item Now (\S5; run \S2--3 first): pgmpy answers Example 1's what-if
   \item Now (\S8): read the income graph's paths
   \item Later: the rest, one section per slide
 }
@@ -588,7 +595,8 @@
           the cell-cycle score); Fisher's gene: smoking does nothing, yet
           adjusting for age gives $+0.05$.
     \item Adjustment sets and E-values come back in notebook 06 (Part 2);
-          the faithfulness example (appendix slide) is in notebook 04.
+          the faithfulness example (backup slide in
+          \texttt{appendix/backup\_slides.tex}) is in notebook 04.
   \end{itemize}
 }
 \end{frame}

@@ -48,7 +48,10 @@ smoker      -0.075
           outcome, weighted by the number of women. A linear probability
           model with \texttt{statsmodels}' formula interface (the same syntax
           as R's \texttt{lm}): the coefficient is the difference in 20-year
-          death rates, 24\% for smokers vs.\ 31\% for non-smokers.
+          death rates, 24\% for smokers vs.\ 31\% for non-smokers. (Note:
+          \texttt{smf.wls} on 8 count rows gives exact point estimates in
+          \texttt{fit.params}, but its SEs/p-values treat the 8 rows as 8
+          observations rather than 1,314 women.)
     \item Read as a recipe for action: no need to quit. Overlay 2: should we
           believe it?
   \end{itemize}
@@ -131,7 +134,8 @@ smoker      -0.075
           smokers did die less often. It answered a seeing question, ``who
           died?'', and we used it for a doing question, ``what does smoking
           do?''. Adding age to the regression flips the sign (smoker: $+5.4$
-          points, notebook 01). Is adding a variable always the right move?
+          points from additive WLS in notebook 01; population-standardized
+          adjustment in section 2 gives $+5.0$). Is adding a variable always the right move?
           The next example says no. (Why age was the right variable: section 2,
           ``Example 1: Why Adjusting for Age Was Right''.)
   \end{itemize}
@@ -175,7 +179,7 @@ smoker      -14.7
     \item Babies of smokers are more often born with low birth weight, and
           low-weight babies are the ones at risk. So compare like with like:
           only the low-weight babies. Among them, smokers' infants die less
-          often: 60.1 vs.\ 74.9 per 1000 ($74.9 - 14.7$), relative risk 0.80
+          often: 60.1 vs.\ 74.9 per 1000 ($74.85 - 14.71$), relative risk 0.80
           (Hern\'andez-D\'iaz et al.\ report 0.79).
     \item Read as a recipe for action: smoking protects low-weight babies.
           Overlay 2: should we believe it?
@@ -191,8 +195,7 @@ smoker      -14.7
   \centering
   \begin{tikzpicture}
     \node[var] (S) at (0,0) {Smoking};
-    \node[var] (L) at (2.4,1.4) {Low weight};
-    \node[obsvar] at (2.4,1.4) {Low weight};
+    \node[obsvar] (L) at (2.4,1.4) {Low weight};
     \node[var] (M) at (4.8,0) {Death};
     \draw[cause] (S) -- (L);
     \draw[cause] (S) -- (M);
@@ -202,6 +205,8 @@ smoker      -14.7
       \draw[latcause] (D) -- (L);
       \draw[latcause] (D) to[out=0,in=90] (M);
     \end{scope}
+    \node[ann,font=\scriptsize] at (1.3,-0.75) {grey: selected};
+    \node[ann,font=\scriptsize,visible on=<2->] at (3.5,-0.75) {dashed: unrecorded};
   \end{tikzpicture}
 \end{column}
 \begin{column}{0.44\textwidth}
@@ -219,16 +224,20 @@ smoker      -14.7
 \note{
   \begin{itemize}
     \item The twist. Across all babies, smokers' infants die more often:
-          11.9 vs.\ 7.7 deaths per 1000, relative risk 1.54 (notebook 01).
+          11.9 vs.\ 7.7 deaths per 1000, relative risk 1.54 (notebook 01; this
+          removes the collider bias, though it still does not adjust for
+          maternal confounders such as age or income).
     \item The model compared only low-weight babies; the shaded node is that
           selection. Overlay 2: a baby can be small because the mother
           smoked, or for other reasons: birth defects, malnutrition,
           infection, most of them unrecorded (dashed: not in the data). They
           are far more often fatal. A low-weight baby of a non-smoker is more
           likely to have one of those other, deadlier causes.
-    \item Overlay 3: low birth weight is a common effect of smoking and the
-          other causes. Comparing only within it makes smoking look
-          protective. It returns as a \emph{collider}.
+    \item Overlay 3: low birth weight is both a mediator and a common effect
+          (a \emph{collider}) of smoking and the other causes. Subsetting to
+          low weight blocks the mediated path and opens the collider path,
+          making smoking look protective. (Even adding \texttt{low\_weight}
+          to an OLS regression shrinks the gap from $+4.2$ to $+0.8$ per 1k.)
     \item Overlay 3: Whickham needed age in the comparison; here putting
           weight in creates the bias. Both look like ``compare like with
           like''. What decides? Leave it open: section 2 answers it (``The
@@ -298,7 +307,7 @@ p = 0.002
     \node[font=\bfseries] at (10.5,3.8) {Choosing to field first};
     \node[var] (Bf) at (8.5,1.9) {Field first};
     \node[var] (Mw2) at (12.5,1.9) {Match won};
-    \node[latvar] (Dw) at (10.5,3.0) {Dew \& pitch};
+    \node[latvar] (Dw) at (10.5,3.0) {Team strength};
     \draw[latcause] (Dw) -- (Bf);
     \draw[latcause] (Dw) -- (Mw2);
     \draw[cause] (Bf) -- node[below,font=\large\bfseries,mred]{?} (Mw2);
@@ -308,29 +317,33 @@ p = 0.002
 \end{tikzpicture}
 
 \vspace{0.8em}
-\visible<3->{\takeaway{Only the coin points into the toss; the conditions also point into the choice}}
+\visible<3->{\takeaway{Only the coin points into the toss; unrecorded team factors also point into the choice}}
 
-\source{Cricsheet IPL match data (cricsheet.org): 1,218 matches with an outright winner, 2008--2026; computed in \texttt{data/ipl\_toss.py}.}
+\source{Cricsheet IPL match data (cricsheet.org): 1,218 matches with an outright winner, 2008--2026 (computed in \texttt{data/ipl\_toss.py} and the previous slide).}
 \note{
   \begin{itemize}
     \item The twist. The toss is decided by a coin, so nothing else
           influences who wins it. Comparing toss winners and losers is a
           fair, causal comparison: a natural randomized experiment. Toss
           winners won 628 of 1,218 matches with an outright winner (no tie or
-          no result), 51.6\%. The standard error is about 1.4 points, so the
-          toss barely matters.
-    \item Overlay 2: the captain's choice to bat or field is not random.
-          Toss winners who fielded won 9.3 points more often than those who
-          batted (the model of the last slide), but 66.5\% chose to field, up from 47\% in 2009--2013 to 78\% in
-          2022--2026. Captains field when the conditions favour chasing (the
-          pitch, the evening dew), and the same conditions affect who wins.
-          The model's 9.3 points mix the effect of the choice with the
-          conditions; these data cannot separate them.
-    \item Overlay 3: the model may even be right, but only a randomized
-          choice could tell. Preview of two datasets we use later: the
-          marketing emails were randomized, like the toss; education, in the
-          income data, was chosen, like the decision to field. Section 2
-          returns to the coin as graph surgery.
+          no result), 51.6\% (SE 1.4 points, $p = 0.29$).
+    \item Overlay 2: the captain's choice to bat or field is not random
+          (66.5\% chose to field, up from 47\% in 2009--2013 to 78\% in
+          2022--2026). An asymmetric team-level factor such as relative team
+          strength (stronger teams both win more often and may prefer to
+          chase) points into both the choice and the outcome---confounding
+          the comparison. (Symmetric match conditions like dew or pitch
+          affect both teams equally and cannot by themselves bias the toss
+          winner's fielding gap upward; in fact, chasing won 54.7\% whether
+          the toss winner fielded or batted. Note also that when 66.5\%
+          choose to field, a $+9.3$-point fielding advantage is consistent
+          with a 51.5\% toss-winner win rate.)
+    \item Overlay 3: ``confounded'' means mixed with a common cause; these
+          data cannot separate the choice from team strength. Only a
+          randomized choice could tell. Preview of two datasets we use
+          later: the marketing emails were randomized, like the toss;
+          education, in the income data, was chosen, like the decision to
+          field. Section 2 returns to the coin as graph surgery.
   \end{itemize}
 }
 \end{frame}

@@ -2,9 +2,17 @@
 from textwrap import dedent
 
 
+def _clean_md(text):
+    """Dedent a triple-quoted string whether text starts on line 1 or line 2."""
+    lines = text.splitlines()
+    if len(lines) > 1 and lines[0].strip() and not lines[0].startswith((" ", "\t")):
+        return (lines[0].strip() + "\n" + dedent("\n".join(lines[1:]))).strip()
+    return dedent(text).strip()
+
+
 def md(text):
     """A markdown cell."""
-    return ("md", dedent(text).strip())
+    return ("md", _clean_md(text))
 
 
 def code(text):
@@ -19,5 +27,5 @@ def slide(section, title):
 
 def exercise(prompt, starter, solution, discussion):
     """Prompt + starter cell (participants) or solution cell + discussion (solutions)."""
-    return ("exercise", dedent(prompt).strip(), dedent(starter).strip("\n"),
-            dedent(solution).strip("\n"), dedent(discussion).strip())
+    return ("exercise", _clean_md(prompt), dedent(starter).strip("\n"),
+            dedent(solution).strip("\n"), _clean_md(discussion))

@@ -53,7 +53,7 @@ CELLS = [
     '''),
 
     md("""
-        ## 2. Quantifying the arrows: one table per node *(take-home; run before section 5)*
+        ## 2. Quantifying the arrows: one table per node *(take-home; run sections 2-3 before section 5)*
 
         Section 1 used only the shape of a graph. Each arrow also has a
         strength: one table per node, its distribution given its parents. These are
@@ -102,12 +102,12 @@ CELLS = [
         ''',
         """Both are 0.0738: the three tables hold everything in the joint
         distribution, $P(A, S, D) = P(A)\\, P(S \\mid A)\\, P(D \\mid A, S)$ (the causal
-        Markov condition). With three binary nodes that saves nothing (7 numbers
-        either way); with many variables and few parents each, the tables are far
-        smaller than the joint table."""),
+        Markov condition). With all three arrows present on three binary nodes, that
+        saves nothing (7 numbers either way); with many variables and few parents each,
+        the tables are far smaller than the joint table."""),
 
     md("""
-        ## 3. A causal graph is a simulator *(take-home)*
+        ## 3. A causal graph is a simulator *(take-home; run before section 5)*
 
         The graph with its tables is a recipe: one line per node, parents first, with
         the probabilities of the tables above. The formula for `died` reproduces the
@@ -131,14 +131,14 @@ CELLS = [
         """Intervene the other way: nobody smokes. Does smoking raise or lower the
         death rate under intervention, and by how much?""",
         '''
-        smoke = np.full(n, True)  # <- nobody smokes instead
-        died = coin(0.121 + 0.734*old + 0.061*smoke - 0.059*old*smoke)
-        print(f"doing:  {died.mean():.2f}")
+        smoke_do = np.full(n, True)  # <- nobody smokes instead
+        died_do = coin(0.121 + 0.734*old + 0.061*smoke_do - 0.059*old*smoke_do)
+        print(f"doing:  {died_do.mean():.2f}")
         ''',
         '''
-        smoke = np.full(n, False)  # do(S = no)
-        died = coin(0.121 + 0.734*old + 0.061*smoke - 0.059*old*smoke)
-        print(f"doing:  {died.mean():.2f}")
+        smoke_do = np.full(n, False)  # do(S = no)
+        died_do = coin(0.121 + 0.734*old + 0.061*smoke_do - 0.059*old*smoke_do)
+        print(f"doing:  {died_do.mean():.2f}")
         ''',
         """$P(D \\mid do(\\text{no})) \\approx 0.26$ against $P(D \\mid do(\\text{yes}))
         \\approx 0.31$: smoking adds about 5 points. Seeing said the opposite (smokers
@@ -151,7 +151,7 @@ CELLS = [
         Setting smoking ourselves cuts every arrow into it; the ages and the body's
         response stay as they were. `DAG.do` performs the surgery on the graph, and
         `CausalInference` answers do-queries from the tables of section 2 (run
-        sections 2-4 first):
+        sections 2-3 first):
     """),
     code('''
         print("observed:  ", sorted(whickham.edges()))
@@ -175,12 +175,14 @@ CELLS = [
         nobody = inference.query(["died"], do={"smoker": 0}, show_progress=False).get_value(died=1)
         print(f"everyone smokes: {everyone:.3f}, nobody: {nobody:.3f}, difference {everyone - nobody:+.3f}")
         ''',
-        """0.306 against 0.256: smoking adds 5 points of deaths. The model of notebook 01
+        """0.306 against 0.256: smoking adds 5.0 points of deaths (notebook 01's
+        additive regression gave +5.4 because it weights the +6.1 under-65 gap more
+        heavily than the population share). The model of notebook 01
         said smokers die 7.5 points *less* often. That is Example 1 answered: the same
         tables, but the graph said which one to cut (the habits of each generation,
         $P(S \\mid A)$) and which to keep."""),
     exercise(
-        """Compute the same number by hand with the truncated factorization: drop the
+        """*(take-home)* Compute the same number by hand with the truncated factorization: drop the
         table for smoking and average $P(D{=}1 \\mid A, S{=}s)$ over $P(A)$. Do it for
         $s = 1$ and $s = 0$.""",
         '''
@@ -204,20 +206,20 @@ CELLS = [
         only parent of smoking.
     """),
     exercise(
-        """The paradox comes from age: half of the women under 65 smoked, a fifth of
+        """*(take-home)* The paradox comes from age: half of the women under 65 smoked, a fifth of
         those 65 and over. Make smoking ignore age (a coin decides) and rerun the
         rest of the simulator. Does smoking still look protective?""",
         '''
-        smoke = coin(np.where(old, 0.202, 0.497))  # <- make smoking ignore age
-        died = coin(0.121 + 0.734*old + 0.061*smoke - 0.059*old*smoke)
-        print(f"smokers:     {died[smoke].mean():.2f}")
-        print(f"non-smokers: {died[~smoke].mean():.2f}")
+        smoke_rct = coin(np.where(old, 0.202, 0.497))  # <- make smoking ignore age
+        died_rct = coin(0.121 + 0.734*old + 0.061*smoke_rct - 0.059*old*smoke_rct)
+        print(f"smokers:     {died_rct[smoke_rct].mean():.2f}")
+        print(f"non-smokers: {died_rct[~smoke_rct].mean():.2f}")
         ''',
         '''
-        smoke = coin(0.5)  # a coin decides, whatever the age
-        died = coin(0.121 + 0.734*old + 0.061*smoke - 0.059*old*smoke)
-        print(f"smokers:     {died[smoke].mean():.2f}")
-        print(f"non-smokers: {died[~smoke].mean():.2f}")
+        smoke_rct = coin(0.5)  # a coin decides, whatever the age
+        died_rct = coin(0.121 + 0.734*old + 0.061*smoke_rct - 0.059*old*smoke_rct)
+        print(f"smokers:     {died_rct[smoke_rct].mean():.2f}")
+        print(f"non-smokers: {died_rct[~smoke_rct].mean():.2f}")
         ''',
         """Now the smokers die more often (0.31 vs 0.26), the do-numbers above, as
         they do under 65 (and, barely, at 65 and over). Changing one line of the
@@ -305,7 +307,7 @@ CELLS = [
 
         def defects_per_1000(rows):
             rate = rows.groupby("smoker").apply(
-                lambda g: 1000 * g.n[g.defect == 1].sum() / g.n.sum())
+                lambda g: 1000 * g.n[g.defect == 1].sum() / g.n.sum(), include_groups=False)
             return f"{rate[0]:.1f} vs {rate[1]:.1f} (ratio {rate[1] / rate[0]:.2f})"
 
 

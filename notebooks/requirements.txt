@@ -1,9 +1,9 @@
 # Packages for the workshop notebooks (tested with Python 3.14, pgmpy dev
-# 64eec5de of 2026-12-11, pandas 3.1, statsmodels 0.15).
+# b5a2c5b0 of 2026-12-11, pandas 3.1, statsmodels 0.15).
 # Install: pip install -r requirements.txt
-# The notebooks use pgmpy's development branch (the next release). Once that
-# release is out, replace the line below with pgmpy>=<that version>.
-pgmpy @ git+https://github.com/pgmpy/pgmpy.git@dev
+# The notebooks use pgmpy's development branch (pinned to the tested commit).
+# Once the next release is out, replace the line below with pgmpy>=<that version>.
+pgmpy @ git+https://github.com/pgmpy/pgmpy.git@b5a2c5b0
 numpy
 pandas
 scipy
@@ -11,3 +11,4 @@ statsmodels
 scikit-learn
 matplotlib
 jupyterlab
+# Optional: for notebook 04's LLMPairwise (USE_LLM = True), also install litellm.

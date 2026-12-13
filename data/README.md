@@ -108,7 +108,7 @@ the deck directory, e.g. `python3 -I data/k562_knockouts.py <download>`.
     disease). `congan` is not used: it marks the reporting areas that carry the
     anomaly items (1 for 92% of births), not whether the baby had an anomaly.
     Infant deaths per 1000 low-weight babies: 284 with a recorded defect, 60
-    without; without a defect, 51 (smokers) vs 63 (non-smokers).
+    without; without a defect, 50 (smokers, 50.5) vs 63 (non-smokers, 63.3).
   - The fork slide uses `k562_genes.csv` (described below): in the 10,691
     control cells r(TPX2, NUF2) = 0.265; partial r given a cell-cycle score (the
     mean of the 7 other G2/M genes CDK1, NDC80, SMC4, TTK, RANGAP1, CKAP5, CENPE)
@@ -139,8 +139,8 @@ the deck directory, e.g. `python3 -I data/k562_knockouts.py <download>`.
   0.1059; adjusted for {log history, recency}: regression 0.0598, IPW 0.0583,
   double ML 0.0606 (pgmpy dev; 0.0605 with 1.1.2). Over seeds 0-9: naive 0.1045 (SD 0.003), regression
   0.0567 (SD 0.006). Fitted discrete network queried with do (notebook 06,
-  log history in 8 equal-size bins): 0.0586; 0.0563, 0.0532, 0.0590 with 4,
-  16, 32 bins.
+  log history in 8 equal-size bins, with recency -> history_bin): 0.0572;
+  0.0508, 0.0560, 0.0594 with 4, 16, 32 bins.
 - `k562_genes.csv`: written by `k562_extract.py` from the same
   `causalbench/causalbench_k562.tsv.gz` as `k562_knockouts.py`. 9 G2/M
   cell-cycle genes and 10 ribosomal-protein genes; 10,691 control cells plus

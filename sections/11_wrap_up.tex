@@ -11,7 +11,7 @@
 \vspace{1.2em}
 \begin{tabular}{@{}llll@{}}
   & \textbf{1. Model} & \textbf{2. Identification} & \textbf{3. Estimation} \\ \hline
-  \onslide<2->{Marketing & one arrow added & spending, recency & 0.060, network 0.059 (truth 0.061)} \\
+  \onslide<2->{Marketing & one arrow added & spending, recency & 0.060, network 0.057 (truth 0.061)} \\
   \onslide<3->{Income & \begin{tabular}[t]{@{}l@{}}Age $\to$ Occupation\\Sex $\to$ Education\end{tabular} & age, sex & 0.054 per level, robustness 0.30} \\
   \onslide<4->{Biology & hidden cell cycle & none: graph failed & \begin{tabular}[t]{@{}l@{}}knockdowns: PC 40\%, correlation 53\%\\validate with interventions\end{tabular}}
 \end{tabular}
@@ -22,7 +22,7 @@
     \item Marketing: one test of the hand-drawn graph was borderline
           ($p = 0.011$), and one arrow fixed it; adjusting for past spending and recency recovered the
           experiment's effect from targeted data (0.060 vs.\ 0.061); querying
-          the fitted network gives 0.059.
+          the fitted network gives 0.057.
     \item Income: checking the graph added Age $\to$ Occupation, simulating
           it added Sex $\to$ Education; adjust for age and sex; under
           the graph, one more education level raises the chance of earning over
@@ -46,11 +46,48 @@
 
 
 \begin{frame}{Common Pitfalls}
-\plan{13}{
-  \item Adjusting for mediators or colliders
-  \item Treating a learned graph as the truth
-  \item Ignoring unmeasured confounding
-  \item Good predictive fit mistaken for causal validity
+\centering
+\begin{tikzpicture}[pit/.style={draw=mred!50,fill=mred!4,rounded corners=5pt,thick,
+                                text width=5.9cm,minimum height=1.85cm,align=left,
+                                inner sep=7pt,font=\footnotesize}]
+  \node[pit] at (0,1.35) {%
+    {\small\bfseries\color{mred} 1. Bad controls}\\[3pt]
+    Controlling for mediators (\texttt{Occupation}, \texttt{visit}) or
+    colliders (\texttt{Low weight}) biases the estimate---income drops 30--38\%.};
+  \node[pit,visible on=<2->] at (6.6,1.35) {%
+    {\small\bfseries\color{mred} 2. Trusting a learned graph blindly}\\[3pt]
+    Discovery assumes faithfulness, acyclicity, and (for PC) no hidden
+    causes---K562 knockdowns confirmed 40\% (PC), 23\% (HC).};
+  \node[pit,visible on=<3->] at (0,-1.05) {%
+    {\small\bfseries\color{mred} 3. Ignoring unmeasured confounding}\\[3pt]
+    Estimators that agree (0.048--0.054) share the same graph. Bound the
+    assumption with sensitivity analysis.};
+  \node[pit,visible on=<4->] at (6.6,-1.05) {%
+    {\small\bfseries\color{mred} 4. Predictive fit $\neq$ causal validity}\\[3pt]
+    High BIC, $R^2$, or AUC measures rung-1 prediction, not rung-2 effects
+    (Whickham, K562 BIC vs.\ knockdowns).};
+\end{tikzpicture}
+
+\vspace{0.7em}
+\visible<5->{\takeaway{State your assumptions, test what the data can reject, and bound the rest}}
+
+\note{
+  \begin{itemize}
+    \item Four traps that recur in applied work, each tied to an example we
+          ran today.
+    \item Bad controls: ``control for everything'' cuts education's estimated
+          effect by 38\% and erases the email's effect on purchases. Draw the
+          graph before choosing covariates.
+    \item Learned graphs: PC and hill climbing both looked reasonable on
+          observational K562 cells, yet missed cyclic ribosomal biology and
+          turned the hidden cell cycle into false arrows.
+    \item Unmeasured confounding: getting 0.048--0.054 across regression,
+          double ML and a fitted network checks estimator sensitivity, not
+          whether ability was left out.
+    \item Predictive fit: hill climbing beat PC on held-out BIC yet lost on
+          knockdowns (23\% vs.\ 40\%). Never pick a causal model by predictive
+          fit alone.
+  \end{itemize}
 }
 \end{frame}
 
@@ -64,7 +101,7 @@
 \begin{enumerate}
   \item Prediction says what we will \emph{see}; a decision needs what happens if we \alert{act}
   \item<2-> A causal graph states assumptions; data can reject some, not prove them
-  \item<3-> Learn the model $\rightarrow$ identify $\rightarrow$ estimate, then ask how robust
+  \item<3-> Build the causal model $\rightarrow$ identify $\rightarrow$ estimate, then ask how robust
 \end{enumerate}
 \end{minipage}
 
@@ -79,12 +116,57 @@
           graph: directions within an equivalence class and the absence of
           a hidden cause are not testable. Sensitivity analysis asks how much
           a hidden cause would matter.
-    \item Part 1 learns the model: the graph, by hand or from data and
+    \item Part 1 builds the causal model: the graph, by hand or from data and
           checked, then its parameters; the fitted model can be simulated.
           Part 2 is a procedure: can the data answer the question
           (identification), what is the number (estimation, from the fitted
           model or with flexible estimators), and how strong would a hidden
           cause have to be to change it (sensitivity).
+  \end{itemize}
+}
+\end{frame}
+
+\begin{frame}{Resources \& Next Steps}
+\begin{columns}[T]
+\begin{column}{0.66\textwidth}
+  \textbf{In this repository}\\[2pt]
+  {\footnotesize
+  \begin{itemize}\setlength{\itemsep}{2pt}
+    \item \texttt{notebooks/01}--\texttt{06}: take-home sections \& \texttt{\_solutions} copies
+    \item \texttt{appendix/01}--\texttt{09}: 9 worked case studies (Cage, Whickham,
+          Berkeley, birth weight, hormone therapy, IPL, K562, yeast, pneumonia)
+    \item \texttt{appendix/backup\_slides.tex}: faithfulness, potential
+          outcomes, pipelines, CPDAG identification
+  \end{itemize}}
+  \vspace{0.5em}
+  \textbf{Software \& further reading}\\[2pt]
+  {\footnotesize
+  \begin{itemize}\setlength{\itemsep}{2pt}
+    \item \textbf{pgmpy}: \texttt{pgmpy.org} $\;\cdot\;$ \texttt{github.com/pgmpy/pgmpy}
+    \item J. Pearl \& D. Mackenzie, \emph{The Book of Why} (2018)
+    \item J. Pearl, \emph{Causality} (2nd ed., 2009); M. Hern\'an \& J. Robins,
+          \emph{Causal Inference: What If} (free online)
+    \item C. Cinelli \& C. Hazlett, \emph{JRSS-B} 2020 (sensitivity analysis)
+  \end{itemize}}
+\end{column}
+\begin{column}{0.31\textwidth}
+  \centering
+  \vspace{0.8em}
+  \qrcode[height=3.0cm]{\repourl}\\[0.5em]
+  {\scriptsize\ttfamily github.com/ankurankan/\\\reponame}\\[1.0em]
+  {\large\bfseries\color{mblue} Questions?}
+\end{column}
+\end{columns}
+
+\note{
+  \begin{itemize}
+    \item Everything from today---slides, participant and solutions notebooks,
+          datasets, and nine worked case studies in \texttt{appendix/}---is
+          in the workshop repository.
+    \item Point attendees to the \texttt{pgmpy} docs and GitHub (issues,
+          PRs, and the upcoming release carrying \texttt{ID}, the generalized
+          adjustment fixes, and future FCI/PAG support).
+    \item Open the floor for questions.
   \end{itemize}
 }
 \end{frame}
