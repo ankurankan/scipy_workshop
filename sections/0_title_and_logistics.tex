@@ -1,8 +1,53 @@
-% 0_title_and_logistics.tex -- Title, setup (the schedule follows as the first section divider)
+% 0_title_and_logistics.tex -- Title, about us, setup (the schedule follows as the first section divider)
 % Included from main.tex via \input.
 
 \begin{frame}[plain]
   \titlepage
+\end{frame}
+
+% About us: who to ask during the hands-on, and who funds pgmpy.
+% Photos are cut by hand into figs/team/: replace each \figplaceholder with its
+% commented \includegraphics. Roles: Ankur from pgmpy's GOVERNANCE.md (Project Lead).
+% TODO: a one-line role for the other three; Avinash's surname (also in main.tex).
+% Funders: the "Supported By" page of the pgmpy docs (docs/supported_by.rst), in its
+% order; logos from docs/_static/images/funders/ (the SVGs printed to PDF, unchanged).
+% #1 photo, #2 name, #3 one-line role
+\newcommand{\teammember}[3]{%
+  \begin{minipage}[t]{3.3cm}\centering
+    \parbox[c][2.5cm][c]{3.3cm}{\centering #1}\\[0.3em]
+    \textbf{#2}\\
+    {\color{black!60}#3}
+  \end{minipage}}
+\begin{frame}{About Us}
+  \centering
+  \teammember{\figplaceholder{2.6}{photo}% \includegraphics[height=2.5cm]{figs/team/ankan}
+    }{Ankur Ankan}{pgmpy project lead}%
+  \teammember{\figplaceholder{2.6}{photo}% \includegraphics[height=2.5cm]{figs/team/bahl}
+    }{Aryaman Bahl}{(role)}%
+  \teammember{\figplaceholder{2.6}{photo}% \includegraphics[height=2.5cm]{figs/team/avinash}
+    }{Avinash}{(role)}%
+  \teammember{\figplaceholder{2.6}{photo}% \includegraphics[height=2.5cm]{figs/team/jain}
+    }{Mridul Jain}{(role)}
+
+  \vfill
+  {\color{black!55}pgmpy is supported by}\\[0.6em]
+  \includegraphics[height=0.55cm]{figs/funders/ngi0_commons_fund}\hspace{0.5cm}%
+  \includegraphics[height=0.75cm]{figs/funders/open_science_nl}\hspace{0.5cm}%
+  \includegraphics[height=0.55cm]{figs/funders/floss_fund}\hspace{0.5cm}%
+  \includegraphics[height=0.55cm]{figs/funders/escience_center}\hspace{0.5cm}%
+  \includegraphics[height=0.55cm]{figs/funders/gsoc}
+  \vspace{0.6em}
+
+\note{
+  \begin{itemize}
+    \item About 30 seconds. These are the people to ask: during every
+          hands-on we walk the room, so raise a hand.
+    \item pgmpy is open source and grant-funded. We thank NLnet, through the
+          NGI0 Commons Fund of the European Commission's Next Generation
+          Internet programme; Open Science NL; FLOSS/fund; the Netherlands
+          eScience Center; and Google, through Google Summer of Code.
+  \end{itemize}
+}
 \end{frame}
 
 % The schedule is the section divider (\AtBeginSection in main.tex); it first
