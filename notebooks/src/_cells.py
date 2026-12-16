@@ -16,7 +16,7 @@ def md(text):
 
 
 def code(text):
-    """A code cell that is the same in both versions."""
+    """A code cell."""
     return ("code", dedent(text).strip("\n"))
 
 
@@ -25,7 +25,6 @@ def slide(section, title):
     return ("slide", section, title)
 
 
-def exercise(prompt, starter, solution, discussion):
-    """Prompt + starter cell (participants) or solution cell + discussion (solutions)."""
-    return ("exercise", _clean_md(prompt), dedent(starter).strip("\n"),
-            dedent(solution).strip("\n"), _clean_md(discussion))
+def worked(prompt, solution, discussion):
+    """A worked example: the question, the code that answers it, and what the output shows."""
+    return ("worked", _clean_md(prompt), dedent(solution).strip("\n"), _clean_md(discussion))

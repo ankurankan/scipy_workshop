@@ -3,14 +3,14 @@
 Merges the old notebooks 05 (Meet the Data) and 06 (Building and Checking the Graph).
 Sections 1-3 serve the slide "Before the Hands-On: Meet the Data"
 (sections/5_three_questions.tex): the three datasets, one descriptive question each.
-They are not run live, but participants run them before section 4 (they load its data).
+They are not discussed in the session, but participants run them before section 4 (they load its data).
 Sections 4-7 follow sections/6_building_the_graph.tex and its hands-on slide "Hands-On:
 Building and Checking Graphs": the income graph by hand (code from the slide), its
 missing arrows as d-separation claims and one CI test ("Missing Arrows Are Testable",
 with the get_independencies() cell of old notebook 03), all implied independences with
 effect sizes ("Checking a Graph Against Data"), and the marketing graph with Fisher's C.
 """
-from _cells import code, exercise, md, slide
+from _cells import code, md, slide, worked
 
 TITLE = "Meeting the Data and Building the Graph"
 ABOUT = """
@@ -20,10 +20,10 @@ other genes respond (K562 knockdown cells)? **Society:** does education raise
 income (UCI Adult census extract)? Part 1 of the workshop builds a causal model for
 them, starting with the graph.
 
-Sections 1-3 meet the data, one descriptive question per dataset: not run live,
-about 10 minutes, but run them before section 4. Sections 4-7 draw the income and marketing graphs by hand and test the
-independences they imply: the live hands-on, about 20 minutes, with two exercises marked
-*live*. In the session, run all cells of sections 1-3 first (they load the data), then
+Sections 1-3 meet the data, one descriptive question per dataset (about 10 minutes,
+not discussed in the session). Sections 4-7 draw the income and marketing graphs by
+hand and test the independences they imply: the hands-on of the session, about 20
+minutes. In the session, run all cells of sections 1-3 first (they load the data), then
 start at section 4. Learning graphs from data is notebook 04.
 """
 SLIDE_SECTIONS = ["5_", "6_"]
@@ -65,14 +65,10 @@ CELLS = [
     code('''
         print(mkt.groupby("email")[["history", "recency", "newbie"]].mean().round(2).to_string())
     '''),
-    exercise(
+    worked(
         """Compare the visit and purchase rates of customers with
         and without an email. Because of randomization, the difference is the
         causal effect of the email.""",
-        '''
-        rates = mkt.groupby("email")[["visit"]].mean()  # <- add "conversion"
-        print(rates.round(4).to_string())
-        ''',
         '''
         rates = mkt.groupby("email")[["visit", "conversion"]].mean()
         print(rates.round(4).to_string())
@@ -84,13 +80,9 @@ CELLS = [
         before the email (mean spend last year \\$241 vs. \\$243), so these differences
         are causal effects. This is the ground truth that notebook 06 tries to recover
         from a deliberately biased subsample."""),
-    exercise(
+    worked(
         """*(optional)* Split the effect by email type: does the men's or the
         women's email work better?""",
-        '''
-        print(mkt.groupby("email")[["visit", "conversion", "spend"]].mean().round(4).to_string())
-        # <- group by `segment` instead
-        ''',
         '''
         print(mkt.groupby("segment")[["visit", "conversion", "spend"]].mean().round(4).to_string())
         ''',
@@ -117,21 +109,12 @@ CELLS = [
               "knockdown cells per gene:")
         print(cells.knockdown.value_counts().drop("none").to_string())
     '''),
-    exercise(
+    worked(
         """Knockdown vs. control cells: compare the expression of TPX2 in
         TPX2-knockdown cells with control cells, as a percentage change of the mean
         normalized count. Then do the same for one more gene. (CausalBench kept only
         knockdown cells whose target fell, so this checks the data rather than
         finding anything.)""",
-        '''
-        def change(gene, knocked_down):
-            """% change of `gene`'s mean normalized count when `knocked_down` is silenced."""
-            kd = cells[cells.knockdown == knocked_down][gene]
-            return 100 * (np.expm1(kd).mean() / np.expm1(control[gene]).mean() - 1)
-
-        print(f"TPX2 in TPX2-knockdown cells: {change('TPX2', 'TPX2'):+.0f}%")
-        # <- try another gene, e.g. RPS6
-        ''',
         '''
         def change(gene, knocked_down):
             """% change of `gene`'s mean normalized count when `knocked_down` is silenced."""
@@ -190,13 +173,9 @@ CELLS = [
         print(income.describe().round(2).T[["mean", "min", "max"]].to_string())
         print(f"Occupation: {income.Occupation.nunique()} categories")
     '''),
-    exercise(
+    worked(
         """What share of people earn more than \\$50K at each
         education level? Is the comparison causal?""",
-        '''
-        share = income.groupby("Sex").Income.mean()  # <- group by "Education"
-        print(share.round(3).to_string())
-        ''',
         '''
         share = income.groupby("Education").Income.mean()
         print(share.round(3).to_string())
@@ -298,15 +277,9 @@ CELLS = [
             pillai(X=u, Y=v, Z=z)
             print(f"{u} ⟂ {v} | {z}: p = {pillai.p_value_:.3f}, effect size = {pillai.effect_size_:.4f}")
     '''),
-    exercise(
-        """*(live, 5 min)* Which failure points to a missing arrow? Add it and test
+    worked(
+        """Which failure points to a missing arrow? Add it and test
         again. What could explain the other two?""",
-        '''
-        revised = income_graph.copy()
-        # <- add the arrow: revised.add_edge("...", "...")
-        print(ImpliedCIs(ci_test="pillai", show_progress=False)
-              .evaluate(X=inc, causal_graph=revised).round(4).to_string())
-        ''',
         '''
         revised = income_graph.copy()
         revised.add_edge("Age", "Occupation")  # experience: older workers hold different jobs
@@ -359,18 +332,11 @@ CELLS = [
         data contradict that missing arrow. The randomization claims (email
         independent of history, recency and newbie) all pass.
     """),
-    exercise(
-        """*(live, 5 min)* One implied independence fails at the 5% level. Add the
+    worked(
+        """One implied independence fails at the 5% level. Add the
         arrow it points to, then compare the whole graph before and after with
         Fisher's C test (a global p-value combining Shipley's d-separation basis of
         implied independences).""",
-        '''
-        fixed = marketing.copy()
-        # <- add the missing arrow: fixed.add_edge("...", "...")
-        for name, g in [("hand-drawn", marketing), ("fixed", fixed)]:
-            p = FisherC(ci_test="pearsonr", show_progress=False).evaluate(X=m, causal_graph=g)
-            print(f"{name}: Fisher's C p = {p:.3f}")
-        ''',
         '''
         fixed = marketing.copy()
         fixed.add_edge("log_history", "conversion")

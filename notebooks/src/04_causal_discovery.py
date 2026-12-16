@@ -1,16 +1,16 @@
 """Notebook 04 (section 7, Causal Discovery: from data, and validating the graph).
 
-About 30 minutes of hands-on (sections 8-10 are take-home). Follows the slides
+About 30 minutes of hands-on (sections 8-10 are for after the session). Follows the slides
 of sections/7_causal_discovery.tex in order: the TPX2/NUF2 knockdown hook,
 PC on unperturbed cells, what independences alone cannot determine (two
 kidney-stone graphs, Markov equivalence), knowledge in discovery (time tiers on
 the census, drug indicators on the Sachs proteins, an expert or a language model
 in the loop), a hidden common cause (TPX2 and NUF2), and validation of the
 learned gene network against held-out cells and knockdowns.
-Take-home: the Sachs graphs against a reference graph (a note of "The Same Checks
+After the session: the Sachs graphs against a reference graph (a note of "The Same Checks
 for Any Graph"), discovery in a scikit-learn pipeline and faithfulness (slides in appendix/backup_slides.tex).
 """
-from _cells import code, exercise, md, slide
+from _cells import code, md, slide, worked
 
 SLIDE_SECTIONS = ["7_"]
 
@@ -22,8 +22,8 @@ data alone cannot decide (two graphs of the kidney-stone patients), and add
 knowledge: time order on the census, drug indicators on the Sachs proteins, and an
 expert (or a language model) in the loop. Two knockdowns then reveal a hidden
 common cause that PC cannot represent, and we check the learned gene network
-against held-out cells and against knockdowns. About 30 minutes: exercises marked
-*live* are done in the session; those marked *take-home*, and sections 8-10, later.
+against held-out cells and against knockdowns. About 30 minutes in the session; the
+steps marked *after the session*, and sections 8-10, are for later.
 """
 
 CELLS = [
@@ -60,15 +60,10 @@ CELLS = [
         does a predictive model on unperturbed cells say? (Code from the slide.)
     """),
     slide("7_", "Will Knocking Down TPX2 Lower NUF2?"),
-    exercise(
-        """*(take-home)* Test the prediction on the 212 cells where CRISPR silenced
+    worked(
+        """*(after the session)* Test the prediction on the 212 cells where CRISPR silenced
         `TPX2`, and check the reverse direction on the 404 cells where `NUF2` was
         silenced.""",
-        '''
-        kd_tpx2 = g[g.knockdown == "TPX2"]
-        print(f"TPX2 is zero in {(kd_tpx2.TPX2 == 0).mean():.0%} of these {len(kd_tpx2)} cells")
-        # Exercise: compute % change in mean NUF2 for kd_tpx2 vs ctrl, and Welch t-test on log1p
-        ''',
         '''
         kd_tpx2 = g[g.knockdown == "TPX2"]
         kd_nuf2 = g[g.knockdown == "NUF2"]
@@ -260,15 +255,9 @@ CELLS = [
                        show_progress=False).fit(census).causal_graph_
         print(f"{len(data_only.edges())} edges; against time:", against_time(data_only))
     '''),
-    exercise(
-        """*(live, 5 min)* Give PC the tiers as `ExpertKnowledge(temporal_order=tiers)`.
+    worked(
+        """Give PC the tiers as `ExpertKnowledge(temporal_order=tiers)`.
         Which edges change?""",
-        '''
-        knowledge = None  # <- ExpertKnowledge(temporal_order=tiers)
-        combined = PC(ci_test="pearsonr", significance_level=0.01, return_type="dag",
-                      expert_knowledge=knowledge, show_progress=False).fit(census).causal_graph_
-        print(f"{len(combined.edges())} edges; against time:", against_time(combined))
-        ''',
         '''
         knowledge = ExpertKnowledge(temporal_order=tiers)
         combined = PC(ci_test="pearsonr", significance_level=0.01, return_type="dag",
@@ -285,17 +274,11 @@ CELLS = [
         explicitly). The knowledge also changes which variables PC conditions on, so
         the set of edges changes, not only their directions. Discovery proposes, the
         expert decides."""),
-    exercise(
-        """*(take-home)* Does the learned graph agree with the hand-drawn income
+    worked(
+        """*(after the session)* Does the learned graph agree with the hand-drawn income
         graph about what to adjust for (slide "Identification From a Learned Graph" in
         `appendix/backup_slides.tex`)? Find the adjustment sets for the effect of Education on Income in
         `combined`.""",
-        '''
-        census_graph = DAG(list(combined.edges()), roles={"exposures": "Education", "outcomes": "Income"})
-        print("parents of Education: ", sorted(census_graph.get_parents("Education")))
-        print("children of Education:", sorted(census_graph.get_children("Education")))
-        # Exercise: Adjustment(variant="all").identify(census_graph)
-        ''',
         '''
         census_graph = DAG(list(combined.edges()), roles={"exposures": "Education", "outcomes": "Income"})
         print("parents of Education: ", sorted(census_graph.get_parents("Education")))
@@ -379,17 +362,9 @@ CELLS = [
         consensus graph that is itself debated all weaken the result. Interventions
         help discovery as far as their assumptions hold.
     """),
-    exercise(
-        """*(live, 5 min)* Which proteins does each drug move (edges drug → protein in
+    worked(
+        """Which proteins does each drug move (edges drug → protein in
         `jci`)? Compare with what the drug is known to do.""",
-        '''
-        known = {"aktinhib": "inhibits Akt", "g0076": "inhibits PKC", "psitect": "inhibits PIP2",
-                 "u0126": "inhibits MEK", "ly": "inhibits PI3K (makes PIP3)",
-                 "pma": "activates PKC", "b2camp": "activates PKA", "icam2": "co-stimulation"}
-        moved = {d: [] for d in drugs}  # <- proteins p with an edge (d, p) in jci.directed_edges
-        for d in drugs:
-            print(f"{d:9s} {known[d]:27s} moves {moved[d]}")
-        ''',
         '''
         known = {"aktinhib": "inhibits Akt", "g0076": "inhibits PKC", "psitect": "inhibits PIP2",
                  "u0126": "inhibits MEK", "ly": "inhibits PI3K (makes PIP3)",
@@ -482,17 +457,10 @@ CELLS = [
         else:
             print("Set USE_LLM = True to ask a language model.")
     '''),
-    exercise(
-        """*(live, 5 min)* Make the expert give one wrong answer: income causes
+    worked(
+        """Make the expert give one wrong answer: income causes
         marriage (`("Income", "Married")`). Does the loop object? Which other
         arrows change? (slide "One Wrong Answer Changes the Graph")""",
-        '''
-        wrong = []  # <- [("Income", "Married")]
-        wrong_graph = expert_in_loop(TimeOrderExpert(wrong=wrong))
-        print("wrong:", ", ".join(f"{u} -> {v}" for u, v in wrong))
-        print("only with the wrong answer:", [f"{u} -> {v}" for u, v in sorted(set(wrong_graph.edges()) - set(loop_graph.edges()))])
-        print("only with the right answer:", [f"{u} -> {v}" for u, v in sorted(set(loop_graph.edges()) - set(wrong_graph.edges()))])
-        ''',
         '''
         wrong = [("Income", "Married")]
         wrong_graph = expert_in_loop(TimeOrderExpert(wrong=wrong))
@@ -544,16 +512,10 @@ CELLS = [
         `silence_NUF2` closes that design path.) The two conclusions point the
         TPX2-NUF2 edge in opposite directions.
     """),
-    exercise(
-        """*(live, 4 min)* Run PC with the knockdowns in the first tier. Which way
+    worked(
+        """Run PC with the knockdowns in the first tier. Which way
         does it orient the TPX2-NUF2 edge? Is that direction consistent with both
         knockdowns?""",
-        '''
-        knockdowns_first = None  # <- ExpertKnowledge(temporal_order=[[knockdowns], [genes]])
-        found = PC(ci_test="pearsonr", significance_level=0.01, expert_knowledge=knockdowns_first,
-                   show_progress=False).fit(kd_pair).causal_graph_
-        print(sorted(found.directed_edges), sorted(found.undirected_edges))
-        ''',
         '''
         knockdowns_first = ExpertKnowledge(temporal_order=[["silence_TPX2", "silence_NUF2"],
                                                            ["TPX2", "NUF2"]])
@@ -607,17 +569,11 @@ CELLS = [
         rejects both graphs ($p < 0.001$), as expected with a hidden common cause
         such as the cell-cycle phase.
     """),
-    exercise(
-        """*(take-home)* pgmpy's default `score(X=...)` is the correlation score: the
+    worked(
+        """*(after the session)* pgmpy's default `score(X=...)` is the correlation score: the
         F1 of the pairs the graph marginally d-connects against the pairs correlated in
         the data, each pair tested on its own. Add the empty graph (no edges) as a
         baseline: what does each metric reward?""",
-        '''
-        candidates = {"PC": learned, "hill climbing": climbed}  # <- add an empty DAG on `genes`
-        for name, g in candidates.items():
-            print(f"{name:14s} correlation score {CorrelationScore().evaluate(X=held_out, causal_graph=g):.3f}, "
-                  f"BIC {StructureScore('bic-g').evaluate(X=held_out, causal_graph=g):,.0f}")
-        ''',
         '''
         empty = DAG()
         empty.add_nodes_from(genes)
@@ -672,17 +628,11 @@ CELLS = [
         (23%), below the base rate. None of PC's 32 predictions for cell-cycle
         knockdowns holds.
     """),
-    exercise(
-        """*(live, 5 min)* Compare with a non-causal baseline, the *seeing*
+    worked(
+        """Compare with a non-causal baseline, the *seeing*
         prediction: genes correlated with A in the control cells ($|r| > 0.2$)
         respond when A is silenced. Which prediction does better, and where does each
         fail?""",
-        '''
-        r = control.corr()
-        correlated = {kd: set() for kd in genes}  # <- genes with |r| > 0.2, excluding kd itself
-        print("correlation:")
-        scorecard(correlated)
-        ''',
         '''
         r = control.corr()
         correlated = {kd: {g for g in genes if g != kd and abs(r.loc[kd, g]) > 0.2} for kd in genes}
@@ -710,7 +660,7 @@ CELLS = [
         scores."""),
 
     md("""
-        ## 8. With a reference graph: the Sachs proteins *(take-home)*
+        ## 8. With a reference graph: the Sachs proteins *(after the session)*
 
         When a trusted reference graph exists (a simulation, or here the Sachs
         consensus), compare edges as well (a note of the slide "The Same Checks for
@@ -765,7 +715,7 @@ CELLS = [
     """),
 
     md("""
-        ## 9. Discovery in a scikit-learn pipeline *(take-home)*
+        ## 9. Discovery in a scikit-learn pipeline *(after the session)*
 
         pgmpy's discovery algorithms are scikit-learn estimators (slide
         "Discovery Inside a scikit-learn Pipeline" in `appendix/backup_slides.tex`): `fit`, `score`,
@@ -788,22 +738,13 @@ CELLS = [
         print("selected:", search.best_params_,
               "| SHD to consensus:", search.best_estimator_[-1].score(true_graph=consensus))
     '''),
-    exercise(
-        """*(take-home)* Tune with held-out BIC instead (a custom scorer using
+    worked(
+        """*(after the session)* Tune with held-out BIC instead (a custom scorer using
         `StructureScore('bic-g')`; unlike a goodness-of-fit p-value such as Fisher's C,
         BIC is a proper penalized log-likelihood score for model selection), and
         compute the SHD to the consensus graph for every significance level. Does the
         data metric pick the graph closest to the consensus? (`Pipeline.score` does not
         pass a `metric` on to PC, so call the last step directly.)""",
-        '''
-        def bic_scorer(estimator, X, y=None):
-            Xt = estimator[:-1].transform(X)  # everything before PC
-            return estimator[-1].score(X=Xt)  # <- metric="structure_score"
-
-        search_b = GridSearchCV(pipe, {"pc__significance_level": [1e-4, 1e-2, 0.2]},
-                                cv=KFold(5, shuffle=True, random_state=0), scoring=bic_scorer).fit(raw)
-        print("selected:", search_b.best_params_)
-        ''',
         '''
         def bic_scorer(estimator, X, y=None):
             Xt = estimator[:-1].transform(X)  # everything before PC
@@ -826,7 +767,7 @@ CELLS = [
         arrows point. The same lesson as in section 7."""),
 
     md("""
-        ## 10. When the data hide an arrow: faithfulness *(take-home)*
+        ## 10. When the data hide an arrow: faithfulness *(after the session)*
 
         PC removes an edge when the test finds independence. That assumes a real arrow
         always shows up as a dependence (*faithfulness*). It can fail: the pill raises
@@ -835,19 +776,9 @@ CELLS = [
         Correlation Does Not Mean No Arrow" in `appendix/backup_slides.tex`). The numbers below are made up so that
         the two paths cancel.
     """),
-    exercise(
-        """*(take-home)* Is pill use associated with thrombosis overall? And among women
+    worked(
+        """*(after the session)* Is pill use associated with thrombosis overall? And among women
         who are not pregnant?""",
-        '''
-        rng = np.random.default_rng(2)
-        n = 2_000_000
-        pill = rng.random(n) < 0.5
-        pregnant = rng.random(n) < 0.40 - 0.35*pill                 # the pill prevents pregnancy
-        thrombosis = rng.random(n) < 0.010 + 0.014*pill + 0.040*pregnant
-
-        print(f"overall: {thrombosis[pill].mean():.4f} vs {thrombosis[~pill].mean():.4f}")
-        # Exercise: the same comparison among women who are not pregnant
-        ''',
         '''
         rng = np.random.default_rng(2)
         n = 2_000_000

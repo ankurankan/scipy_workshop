@@ -1,13 +1,13 @@
 """Notebook 01 (sections 1_ and 2_, When Prediction Misleads): five predictive models.
 
-Covers the five code examples of Section 1, the common examples of Sections 1-2
+Covers the five examples of Section 1, the common examples of Sections 1-2
 (2026-12-16): 1 Kidney stones (intervention), 2 Berkeley admissions (direct vs. total),
 3 Birth weight (conditioning on a collider), 4 Hormone therapy (a hidden common cause),
 5 Signalling proteins (discovery: which way the arrows point). Notebook 02 explains
 Examples 1-4 with causal graphs; notebook 04 learns Example 5's graph. Yeast knockouts
 and pneumonia X-rays have full worked notebooks in appendix/08 and appendix/09.
 """
-from _cells import code, exercise, md, slide
+from _cells import code, md, worked
 
 TITLE = "When Prediction Misleads"
 ABOUT = """
@@ -20,12 +20,11 @@ question** accurately; the decision we wanted needs a **causal question**:
 4. **Hormone therapy**: do users die less? vs. would prescribing hormones help?
 5. **Signalling proteins**: which protein predicts Erk? vs. which protein controls it?
 
-In the session (about 3 minutes): the environment check (section 0) and the
-kidney-stones exercise (section 1). Sections 2-5 are take-home (about 15 minutes).
+In the session (about 3 minutes): the environment check (section 0) and kidney
+stones (section 1). Sections 2-5 are for after the session (about 15 minutes).
 Two more examples have full worked notebooks: `../appendix/08_yeast_knockouts.ipynb`
 (discovery) and `../appendix/09_pneumonia_hospital.ipynb` (transfer to a new hospital).
 """
-SLIDE_SECTIONS = ["1_", "2_"]
 
 CELLS = [
     md("## 0. Environment check"),
@@ -59,7 +58,7 @@ CELLS = [
     '''),
 
     md("""
-        ## 1. Should we choose puncture over open surgery? *(live, 3 min)*
+        ## 1. Should we choose puncture over open surgery? *(in the session, 3 min)*
 
         700 kidney-stone patients treated with either open surgery (`treatment = A`,
         350 patients) or percutaneous nephrolithotomy, a small-puncture procedure
@@ -74,7 +73,17 @@ CELLS = [
         in `fit.params`, but its SEs treat 8 rows as 8 observations rather than 700
         patients, so read `fit.params` only.)
     """),
-    slide("1_", "Example 1: Should We Choose Puncture Over Open Surgery?"),
+    code('''
+        import numpy as np
+        import pandas as pd
+        import statsmodels.formula.api as smf
+
+        # 700 patients: A = open surgery, B = small puncture
+        k = pd.read_csv("../data/kidney_stones.csv")
+        fit = smf.wls("success ~ treatment", data=k,
+                      weights=k.n).fit()
+        print(fit.params.round(3).to_string())
+    '''),
     md("""
         Split the same 700 patients by stone size, as on the slide *Example 1: Open
         Surgery Got the Harder Cases*:
@@ -108,13 +117,8 @@ CELLS = [
         82.6%), because 75% of open-surgery patients had large, harder stones against
         only 23% of puncture patients.
     """),
-    exercise(
+    worked(
         "Add stone size (`size`) to the regression. Which procedure wins now?",
-        '''
-        fit2 = smf.wls("success ~ treatment", data=k,  # <- add stone size
-                       weights=k.n).fit()
-        print(fit2.params.round(3).to_string())
-        ''',
         '''
         fit2 = smf.wls("success ~ treatment + size", data=k,
                        weights=k.n).fit()
@@ -130,21 +134,22 @@ CELLS = [
         *creates* the wrong sign instead."""),
 
     md("""
-        ## 2. Was Berkeley biased against women? *(take-home)*
+        ## 2. Was Berkeley biased against women? *(after the session)*
 
         UC Berkeley graduate admissions, fall 1973, six largest departments: 4,526
         applicants (Bickel, Hammel and O'Connell, *Science* 1975; table as in
         Freedman, Pisani and Purves, *Statistics*).
     """),
-    slide("1_", "Example 2: Was Berkeley Biased Against Women?"),
-    exercise(
+    code('''
+        # 4,526 applicants, six largest departments (1973)
+        u = pd.read_csv("../data/ucb_admissions.csv")
+        fit = smf.wls("admitted ~ female", data=u,
+                      weights=u.n).fit()
+        print(fit.params.round(3).to_string())
+    '''),
+    worked(
         """Add `department` to the regression and compare department-by-department
         admission rates and applicant shares. Which table should you trust?""",
-        '''
-        fit2 = smf.wls("admitted ~ female", data=u,  # <- add department
-                       weights=u.n).fit()
-        print(fit2.params.round(3).to_string())
-        ''',
         '''
         fit2 = smf.wls("admitted ~ female + department", data=u,
                        weights=u.n).fit()
@@ -170,7 +175,7 @@ CELLS = [
         admission gap (`-14.2 pp`). Worked analysis: `../appendix/03_berkeley_admissions.ipynb`."""),
 
     md("""
-        ## 3. Does smoking protect low-weight babies? *(take-home)*
+        ## 3. Does smoking protect low-weight babies? *(after the session)*
 
         The 3.0 million US births of 1991 with the mother's smoking recorded (NCHS
         linked birth/infant death file, via NBER), as counts by smoking, low birth
@@ -178,16 +183,17 @@ CELLS = [
         Schisterman and Hernán, *AJE* 2006. Babies of smokers are more often small, so compare like
         with like: low-weight babies only.
     """),
-    slide("1_", "Example 3: Does Smoking Protect Low-Weight Babies?"),
-    exercise(
+    code('''
+        # 3.0M US births (1991) as counts
+        b = pd.read_csv("../data/birthweight_1991.csv")
+        low = b[b.low_weight == 1]  # condition on weight
+        fit = smf.wls("died ~ smoker", data=low,
+                      weights=low.n).fit()
+        print((1000 * fit.params).round(1).to_string())
+    '''),
+    worked(
         """Fit the same regression on *all* babies, without the weight filter. Does
         smoking still look protective?""",
-        '''
-        fit_bw = smf.wls("died ~ smoker", data=low, weights=low.n).fit()  # <- use all babies: b, b.n
-        base, diff = fit_bw.params
-        print(f"per 1000: {1000 * base:.1f} vs {1000 * (base + diff):.1f}, "
-              f"RR = {(base + diff) / base:.2f}")
-        ''',
         '''
         fit_bw = smf.wls("died ~ smoker", data=b, weights=b.n).fit()
         base, diff = fit_bw.params
@@ -202,7 +208,7 @@ CELLS = [
         *collider*."""),
 
     md("""
-        ## 4. Does hormone therapy protect women? *(take-home)*
+        ## 4. Does hormone therapy protect women? *(after the session)*
 
         1,017 women aged 50–79 from NHANES 1999–2002, linked to 15-year
         mortality (`../data/hormone_therapy.csv`). The model adjusts for age and 8
@@ -210,14 +216,20 @@ CELLS = [
         self-rated health, college, low income, race. A Poisson regression on a 0/1
         outcome estimates the risk ratio.
     """),
-    slide("1_", "Example 4: Does Hormone Therapy Protect Women?"),
-    exercise(
+    code('''
+        # 1,017 women (NHANES 1999-2002), followed 15 years
+        h = pd.read_csv("../data/hormone_therapy.csv")
+        h["died"] = ((h.months <= 180)
+                     & (h.cause != "alive")).astype(int)
+        risks = h.loc[:, "college":"fair_poor_health"]  # 8
+        f = "died ~ hormones + age + " + " + ".join(risks)
+        fit = smf.poisson(f, data=h).fit(disp=0)
+        rr = np.exp(fit.params["hormones"])
+        print(f"risk ratio = {rr:.2f}")
+    '''),
+    worked(
         """Drop the risks: what is the crude risk ratio? How far did adjusting for
         age and 8 risks move it towards the randomized WHI trial (HR 0.98)?""",
-        '''
-        crude = smf.poisson(f, data=h).fit(disp=0)  # <- the formula without age and risks
-        print(f"crude risk ratio = {np.exp(crude.params['hormones']):.2f}")
-        ''',
         '''
         crude = smf.poisson("died ~ hormones", data=h).fit(disp=0)
         print(f"crude risk ratio = {np.exp(crude.params['hormones']):.2f}")
@@ -230,27 +242,31 @@ CELLS = [
         `../appendix/05_hormone_therapy.ipynb`."""),
 
     md("""
-        ## 5. Which protein controls Erk? *(take-home)*
+        ## 5. Which protein controls Erk? *(after the session)*
 
         Sachs et al. (*Science* 2005) measured 11 signalling molecules (9 proteins,
         plus the lipids PIP2 and PIP3) in single human T cells; some cells also got
         one of eight reagents, most aimed at a single molecule (e.g. U0126 at Mek)
         (`sachs.interventions`, one 0/1 column per reagent; `cd3_cd28`, the standard
         stimulation, is on in every condition except PMA and b2cAMP). Values are
-        ln(x + 10) of the measured intensities. The slide's
-        regression uses the 853 cells without a drug.
+        ln(x + 10) of the measured intensities. The regression below (the model on the
+        slide) uses the 853 cells without a drug.
     """),
-    slide("1_", "Example 5: Which Protein Controls Erk?"),
-    exercise(
+    code('''
+        from pgmpy.datasets import load_dataset
+        sachs = load_dataset("sachs_mixed")  # 11 molecules
+        drugs = sachs.interventions.drop(columns="cd3_cd28")
+        cells = sachs.data[~drugs.any(axis=1)]  # 853 T cells
+        z = (cells - cells.mean()) / cells.std()
+        others = " + ".join(z.columns.drop("erk"))
+        fit = smf.ols(f"erk ~ {others}", data=z).fit()
+        print(f"R2 = {fit.rsquared:.2f}")
+        print(fit.params[["akt", "mek"]].round(2).to_string())
+    '''),
+    worked(
         """The regression points at Akt. Compare Erk in the cells treated with the
         Akt inhibitor (`aktinhib`), and with the Mek inhibitor U0126 (`u0126`),
         against the cells without a drug (`cells`). Which drug lowers Erk?""",
-        '''
-        for drug in ["aktinhib"]:  # <- add "u0126"
-            alone = (drugs[drug].astype(int) == 1) & (drugs.astype(int).sum(axis=1) == 1)
-            shift = sachs.data.loc[alone, "erk"].mean() - cells.erk.mean()
-            print(f"{drug}: {alone.sum()} cells, Erk shift {shift:+.2f} (ln(x+10) scale)")
-        ''',
         '''
         for drug in ["aktinhib", "u0126"]:
             alone = (drugs[drug].astype(int) == 1) & (drugs.astype(int).sum(axis=1) == 1)

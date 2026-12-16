@@ -102,11 +102,11 @@
     \note{
       \begin{itemize}
         \item Three hours with a 15-minute break. Each section is a few
-              slides and a notebook; the first sections have short
-              exercises, the later ones longer ones.
-        \item Sections marked take-home (and the worked case studies in
-              \texttt{appendix/}) are not run in the session; their
-              solutions are in the repository.
+              slides and a notebook of worked examples: run the cells, read
+              the output, change the inputs.
+        \item Notebook sections marked \emph{after the session} (and the
+              worked case studies in \texttt{appendix/}) are not covered in
+              the session; they are worked out in full in the repository.
       \end{itemize}
     }
     \fi
@@ -240,6 +240,34 @@
     \draw[->,very thick,mred!70] (p.south) -- ([yshift=0.42cm]d.north);
     \node[visible on=<2->,circle,fill=mred,text=white,font=\large\bfseries,
           inner sep=0pt,minimum size=0.65cm] at (d.north east) {#1};
+  \end{tikzpicture}}
+% slide 4's predictive pipeline, filled in for one example of Section 1, split into the
+% world the data came from and the new world the decision acts in:
+% \examplepipe{data}{model}{model detail}{prediction}{decision}{data world}{new world}
+% The model labels the arrow (detail below it, may be empty). Overlay 2 adds the
+% boundary, the decision, the new world, and the question mark on the crossing arrow.
+\newcommand{\examplepipe}[7]{%
+  \begin{tikzpicture}[
+      eb/.style={var,text width=3.1cm,minimum height=1.75cm,align=center,font=\normalsize},
+      hd/.style={font=\footnotesize\bfseries,anchor=south,inner sep=3pt},
+      wl/.style={font=\footnotesize,anchor=north,align=center,inner sep=2pt},
+      fl/.style={font=\footnotesize,text=black!60,inner sep=3pt},
+      ar/.style={->,very thick,black!45}]
+    \node[eb] (d) at (1.69,0) {#1};
+    \node[eb] (p) at (7.27,0) {#4};
+    \node[hd,black!55] at (d.north) {Past data};
+    \node[hd,black!55] at (p.north) {Prediction};
+    \draw[ar] (d) -- node[fl,above] {#2} node[fl,below] {#3} (p);
+    \node[wl,black!60] at (4.48,-1.2) {\textbf{Data world}\\#6};
+    \begin{scope}[visible on=<2->]
+      \draw[black!35,dashed,thick] (9.76,1.5) -- (9.76,-2.0);
+      \node[eb,draw=mred!70,fill=mred!6] (c) at (12.25,0) {#5};
+      \node[hd,mred] at (c.north) {Decision};
+      \draw[ar,mred!70] (p) -- (c);
+      \node[circle,fill=mred,text=white,font=\large\bfseries,inner sep=0pt,
+            minimum size=0.65cm] at (9.76,0) {?};
+      \node[wl,mred] at (12.25,-1.2) {\textbf{New world}\\#7};
+    \end{scope}
   \end{tikzpicture}}
 % green "causal evidence" box across the slide, shown from overlay 2
 \newcommand{\evidence}[1]{%

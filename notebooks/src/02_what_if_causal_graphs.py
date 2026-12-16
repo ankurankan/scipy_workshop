@@ -8,7 +8,7 @@ babies wrong (Example 3: a collider, simulated and in 1991 births); one rule
 (d-separation) on the three graphs; and why 8 recorded risks could not shut the back
 door in hormone therapy (Example 4: NHANES vs. WHI RCT).
 """
-from _cells import code, exercise, md, slide
+from _cells import code, md, slide, worked
 
 TITLE = 'Answering "What If?" with Causal Graphs'
 ABOUT = """
@@ -19,9 +19,9 @@ the tables as a program, and intervenes—in the program and with pgmpy's do-ope
 answering Example 1. Then it shows why adjusting for stone size was right and restricting
 to small babies wrong (a back door and a collider), applies one rule ($d$-separation) to
 the three graphs, and ends with a hidden cause that recorded proxies cannot remove
-(Example 4: NHANES hormone therapy vs. the WHI randomized trial). Live in the session
+(Example 4: NHANES hormone therapy vs. the WHI randomized trial). In the session
 (about 8 minutes): sections 1, 5 and 8; section 5 needs sections 2-3 run first. The rest
-is take-home (about 20 minutes).
+is for after the session (about 20 minutes).
 """
 SLIDE_SECTIONS = ["3_", "4_"]
 
@@ -39,7 +39,7 @@ CELLS = [
     '''),
 
     md("""
-        ## 1. Every missing arrow is a claim *(live, 1 min)*
+        ## 1. Every missing arrow is a claim *(in the session, 1 min)*
 
         A causal graph is a DAG: one node per variable, and an arrow wherever a
         variable listens to another. In pgmpy a `DAG` is the list of its edges. The
@@ -76,7 +76,7 @@ CELLS = [
     """),
 
     md("""
-        ## 2. Quantifying the arrows: one table per node *(take-home; run sections 2-3 before section 5)*
+        ## 2. Quantifying the arrows: one table per node *(run before section 5)*
 
         Section 1 used only the shape of a graph. Each arrow also has a strength:
         one table per node, its distribution given its parents. These are the tables
@@ -106,16 +106,11 @@ CELLS = [
         for node in ["size", "treatment", "success"]:
             print(kidney.get_cpds(node).to_dataframe(), end="\\n\\n")
     '''),
-    exercise(
+    worked(
         """Multiply the three tables to get $P(Z{=}\\text{large}, T{=}A, R{=}1)$
         (a large-stone patient who got open surgery and was stone-free at 3 months) and compare it
         with the share of such patients in the data (192 of 700). Use
         `kidney.get_cpds(node).get_value(**state)`.""",
-        '''
-        cpd = {node: kidney.get_cpds(node) for node in ["size", "treatment", "success"]}
-        print(f"share in the data: {192 / 700:.4f}")
-        # Exercise: P(large) * P(A | large) * P(success = 1 | large, A)
-        ''',
         '''
         cpd = {node: kidney.get_cpds(node) for node in ["size", "treatment", "success"]}
         print(f"share in the data: {192 / 700:.4f}")
@@ -131,7 +126,7 @@ CELLS = [
         the tables are far smaller than the joint table."""),
 
     md("""
-        ## 3. A causal graph is a simulator *(take-home; run before section 5)*
+        ## 3. A causal graph is a simulator *(run before section 5)*
 
         The graph with its tables is a recipe: one line per node, parents first, with
         the probabilities of the tables above. The formula for `ok` reproduces the
@@ -146,21 +141,16 @@ CELLS = [
     """),
 
     md("""
-        ## 4. Seeing filters, doing rewrites *(take-home)*
+        ## 4. Seeing filters, doing rewrites *(after the session)*
 
         *Seeing* keeps the rows of patients who actually received open surgery.
         *Doing* replaces the treatment line, so everyone gets open surgery, and
         reruns the rest unchanged (the code on the slide):
     """),
     slide("3_", "Seeing Filters, Doing Rewrites"),
-    exercise(
+    worked(
         """Intervene the other way: everyone gets small puncture (`open_do = False`).
         Which procedure has the higher success rate under intervention, and by how much?""",
-        '''
-        open_do = np.full(n, True)  # <- everyone gets puncture B (False) instead
-        ok_do = coin(p_ok[large*1, open_do*1])
-        print(f"doing:  {ok_do.mean():.2f}")
-        ''',
         '''
         open_do = np.full(n, False)  # do(T = B)
         ok_do = coin(p_ok[large*1, open_do*1])
@@ -172,7 +162,7 @@ CELLS = [
         same population mix of stone sizes."""),
 
     md("""
-        ## 5. An intervention is graph surgery *(live, 3 min)*
+        ## 5. An intervention is graph surgery *(in the session, 3 min)*
 
         Assigning treatment ourselves cuts every arrow into it; stone sizes and
         clinical response stay as they were. `DAG.do` performs the surgery on the
@@ -186,15 +176,9 @@ CELLS = [
             ["success"], do={"treatment": "A"}, show_progress=False)
         print(f"P(success = 1 | do(treatment = A)) = {doing.get_value(success=1):.3f}")
     '''),
-    exercise(
+    worked(
         """Example 1's what-if: how much better is open surgery (A) than puncture (B)?
         Ask pgmpy what happens under `do(treatment = "B")`, and take the difference.""",
-        '''
-        inference = CausalInference(kidney)
-        all_A = inference.query(["success"], do={"treatment": "A"}, show_progress=False).get_value(success=1)
-        all_B = 0  # <- the same query with treatment = "B"
-        print(f"everyone A: {all_A:.3f}, everyone B: {all_B:.3f}, difference (A - B) {all_A - all_B:+.3f}")
-        ''',
         '''
         inference = CausalInference(kidney)
         all_A = inference.query(["success"], do={"treatment": "A"}, show_progress=False).get_value(success=1)
@@ -206,15 +190,10 @@ CELLS = [
         naive model of notebook 01 said puncture was 4.6 points better. The graph said
         which table to cut (how patients came to each procedure, $P(T \\mid Z)$) and
         which to keep."""),
-    exercise(
-        """*(take-home)* Compute the same numbers by hand with the truncated
+    worked(
+        """*(after the session)* Compute the same numbers by hand with the truncated
         factorization: drop the table for treatment and average
         $P(R{=}1 \\mid Z, T{=}t)$ over $P(Z)$ for `t = "A"` and `t = "B"`.""",
-        '''
-        for t in ["A", "B"]:
-            by_hand = 0  # <- sum over z of P(z) * P(success = 1 | z, treatment = t); use p_size, p_succ
-            print(f"do(treatment = {t}), by hand: {by_hand:.3f}")
-        ''',
         '''
         for t in ["A", "B"]:
             by_hand = sum(p_size.get_value(size=z) * p_succ.get_value(success=1, size=z, treatment=t)
@@ -228,15 +207,9 @@ CELLS = [
         A randomized trial does the same surgery with a coin: the coin becomes the
         only parent of treatment.
     """),
-    exercise(
-        """*(take-home)* Make treatment ignore stone size (a fair coin assigns A vs B)
+    worked(
+        """*(after the session)* Make treatment ignore stone size (a fair coin assigns A vs B)
         and rerun the simulator. Does open surgery still look worse overall?""",
-        '''
-        open_rct = coin(np.where(large, 0.767, 0.244))  # <- make treatment ignore stone size
-        ok_rct = coin(p_ok[large*1, open_rct*1])
-        print(f"open (A):     {ok_rct[open_rct].mean():.2f}")
-        print(f"puncture (B): {ok_rct[~open_rct].mean():.2f}")
-        ''',
         '''
         open_rct = coin(0.5)  # a fair coin decides, whatever the stone size
         ok_rct = coin(p_ok[large*1, open_rct*1])
@@ -248,7 +221,7 @@ CELLS = [
         the same case mix."""),
 
     md("""
-        ## 6. Fork: why adjusting for stone size was right *(take-home)*
+        ## 6. Fork: why adjusting for stone size was right *(after the session)*
 
         Two paths connect treatment and success: the causal path Treatment
         $\\rightarrow$ Success, and Treatment $\\leftarrow$ Stone size $\\rightarrow$
@@ -271,7 +244,7 @@ CELLS = [
     """),
 
     md("""
-        ## 7. Collider: why restricting to small babies was wrong *(take-home)*
+        ## 7. Collider: why restricting to small babies was wrong *(after the session)*
 
         Example 3 (notebook 01, section 3): among the low-weight babies of 1991,
         smokers' infants died less often (RR 0.80); across all 3.0 million babies,
@@ -283,19 +256,9 @@ CELLS = [
         by conditioning. Build one from scratch: smoking and birth defects are
         independent here, and both make a low birth weight more likely.
     """),
-    exercise(
+    worked(
         """Compare the defect rate of smokers' and non-smokers' babies, first among
         all babies, then among low-weight babies only.""",
-        '''
-        rng = np.random.default_rng(1)
-        n = 1_000_000
-        smoker = rng.random(n) < 0.20
-        defect = rng.random(n) < 0.02                           # independent of smoking
-        low = rng.random(n) < 0.05 + 0.10*smoker + 0.30*defect  # collider
-
-        print(f"all babies:  {defect[smoker].mean():.3f} vs {defect[~smoker].mean():.3f}")
-        # Exercise: the same comparison among low-weight babies
-        ''',
         '''
         rng = np.random.default_rng(1)
         n = 1_000_000
@@ -331,7 +294,7 @@ CELLS = [
     '''),
 
     md("""
-        ## 8. One rule, three graphs *(live, 4 min)*
+        ## 8. One rule, three graphs *(in the session, 4 min)*
 
         The three valves give one rule, *$d$-separation*. A path is blocked by a set
         $Z$ if it has a chain or fork whose middle is in $Z$, or a collider with
@@ -343,18 +306,10 @@ CELLS = [
         kidney stones, only the back-door path Treatment $\\leftarrow$ Stone size
         $\\rightarrow$ Success):
     """),
-    exercise(
-        """For each graph, first write down whether association can flow between
-        the two ends, with and without conditioning on the middle node; then check
-        with `graph.is_dconnected(a, b, observed=z)`.""",
-        '''
-        motifs = {"fork (Example 1)": (DAG([("size", "treatment"), ("size", "success")]),
-                                       "treatment", "success", "size"),
-                  "chain (Example 2)": (berkeley, "Gender", "Admitted", "Department"),
-                  "collider (Example 3)": (DAG([("smoker", "low_weight"), ("defect", "low_weight")]),
-                                           "smoker", "defect", "low_weight")}
-        # Exercise: your guess first, then check each graph without and with its middle node
-        ''',
+    worked(
+        """For each graph: can association flow between the two ends, with and
+        without conditioning on the middle node? Predict it from the three valves,
+        then check with `graph.is_dconnected(a, b, observed=z)`.""",
         '''
         motifs = {"fork (Example 1)": (DAG([("size", "treatment"), ("size", "success")]),
                                        "treatment", "success", "size"),
@@ -373,7 +328,7 @@ CELLS = [
         rule to every path of the income graph (notebook 06)."""),
 
     md("""
-        ## 9. Hidden cause: why eight recorded risks were not enough *(take-home)*
+        ## 9. Hidden cause: why eight recorded risks were not enough *(after the session)*
 
         Example 4 (notebook 01, section 4). In the 1990s, large observational cohorts
         adjusted for confounders and reported about half as much major coronary heart
@@ -408,17 +363,11 @@ CELLS = [
         r0, lo0, hi0 = rr_ci()
         print(f"crude (no proxies): RR = {r0:.2f} (95% CI {lo0:.2f}-{hi0:.2f})")
     '''),
-    exercise(
+    worked(
         """Now adjust for `age` + `RISK` (5 clinical risk factors), and then add
         `SOCIAL` (3 social proxies: `college` (some college or more), `low_income`,
         `white`). Does
         conditioning on all 8 recorded proxies reach the WHI trial's null (HR 0.98)?""",
-        '''
-        for label, cols in [("crude", []), ("+ age & 5 health risks", ["age"] + RISK)]:
-            # <- also add ("+ 3 social proxies (8 total)", ["age"] + RISK + SOCIAL)
-            rr, lo, hi = rr_ci(cols)
-            print(f"{label:26s} RR = {rr:.2f} (95% CI {lo:.2f}-{hi:.2f})")
-        ''',
         '''
         rows = []
         for label, cols in [("crude", []),
@@ -451,7 +400,7 @@ CELLS = [
         analysis of notebook 06."""),
 
     md("""
-        ## 10. What data alone cannot settle *(take-home)*
+        ## 10. What data alone cannot settle *(after the session)*
 
         Two limits of observational data, on the common examples. A hidden common
         cause (section 9) leaves a back door that no recorded column shuts. And the

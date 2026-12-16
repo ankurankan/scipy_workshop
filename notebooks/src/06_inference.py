@@ -8,10 +8,10 @@ Estimation and sensitivity (sections 8-11 and 13, about 12 minutes): querying a
 fitted network, several estimators with the same adjustment set against the
 experiment, the education effect and its do-curve, and a sensitivity analysis
 (Cinelli and Hazlett 2020) for both. Take-home: section 7 (front door and the ID
-algorithm), section 12 (Cornfield's question as an E-value), and the exercises
-marked take-home.
+algorithm), section 12 (Cornfield's question as an E-value), and the steps
+marked after the session.
 """
-from _cells import code, exercise, md, slide
+from _cells import code, md, slide, worked
 
 TITLE = "Inference: Identification, Estimation, Sensitivity"
 ABOUT = """
@@ -24,8 +24,7 @@ was carved from; education and income do not.
 
 Sections 1-6 are the hands-on of the Identification block (about 15 minutes);
 sections 8-11 and 13 that of Estimation and Sensitivity (about 12 minutes).
-Exercises marked *live* are done in the session. Sections 7 and 12 and the
-exercises marked *take-home* are for later.
+Sections 7 and 12 and the steps marked *after the session* are for later.
 """
 SLIDE_SECTIONS = ["9_", "10_"]
 
@@ -294,17 +293,10 @@ CELLS = [
         print("back-door paths from email to visit:")
         backdoor_paths(targeted_graph, "email", "visit")
     '''),
-    exercise(
-        """*(live, 4 min)* Find the minimal adjustment set with `Adjustment` and check
+    worked(
+        """Find the minimal adjustment set with `Adjustment` and check
         that it blocks every back-door path. Then estimate the effect with a linear
         regression that adjusts for it. Does it recover the true effect?""",
-        '''
-        identified, ok = Adjustment().identify(targeted_graph)
-        adjust = []  # <- identified.get_role("adjustment")
-        backdoor_paths(targeted_graph, "email", "visit", adjust)
-        fit = smf.ols("visit ~ email", data=obs).fit()  # <- add the adjustment set
-        print(f"adjusted estimate: {fit.params['email']:.4f} (truth {truth:.4f})")
-        ''',
         '''
         identified, ok = Adjustment().identify(targeted_graph)
         adjust = identified.get_role("adjustment")
@@ -324,17 +316,10 @@ CELLS = [
         causal path `email → visit → conversion`. It predicts purchases very well,
         which tempts us to "control" for it.
     """),
-    exercise(
-        """*(live, 3 min)* Estimate the effect of an email on purchases, adjusting
+    worked(
+        """Estimate the effect of an email on purchases, adjusting
         for {log_history, recency}, then also for `visit`. Compare both with the
         experiment.""",
-        '''
-        truth_conv = mkt.groupby("email").conversion.mean().diff().iloc[-1]
-        for formula in ["conversion ~ email + log_history + recency"]:  # <- add a version with visit
-            fit = smf.ols(formula, data=obs).fit()
-            print(f"{formula:50s} {fit.params['email']:+.4f} (se {fit.bse['email']:.4f})")
-        print(f"{'experiment':50s} {truth_conv:+.4f}")
-        ''',
         '''
         truth_conv = mkt.groupby("email").conversion.mean().diff().iloc[-1]
         for formula in ["conversion ~ email + log_history + recency",
@@ -364,26 +349,11 @@ CELLS = [
         1-16), the outcome `Income` (1 = over \\$50K). Occupation lies on a causal path
         from education to income, and it is also a collider between age and sex.
     """),
-    exercise(
-        """*(live, 5 min)* Estimate the effect of one more education level on the
+    worked(
+        """Estimate the effect of one more education level on the
         probability of earning over \\$50K under each adjustment set below (a linear
         probability model). Which sets are valid, and how much do the invalid ones
         change the answer?""",
-        '''
-        controls = {
-            "none": [],
-            "Age": ["Age"],
-            "Age, Sex": ["Age", "Sex"],
-            "Age, Sex, Occupation": ["Age", "Sex", "C(Occupation)"],
-            "Age, Sex, Hours": ["Age", "Sex", "Hours"],
-            "everything": ["Age", "Sex", "Race", "Native", "Married", "C(Occupation)", "Hours"],
-        }
-        by_set = {}
-        for name, covariates in controls.items():
-            fit = smf.ols("Income ~ Education", data=census).fit()  # <- add the covariates
-            by_set[name] = fit.params["Education"]
-        print(pd.Series(by_set).round(4).to_string())
-        ''',
         '''
         controls = {
             "none": [],
@@ -416,14 +386,11 @@ CELLS = [
         and "everything" (0.034, 38% below the valid estimate) do the same. More
         controls is not more careful: a mediator removes part of the effect, a
         collider adds bias."""),
-    exercise(
-        """*(take-home)* Occupation is also a collider on the path
+    worked(
+        """*(after the session)* Occupation is also a collider on the path
         `Education ← Age → Occupation ← Sex → Income`. Which back-door paths are open
         if we adjust for Occupation alone? Does {Age, Sex, Occupation} block every
         back-door path, and is it then a valid adjustment set (`Adjustment().validate`)?""",
-        '''
-        backdoor_paths(income, "Education", "Income", adjust=[])  # <- adjust for Occupation
-        ''',
         '''
         print("adjust for Occupation:")
         backdoor_paths(income, "Education", "Income", adjust=["Occupation"])
@@ -442,7 +409,7 @@ CELLS = [
         worked collider example.)"""),
 
     md("""
-        ## 7. When no adjustment set exists *(take-home)*
+        ## 7. When no adjustment set exists *(after the session)*
 
         So far every cause was recorded: the income graph has no node for ability.
         Mark a cause that was never recorded as `latents`, and pgmpy looks for
@@ -475,18 +442,11 @@ CELLS = [
         * **sensitivity analysis**: estimate anyway and ask how strong the hidden
           cause would have to be (section 13).
     """),
-    exercise(
+    worked(
         """Fisher's hypothetical genotype causes both smoking and cancer and was never
         measured, and smoking acts on cancer only through tar (Pearl 2009, Sec.
         3.3.2). Check that no adjustment set exists, then find the front-door set
         with `Frontdoor().identify`.""",
-        '''
-        smoking = DAG([("Genotype", "Smoking"), ("Genotype", "Cancer"),
-                       ("Smoking", "Tar"), ("Tar", "Cancer")],
-                      latents={"Genotype"}, roles={"exposures": "Smoking", "outcomes": "Cancer"})
-        print("adjustment set found:", Adjustment().identify(smoking)[1])
-        # Exercise: the front-door set
-        ''',
         '''
         smoking = DAG([("Genotype", "Smoking"), ("Genotype", "Cancer"),
                        ("Smoking", "Tar"), ("Tar", "Cancer")],
@@ -576,13 +536,9 @@ CELLS = [
         network_effect = fitted_network_effect(bins=8)
         print(f"fitted network (8 bins): {network_effect:.4f} (truth {truth:.4f})")
     '''),
-    exercise(
-        """*(take-home)* The fitted network trusts every table, including how past
+    worked(
+        """*(after the session)* The fitted network trusts every table, including how past
         spending was binned. Try 4, 16 and 32 bins.""",
-        '''
-        for bins in [8]:  # <- [4, 16, 32]
-            print(f"{bins} bins: {fitted_network_effect(bins):.4f}")
-        ''',
         '''
         for bins in [4, 16, 32]:
             print(f"{bins} bins: {fitted_network_effect(bins):.4f}")
@@ -632,16 +588,11 @@ CELLS = [
             print(f"{name:26s} {value:.4f}")
         print(f"{'experiment':26s} {truth:.4f}")
     '''),
-    exercise(
-        """*(live, 3 min)* Add the double machine learning estimate with
+    worked(
+        """Add the double machine learning estimate with
         `DoubleMLRegressor`, using gradient boosting
         (`HistGradientBoostingRegressor(random_state=0)`) for the nuisance models.
         The effect is in `.effect_est_.coef_[0]`.""",
-        '''
-        # dml = DoubleMLRegressor(causal_graph=email_graph, nuisance_estimators=..., rng=0).fit(X, y)
-        # estimates["double ML"] = ...
-        print(pd.Series(estimates).round(4).to_string())
-        ''',
         '''
         dml = DoubleMLRegressor(causal_graph=email_graph,
                                 nuisance_estimators=HistGradientBoostingRegressor(random_state=0),
@@ -676,19 +627,10 @@ CELLS = [
         ax.legend(loc="lower right")
         print("figure: estimates vs. experiment")
     '''),
-    exercise(
-        """*(take-home)* Seed 3 is one draw of the subsample. Repeat the naive,
+    worked(
+        """*(after the session)* Seed 3 is one draw of the subsample. Repeat the naive,
         regression and DML estimates for seeds 0-9. How much do they vary, and is
         the bias of the naive estimate an accident of one draw?""",
-        '''
-        rows = []
-        for seed in range(2):  # <- range(10)
-            o = targeted(mkt, seed=seed)
-            Xs, ys = o[["email", "log_history", "recency"]], o.visit
-            rows.append({"naive": ys[Xs.email == 1].mean() - ys[Xs.email == 0].mean()})
-            # <- add "regression" and "double ML"
-        print(pd.DataFrame(rows).agg(["mean", "std"]).round(4).to_string())
-        ''',
         '''
         rows = []
         for seed in range(10):
@@ -783,7 +725,7 @@ CELLS = [
 
     # ------------------------------------------------------------------ sensitivity
     md("""
-        ## 12. How strong would the gene have to be? *(take-home)*
+        ## 12. How strong would the gene have to be? *(after the session)*
 
         Cornfield and colleagues (1959) answered Fisher's gene without measuring it.
         Smokers had about nine times the lung-cancer risk of non-smokers. If a binary
@@ -799,19 +741,9 @@ CELLS = [
         $0 < RR < 1$, invert to $1/RR$ first). (Appendix notebook 06, on
         the IPL toss, uses it on real data.)
     """),
-    exercise(
+    worked(
         """Compute the E-value for smoking and lung cancer ($RR \\approx 9$) and for
         smoking and infant death in all 1991 births ($RR = 1.54$).""",
-        '''
-        def e_value(rr):
-            """Minimum confounder strength (risk-ratio scale) that explains rr away."""
-            # Exercise: implement the formula above (invert rr < 1 to 1/rr first)
-            return float("nan")
-
-
-        for label, rr in [("lung cancer", 9), ("infant death", 1.54)]:
-            print(f"{label}: RR = {rr}, E-value = {e_value(rr):.1f}")
-        ''',
         '''
         def e_value(rr):
             """Minimum confounder strength (risk-ratio scale) that explains rr away."""
@@ -918,17 +850,11 @@ CELLS = [
         weaker; correcting for its actual strength gives 0.060, the estimate with
         recency included, close to the true 0.061. The benchmark bracketed the truth.
     """),
-    exercise(
-        """*(live, 5 min)* Now the income estimate, where nothing is known. Compute
+    worked(
+        """Now the income estimate, where nothing is known. Compute
         the robustness value of the education coefficient, and benchmark a confounder
         as strong as each observed covariate. Would a confounder like age overturn
         the conclusion? Would ability?""",
-        '''
-        outcome_fit = smf.ols("Income ~ Education + Age + Sex", data=census).fit()
-        treatment_fit = smf.ols("Education ~ Age + Sex", data=census).fit()
-        print(f"estimate {outcome_fit.params['Education']:.4f}")
-        # <- robustness_value(...), then benchmark(outcome_fit, treatment_fit, xj) for each covariate
-        ''',
         '''
         outcome_fit = smf.ols("Income ~ Education + Age + Sex", data=census).fit()
         treatment_fit = smf.ols("Education ~ Age + Sex", data=census).fit()

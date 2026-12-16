@@ -43,7 +43,7 @@
           Causal inference does not replace prediction; it answers the
           questions where $P(Y \mid X)$ stops being enough. (You do not need
           to cause rain to carry an umbrella.)
-    \item Next, a short hands-on exercise; then Section~2 names the
+    \item Next, a short hands-on; then Section~2 names the
           difference formally with Pearl's ladder and explains Examples 1--4
           with one graph each. Example~5 returns at the end of Section~2, as
           a limit of what observational data can settle.
@@ -63,16 +63,16 @@
 
 \note{
   \begin{itemize}
-    \item Notebook 01 reproduces the code of all five examples, with a
+    \item Notebook 01 runs the models of all five examples, with a
           one-line change for each: add stone size (kidney stones), add
           department (Berkeley), drop the weight filter (birth weight), add
           the risks one group at a time (hormone therapy), and compare the
           drug-treated cells (proteins).
-    \item Do only the kidney-stones exercise live (about 3 minutes): adding
+    \item Do only the kidney-stones example live (about 3 minutes): adding
           \texttt{size} flips \texttt{treatment[T.B]} from $+0.046$ to
           $-0.054$ (open surgery A wins by 5.4 points). Section~0 checks the
           environment and pre-caches the \texttt{pgmpy} datasets used later.
-    \item Sections 2--5 are take-home. Two more examples, not shown today,
+    \item Sections 2--5 are for after the session. Two more examples, not shown today,
           have full worked notebooks in \texttt{appendix/}: yeast knockouts
           (causal discovery beats Lasso at finding the genes that matter)
           and chest X-ray pneumonia (a hospital shortcut that does not

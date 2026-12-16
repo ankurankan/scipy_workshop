@@ -3,8 +3,8 @@
 One tutorial notebook per motivating example of the workshop (the nine examples
 of the first draft; four are on the slides). Each appendix/src/NN_name.py
 defines TITLE, ABOUT and CELLS, built with md() and code() from
-notebooks/src/_cells.py, and becomes appendix/NN_name.ipynb. Unlike the
-workshop notebooks there are no exercises: each notebook is a worked analysis.
+notebooks/src/_cells.py, and becomes appendix/NN_name.ipynb. Like the
+workshop notebooks, each notebook is a worked analysis.
 
 Cells run in one namespace per notebook, from appendix/ (data are in ../data/).
 The runner records printed output and matplotlib figures, so print what should

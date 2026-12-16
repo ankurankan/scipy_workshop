@@ -1,10 +1,9 @@
 """Build the workshop notebooks from their sources in notebooks/src/.
 
 Each notebooks/src/NN_name.py defines TITLE, ABOUT and CELLS (built with the
-helpers in src/_cells.py) and becomes two notebooks:
-
-    notebooks/NN_name.ipynb            participants: exercise cells hold a starter
-    notebooks/NN_name_solutions.ipynb  solutions + "What happened" discussion
+helpers in src/_cells.py) and becomes notebooks/NN_name.ipynb. The notebooks are
+worked examples, not exercises: each worked(...) step shows its question, the code
+that answers it, and a "What happened" discussion of the output.
 
 NN is the notebook's place in the workshop: one notebook per hands-on block
 (01 When Prediction Misleads, 02 What If with causal graphs, 03 building the
@@ -14,15 +13,12 @@ in slide order. Code that also appears on a slide is copied from the slide with
 slide(...), so the notebook and the deck cannot drift apart.
 
 Cells run in one namespace per notebook, from notebooks/ (data are in ../data/).
-Exercise starters must run as given, and later cells must not depend on names
-that only a solution defines.
 
 Usage (from the deck directory, in the Python environment participants use):
     python notebooks/build_notebooks.py [NN ...]            write the notebooks
-    python notebooks/build_notebooks.py --check [NN ...]    run every code cell of both
-                                                            versions (writes nothing)
-    python notebooks/build_notebooks.py --execute [NN ...]  write, storing the outputs of
-                                                            the solutions notebook
+    python notebooks/build_notebooks.py --check [NN ...]    run every code cell
+                                                            (writes nothing)
+    python notebooks/build_notebooks.py --execute [NN ...]  write, storing the outputs
 """
 import base64
 import contextlib
@@ -60,8 +56,8 @@ def slide_listings(section):
     return code
 
 
-def build(spec, solutions):
-    """Notebook for one source module; solutions=True adds answers and discussion."""
+def build(spec):
+    """Notebook for one source module."""
     required = getattr(spec, "SLIDE_SECTIONS", [])  # every listing of these must be used
     slides = {s: slide_listings(s) for s in required}
     used = set()
@@ -71,9 +67,8 @@ def build(spec, solutions):
         f"*Asking \"What If?\": Hands-on Causal Analysis with pgmpy*, SciPy India 2026 workshop: "
         f"notebook {number}.\n\n"
         + spec.ABOUT.strip() + "\n\n"
-        + ("This is the **solutions** notebook." if solutions else
-           "**Exercises** run as given: edit the line marked `<-` or add the missing lines.")
-        + " Run it from the `notebooks/` folder; the data are in `../data/` "
+        + "Every step is worked out: run the cells in order, read the output, and change "
+          "the inputs to explore. Run it from the `notebooks/` folder; the data are in `../data/` "
           "(sources in `../data/README.md`).")]
     for kind, *args in spec.CELLS:
         if kind == "md":
@@ -86,12 +81,11 @@ def build(spec, solutions):
                 slides[section] = slide_listings(section)
             cells.append(new_code_cell(slides[section][title]))
             used.add((section, title))
-        elif kind == "exercise":
-            prompt, starter, solution, discussion = args
-            cells.append(new_markdown_cell(f"**Exercise.** {prompt}"))
-            cells.append(new_code_cell(solution if solutions else starter))
-            if solutions:
-                cells.append(new_markdown_cell(f"**What happened.** {discussion}"))
+        elif kind == "worked":
+            prompt, solution, discussion = args
+            cells.append(new_markdown_cell(f"**Worked example.** {prompt}"))
+            cells.append(new_code_cell(solution))
+            cells.append(new_markdown_cell(f"**What happened.** {discussion}"))
         else:
             raise ValueError(kind)
     unused = {(s, t) for s in required for t in slides[s]} - used
@@ -158,16 +152,15 @@ def main(args):
     failed = 0
     for name in sources:
         spec = importlib.import_module(name)
-        for solutions in (False, True):
-            nb = build(spec, solutions)
-            path = HERE / f"{name}{'_solutions' if solutions else ''}.ipynb"
-            if "--check" in flags:  # run in memory; leave the written notebooks untouched
-                failed += run(nb, path.name)
-                continue
-            if "--execute" in flags and solutions:
-                failed += run(nb, path.name, store=True)
-            nbformat.write(nb, path)
-            print(f"wrote {path.relative_to(DECK)}")
+        nb = build(spec)
+        path = HERE / f"{name}.ipynb"
+        if "--check" in flags:  # run in memory; leave the written notebook untouched
+            failed += run(nb, path.name)
+            continue
+        if "--execute" in flags:
+            failed += run(nb, path.name, store=True)
+        nbformat.write(nb, path)
+        print(f"wrote {path.relative_to(DECK)}")
     print(f"{len(sources)} notebooks, {failed} failing cells")
     return 1 if failed else 0
 

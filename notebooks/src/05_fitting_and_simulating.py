@@ -1,13 +1,13 @@
 """Notebook 05 (section 8, Fitting and Simulating the Model).
 
 About 20 minutes of hands-on (section 4, EM, and the all-knockdowns check of
-section 8 are take-home). The last two steps of Part 1: the graph gets its
+section 8 are for after the session). The last two steps of Part 1: the graph gets its
 parameters (pgmpy.parameter_estimator: counting, priors, a regression per node,
 EM for a hidden variable), and the fitted model is simulated, with and without
 do. Sections follow the frames of sections/8_fitting_and_simulating.tex; numbers
-on the section 8 slides come from the outputs of the solutions notebook.
+on the section 8 slides come from the outputs of the notebook.
 """
-from _cells import code, exercise, md, slide
+from _cells import code, md, slide, worked
 
 TITLE = "Fitting and Simulating the Model"
 SLIDE_SECTIONS = ["8_"]
@@ -16,9 +16,9 @@ A causal graph says which tables exist; the data fill them in. We learn the
 census tables by counting, see why their sparse cells need a prior, fit a
 linear Gaussian network to the K562 genes, and let EM learn a hidden cell-cycle
 phase. Then we run the fitted models as simulators: to check them against the
-data, to simulate an intervention, and to predict knockdowns. About 20 minutes:
-the four exercises marked *live* are done in the session; section 4 and the
-part marked *take-home* in section 8 are for later.
+data, to simulate an intervention, and to predict knockdowns. About 20 minutes in
+the session; section 4 and the part of section 8 marked *after the session* are for
+later.
 """
 
 CELLS = [
@@ -59,13 +59,9 @@ CELLS = [
         print(pd.DataFrame({ag: [edu.get_value(Education=e, Age=ag) for e in (9, 13, 16)] for ag in ages},
                            index=["high school (9)", "bachelor's (13)", "doctorate (16)"]).round(3).to_string())
     '''),
-    exercise(
-        """*(live, 3 min)* Count the entry of the slide by hand with pandas: among
+    worked(
+        """Count the entry of the slide by hand with pandas: among
         the people aged 30-44, what share has education level 13?""",
-        '''
-        mid = census[census.Age == "30-44"]
-        print(f"{len(mid):,} people aged 30-44")  # <- and the share with Education == 13
-        ''',
         '''
         mid = census[census.Age == "30-44"]
         print(f"{len(mid):,} people aged 30-44; education 13: {(mid.Education == 13).sum():,}, "
@@ -156,16 +152,9 @@ CELLS = [
         for name, model in [("MLE", mle), ("BDeu(5)", bdeu), ("K2", k2)]:
             print(f"{name:8s} effect of one education level: {education_effect(model):.3f}")
     '''),
-    exercise(
-        """*(live, 4 min)* Make the BDeu prior stronger: an equivalent sample size of
+    worked(
+        """Make the BDeu prior stronger: an equivalent sample size of
         500, then 5,000. What happens to the single-person cell and to the effect?""",
-        '''
-        ess = 5  # <- 500, then 5000
-        model = fit_census(DiscreteBayesianEstimator(state_names=states, prior_type="BDeu",
-                                                     equivalent_sample_size=ess))
-        print(f"BDeu({ess}): cell {model.get_cpds('Income').get_value(Income=1, **one):.3f}, "
-              f"effect {education_effect(model):.3f}")
-        ''',
         '''
         for ess in [500, 5000]:
             model = fit_census(DiscreteBayesianEstimator(state_names=states, prior_type="BDeu",
@@ -199,7 +188,7 @@ CELLS = [
     '''),
 
     md("""
-        ## 4. EM can learn a hidden cause *(take-home)*
+        ## 4. EM can learn a hidden cause *(after the session)*
 
         TPX2 and NUF2 share a hidden common cause, the cell-cycle phase. We add it
         to the model as a latent variable with two states and let `DiscreteEM`
@@ -253,16 +242,9 @@ CELLS = [
         print(f"held-out score: high {score[called_high].mean():.2f}, low {score[~called_high].mean():.2f}")
         print(f"r(P(high), held-out score) = {np.corrcoef(posterior, score)[0, 1]:.2f}")
     '''),
-    exercise(
-        """*(take-home)* EM starts from random tables. Refit with `rng=1` and `rng=2`:
+    worked(
+        """*(after the session)* EM starts from random tables. Refit with `rng=1` and `rng=2`:
         is the learned phase the same?""",
-        '''
-        seed = 0  # <- 1, then 2
-        m = fit_phase(rng=seed)
-        t = m.get_cpds("TPX2")
-        h = max(t.state_names["phase"], key=lambda s: t.get_value(TPX2=1, phase=s))
-        print(f"rng {seed}: r = {np.corrcoef(p_high(m, h), score)[0, 1]:.2f}")
-        ''',
         '''
         for seed in [1, 2]:
             m = fit_phase(rng=seed)
@@ -370,16 +352,10 @@ CELLS = [
         rest unchanged:
     """),
     slide("8_", "Simulating an Intervention"),
-    exercise(
-        """*(live, 3 min)* `simulate(evidence=...)` simulates *given* a value instead of
+    worked(
+        """`simulate(evidence=...)` simulates *given* a value instead of
         *setting* it. Simulate people given `Education = 9` and given
         `Education = 13`, and compare with the do-simulation above.""",
-        '''
-        for e in [9, 13]:
-            seen = census_net.simulate(200_000, do={"Education": e}, rng=0,  # <- evidence=
-                                       show_progress=False)
-            print(f"given Education = {e}: {(seen.Income == 1).mean():.3f}")
-        ''',
         '''
         for e in [9, 13]:
             seen = census_net.simulate(200_000, evidence={"Education": e}, rng=0,
@@ -431,15 +407,10 @@ CELLS = [
         axes[0].legend(frameon=False, fontsize=8, loc="lower left")
         fig.tight_layout()
     '''),
-    exercise(
-        """*(live, 4 min)* Predict the RPS19 knockdown. The model predicts almost no
+    worked(
+        """Predict the RPS19 knockdown. The model predicts almost no
         change for any other gene, yet the knockdown cells show every ribosomal gene
-        dropping. Why? (Hint: `genes.get_children(...)`.)""",
-        '''
-        kd = "RPS12"  # <- "RPS19"
-        print(pd.DataFrame({"predicted": predicted_shift(genes, kd),
-                            "observed": observed_shift(kd)}).round(2).to_string())
-        ''',
+        dropping. Why?""",
         '''
         kd = "RPS19"
         print(pd.DataFrame({"predicted": predicted_shift(genes, kd),
@@ -456,7 +427,7 @@ CELLS = [
         repair it.""",
     ),
     md("""
-        *(take-home)* All knockdowns at once: for each ribosomal knockdown, the
+        *(after the session)* All knockdowns at once: for each ribosomal knockdown, the
         predicted and observed shifts of the other ribosomal genes. Where the
         knockdown clearly moves a gene ($|t| > 5$), does the model predict a shift
         at all, and in the right direction? (A predicted shift of at most 0.01

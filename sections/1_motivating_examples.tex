@@ -28,8 +28,8 @@
   \draw[->,very thick,black!45] (d) -- (f);
   \draw[->,very thick,black!45] (f) -- (x);
   \draw[->,very thick,black!45] (x) -- (p);
-  \node[ann,below=4pt of d] {$(X, y)$};
-  \node[ann,below=4pt of f] {\texttt{fit(X, y)} $\to P(Y \mid X)$};
+  \node[ann,below=4pt of d] {$(\mathbf{x}, \mathbf{y})$};
+  \node[ann,below=4pt of f] {learns $P(Y \mid X)$};
   \node[ann,below=4pt of x] {same world};
   \node[ann,below=4pt of p] {$R^2$, MSE, AUC};
 \end{tikzpicture}
@@ -51,13 +51,16 @@
     \item A 30-second recap if you already use \texttt{scikit-learn},
           \texttt{statsmodels}, or deep learning---and an orientation if you
           are newer to ML.
-    \item Supervised predictive ML takes past pairs $(X, y)$, fits a function
+    \item Supervised predictive ML takes past data $(\mathbf{x}, \mathbf{y})$ (in
+          \texttt{scikit-learn}: \texttt{model.fit(X, y)}), fits a function
           approximating $P(Y \mid X)$ (or $\mathbb{E}[Y \mid X]$), and scores
           predictions on held-out examples with $R^2$, MSE, or AUC.
     \item Three habits make predictive ML work: treat features as statistical
           clues, maximize the held-out score (for example by adding more
           informative features), and rely on train and test sharing the same
-          distribution $P(X, Y)$. Each example below tests one of these habits.
+          distribution $P(X, Y)$. Each example below tests one of these habits,
+          and fills in this pipeline: the world its data came from, and the
+          new world its decision acts in.
     \item For spam filtering, weather forecasting, or next-token prediction,
           this works brilliantly---because reading the prediction does not
           rewrite the world. What happens the moment it does?
@@ -67,32 +70,27 @@
 
 
 % ============================================================ Example 1: Intervention
-% Kidney stones, the setup: what a predictive model concludes (output checked by
-% check_snippets.py); the twist is the next frame
-\begin{frame}[fragile]{Example 1: Should We Choose Puncture Over Open Surgery?}
+% Kidney stones, the study; the prediction and the twist are the next two frames
+\begin{frame}{Example 1: Should We Choose Puncture Over Open Surgery?}
 \framesubtitle{Intervention: what if we act?}
-\begin{columns}[T]
-\begin{column}{0.64\textwidth}
-\begin{lstlisting}[name=pred]
-import numpy as np
-import pandas as pd
-import statsmodels.formula.api as smf
-
-# 700 patients: A = open surgery, B = small puncture
-k = pd.read_csv("data/kidney_stones.csv")
-fit = smf.wls("success ~ treatment", data=k,
-              weights=k.n).fit()
-print(fit.params.round(3).to_string())
-\end{lstlisting}
-\begin{lstlisting}[style=output]
-Intercept         0.780
-treatment[T.B]    0.046
-\end{lstlisting}
+\begin{columns}[c]
+\begin{column}{0.50\textwidth}
+\begin{itemize}
+  \item 700 kidney-stone patients, 1972--85
+  \item Two procedures, 350 patients each
+  \item Success: stone-free 3 months later
+\end{itemize}
 \end{column}
-\begin{column}{0.33\textwidth}
+\begin{column}{0.46\textwidth}
   \centering
-  \predictflow[?]{Puncture (B):\\4.6 points higher\\success rate}
-              {Switch patients\\from open surgery\\to puncture}
+  \begin{tabular}{@{}lrr@{}}
+    \toprule
+    & Patients & Stone-free \\
+    \midrule
+    Open surgery (A) & 350 & 273 \\
+    Small puncture (B) & 350 & 289 \\
+    \bottomrule
+  \end{tabular}
 \end{column}
 \end{columns}
 
@@ -103,21 +101,45 @@ treatment[T.B]    0.046
     \item Question type: \textbf{intervention}---``what if we change a
           policy or assign a treatment?'' Habit under test: reading a
           regression coefficient as a recipe for action.
-    \item Real clinical data: 700 kidney-stone patients treated with either
-          open surgery (Treatment~A, $n = 350$) or percutaneous
-          nephrolithotomy---a small-puncture procedure (Treatment~B,
-          $n = 350$). Success means stone-free at 3 months. Open surgery
-          includes 43 ureteric stones, all small and all cleared; puncture
-          also treated some upper-ureter stones.
-    \item Aggregated counts weighted by patient count \texttt{n}. A linear
-          probability model with \texttt{statsmodels}: overall success is
-          78.0\% for open surgery (A) vs.\ 82.6\% for small puncture (B), a
-          $+4.6$-point edge for B. (Note: \texttt{smf.wls} on 8 count rows
-          gives exact point estimates in \texttt{fit.params}, but its SEs
-          treat 8 rows as 8 observations rather than 700 patients.)
-    \item For the predictive question (``whose treatment worked in past charts?''),
-          the model is completely right. Overlay 2: should we switch everyone
-          to B?
+    \item The study: real clinical data, 700 kidney-stone patients treated
+          with either open surgery (Treatment~A, $n = 350$, 1972--80) or
+          percutaneous nephrolithotomy---a small-puncture procedure
+          (Treatment~B, $n = 350$, 1980--85). Success means stone-free at 3
+          months. Open surgery includes 43 ureteric stones, all small and all
+          cleared; puncture also treated some upper-ureter stones.
+    \item The question for a hospital: should new patients get puncture
+          instead of open surgery?
+  \end{itemize}
+}
+\end{frame}
+
+
+% Kidney stones, the prediction: slide 4's pipeline filled in (numbers: notebook 01,
+% section 1)
+\begin{frame}{Example 1: The Model Says Switch to Puncture}
+\vfill
+{\centering
+\examplepipe{A: 78\% success\\B: 83\% success}
+            {regression}{}
+            {Puncture (B):\\4.6 points\\higher success}
+            {Should we switch\\patients to\\puncture?}
+            {doctors chose}
+            {we assign}\par}
+\vfill
+
+\source{Data: C.\,R. Charig et al., \emph{BMJ} 1986, Tables I--II; as a Simpson's paradox in S.\,A. Julious and M.\,A. Mullee, \emph{BMJ} 1994 ($n = 700$).}
+
+\note{
+  \begin{itemize}
+    \item Overlay 1, slide 4's pipeline filled in: a linear probability
+          model on the counts (notebook~01, \S1): success is 78.0\% for open
+          surgery (A) vs.\ 82.6\% for small puncture (B), a $+4.6$-point edge
+          for B. The data world: doctors chose who got which procedure. For
+          the predictive question (``whose treatment worked in past
+          charts?''), the model is completely right.
+    \item Overlay 2: the decision acts in a new world, where we assign the
+          procedure. Slide 4's assumption---the same world---no longer
+          holds. Should we switch everyone to B?
   \end{itemize}
 }
 \end{frame}
@@ -133,6 +155,13 @@ treatment[T.B]    0.046
   \only<3->{\includegraphics[width=\linewidth,height=5.25cm,keepaspectratio]{figs/out/01_kidney_simpson_3.pdf}}
 \end{column}
 \begin{column}{0.47\textwidth}
+  \centering
+  \visible<3->{\begin{tikzpicture}
+    \node[var] (S) at (1.75,1.2) {Stone size};
+    \node[var] (T) at (0,0) {Treatment};
+    \node[var] (R) at (3.5,0) {Success};
+    \draw[cause] (S) -- (T); \draw[cause] (S) -- (R); \draw[cause] (T) -- (R);
+  \end{tikzpicture}}\par\vspace{0.8em}
   \begin{itemize}
     \item<2-> Small stones: A wins ($93\%$ vs.\ $87\%$)
     \item<2-> Large stones: A wins ($73\%$ vs.\ $69\%$)
@@ -158,7 +187,9 @@ treatment[T.B]    0.046
     \item Overlay 3: open surgery's series (1972--80) held the harder cases:
           75\% of A's patients had large stones, vs.\ 23\% of B's (1980--85,
           when puncture was tried mostly on smaller stones). That reversal is
-          Simpson's paradox.
+          Simpson's paradox. The graph (informal for now; Section~2 makes it
+          precise): stone size affects both which treatment a patient got and
+          whether it succeeded.
     \item The whiskers are 95\% (Wilson) intervals. For large stones they
           overlap (only 80 patients had B); the reversal holds at the point
           estimates in both groups, and the formal answer comes in Section~2.
@@ -176,28 +207,27 @@ treatment[T.B]    0.046
 
 
 % ============================================================ Example 2: Mechanism
-% UCB admissions, the setup: what a predictive model concludes (output checked by
-% check_snippets.py); the twist is the next frame
-\begin{frame}[fragile]{Example 2: Was Berkeley Biased Against Women?}
+% UCB admissions, the study; the prediction and the twist are the next two frames
+\begin{frame}{Example 2: Was Berkeley Biased Against Women?}
 \framesubtitle{Mechanism and fairness: direct or indirect?}
-\begin{columns}[T]
-\begin{column}{0.64\textwidth}
-\begin{lstlisting}[name=pred]
-# 4,526 applicants, six largest departments (1973)
-u = pd.read_csv("data/ucb_admissions.csv")
-fit = smf.wls("admitted ~ female", data=u,
-              weights=u.n).fit()
-print(fit.params.round(3).to_string())
-\end{lstlisting}
-\begin{lstlisting}[style=output]
-Intercept    0.445
-female      -0.142
-\end{lstlisting}
+\begin{columns}[c]
+\begin{column}{0.50\textwidth}
+\begin{itemize}
+  \item UC Berkeley graduate admissions, 1973
+  \item The six largest departments
+  \item Outcome: admitted or rejected
+\end{itemize}
 \end{column}
-\begin{column}{0.33\textwidth}
+\begin{column}{0.46\textwidth}
   \centering
-  \predictflow[?]{Women: 14.2 points\\lower admission rate\\(30\% vs.\ 45\%)}
-              {Admissions panels\\discriminate\\against women}
+  \begin{tabular}{@{}lrr@{}}
+    \toprule
+    & Applicants & Admitted \\
+    \midrule
+    Men & 2,691 & 1,198 \\
+    Women & 1,835 & 557 \\
+    \bottomrule
+  \end{tabular}
 \end{column}
 \end{columns}
 
@@ -209,17 +239,45 @@ female      -0.142
           whether a gap exists, but \emph{how} it flows along direct vs.\
           indirect pathways. Habit under test: treating one gap as one
           effect.
-    \item UC Berkeley graduate admissions, fall 1973: the six largest
-          departments, 4,526 applicants (Bickel et al.\ analysed all 12,763
-          applications). The associate dean feared a sex-bias lawsuit when
-          the campus-wide numbers came out (44\% of men vs.\ 35\% of women
-          admitted; Bickel, interviewed in the \emph{Wall Street Journal},
-          2009).
-    \item Overall, 44.5\% of men were admitted (1,198 of 2,691) against
-          30.4\% of women (557 of 1,835), a $-14.2$-point gap. As a predictive
-          summary that number is exact.
-    \item Read as a verdict on admissions committees: the panels discriminate
-          directly against women. Overlay 2: do they?
+    \item The study: UC Berkeley graduate admissions, fall 1973: the six
+          largest departments, 4,526 applicants (Bickel et al.\ analysed all
+          12,763 applications). The associate dean feared a sex-bias lawsuit
+          when the campus-wide numbers came out (44\% of men vs.\ 35\% of
+          women admitted; Bickel, interviewed in the \emph{Wall Street
+          Journal}, 2009).
+    \item The question for the university: do the admissions panels treat
+          women unfairly?
+  \end{itemize}
+}
+\end{frame}
+
+
+% UCB admissions, the prediction: slide 4's pipeline filled in (numbers: notebook 01,
+% section 2)
+\begin{frame}{Example 2: The Model Says the Panels Discriminate}
+\vfill
+{\centering
+\examplepipe{Admitted:\\men 45\%\\women 30\%}
+            {regression}{}
+            {Women: 14.2\\points lower}
+            {Do the panels\\discriminate\\against women?}
+            {applicants chose their departments}
+            {same department, other sex}\par}
+\vfill
+
+\source{Data: P.\,J. Bickel, E.\,A. Hammel and J.\,W. O'Connell, \emph{Science} 1975; six largest departments ($n = 4{,}526$) as in D. Freedman, R. Pisani and R. Purves, \emph{Statistics}.}
+
+\note{
+  \begin{itemize}
+    \item Overlay 1: a regression of admission on sex (notebook~01, \S2).
+          Overall, 44.5\% of men were admitted (1,198 of 2,691) against
+          30.4\% of women (557 of 1,835), a $-14.2$-point gap. As a
+          predictive summary that number is exact. The data world: each
+          applicant chose a department.
+    \item Overlay 2: read as a verdict on admissions committees: the panels
+          discriminate directly against women. That verdict is about a new
+          world: the same applicant to the same department, with only the
+          sex changed. Do they?
   \end{itemize}
 }
 \end{frame}
@@ -234,6 +292,14 @@ female      -0.142
   \only<2->{\includegraphics[width=\linewidth,height=5.25cm,keepaspectratio]{figs/out/03_ucb_mediator_2.pdf}}
 \end{column}
 \begin{column}{0.47\textwidth}
+  \centering
+  \visible<3->{\begin{tikzpicture}
+    \node[var] (D) at (1.75,1.2) {Department};
+    \node[var] (G) at (0,0) {Gender};
+    \node[var] (A) at (3.5,0) {Admitted};
+    \draw[cause] (G) -- (D); \draw[cause] (D) -- (A);
+    \draw[cause,dashed] (G) -- node[ann,below] {direct?} (A);
+  \end{tikzpicture}}\par\vspace{0.8em}
   \begin{itemize}
     \item<2-> 4 of 6 depts: women admitted more
     \item<2-> $93\%$ of women applied to C--F
@@ -258,6 +324,10 @@ female      -0.142
     \item On the right: 51\% of men applied to high-admission departments A
           and B ($>60\%$ admitted), whereas 93\% of women applied to crowded
           departments C--F ($\leq 37\%$ admitted).
+    \item Overlay 3, the graph: gender affects which department women apply
+          to, and the department affects admission. The dashed arrow is the
+          question: does gender affect admission directly, within a
+          department?
     \item Overlay 3--4: unlike Example~1 (where stone size preceded treatment),
           here department choice sits \emph{between} gender and admission (a
           \emph{mediator}). Adjusting for department isolates \emph{direct}
@@ -274,33 +344,31 @@ female      -0.142
 
 % ============================================================ Example 3: the collider
 % Birth weight, moved here from Section 2 on 2026-12-16: the "compare like with like"
-% habit backfires (output checked by check_snippets.py). Section 2 explains it with a
+% habit backfires. The study; the prediction is the next frame. Section 2 explains it with a
 % collider ("Collider: Why Restricting to Small Babies Was Wrong").
-\begin{frame}[fragile]{Example 3: Does Smoking Protect Low-Weight Babies?}
+\begin{frame}{Example 3: Does Smoking Protect Low-Weight Babies?}
 \framesubtitle{Comparison: should we compare like with like?}
-\begin{columns}[T]
-\begin{column}{0.64\textwidth}
-\begin{lstlisting}[name=pred]
-# 3.0M US births (1991) as counts
-b = pd.read_csv("data/birthweight_1991.csv")
-low = b[b.low_weight == 1]  # condition on weight
-fit = smf.wls("died ~ smoker", data=low,
-              weights=low.n).fit()
-print((1000 * fit.params).round(1).to_string())
-\end{lstlisting}
-\begin{lstlisting}[style=output]
-Intercept    74.9
-smoker      -14.7
-\end{lstlisting}
+\begin{columns}[c]
+\begin{column}{0.50\textwidth}
+\begin{itemize}
+  \item 3.0 million US births in 1991
+  \item Low birth weight: under 2,500\,g
+  \item Outcome: death in the first year
+\end{itemize}
 \end{column}
-\begin{column}{0.33\textwidth}
+\begin{column}{0.46\textwidth}
   \centering
-  \predictflow[?]{Low-weight babies\\of smokers: 14.7\\fewer deaths per 1k}
-              {Smoking protects\\low-weight babies}
+  \begin{tabular}{@{}lrr@{}}
+    \toprule
+    Mother & Births & Low weight \\
+    \midrule
+    Smoked & 532,572 & 11.4\% \\
+    Did not & 2,469,049 & 6.4\% \\
+    \bottomrule
+  \end{tabular}
 \end{column}
 \end{columns}
-\vspace{0.25em}
-\visible<2->{\takeaway{Across all 3.0M babies, smokers' babies die \emph{more}: 11.9 vs.\ 7.7 per 1,000}}
+
 \source{Data: NCHS 1991 linked birth and infant death records (via NBER, $n = 3.0\text{M}$); S. Hern\'andez-D\'iaz et al., \emph{AJE} 2006.}
 
 \note{
@@ -308,18 +376,108 @@ smoker      -14.7
     \item Question type: comparison. Habit under test: ``compare like with
           like''. Adding stone size fixed Example~1, so why not always
           condition on more?
-    \item US births in 1991 with the mother's smoking recorded, 3.0 of 4.1
-          million (NCHS linked birth and infant death records), aggregated to
-          counts by smoking, low birth weight ($< 2500$\,g), and infant death.
-    \item Babies of smokers are more often born underweight, so compare like
-          with like: restrict to low-weight babies. Among them, smokers'
+    \item The study: US births in 1991 with the mother's smoking recorded,
+          3.0 of 4.1 million (NCHS linked birth and infant death records),
+          aggregated to counts by smoking, low birth weight ($< 2500$\,g),
+          and infant death.
+    \item Smokers' babies are born underweight almost twice as often
+          (11.4\% vs.\ 6.4\%), and low-weight babies die far more often. So
+          compare like with like: look at low-weight babies only.
+  \end{itemize}
+}
+\end{frame}
+
+
+% Birth weight, the prediction: slide 4's pipeline filled in (numbers: notebook 01,
+% section 3); the takeaway is the twist
+\begin{frame}{Example 3: The Model Says Smoking Protects Small Babies}
+\vfill
+{\centering
+\examplepipe{Deaths per 1k:\\smokers 60.1\\others 74.9}
+            {regression}{}
+            {Smokers' babies:\\14.7 fewer\\deaths per 1k}
+            {Does smoking\\protect small\\babies?}
+            {low-weight babies only}
+            {mothers quit smoking}\par}
+\vfill
+\source{Data: NCHS 1991 linked birth and infant death records (via NBER, $n = 3.0\text{M}$); S. Hern\'andez-D\'iaz et al., \emph{AJE} 2006.}
+
+\note{
+  \begin{itemize}
+    \item Overlay 1: keep only low-weight babies (the data world) and
+          regress death on smoking (notebook~01, \S3). Among them, smokers'
           infants die \emph{less} often: 60.1 vs.\ 74.9 per 1,000 ($-14.7$,
           relative risk 0.80; Hern\'andez-D\'iaz et al.\ report 0.79).
-    \item Overlay 2: across \emph{all} 3.0 million babies, smokers' infants
+    \item Overlay 2: read as a conclusion: smoking protects low-weight
+          babies. That is a claim about a new world: what if these mothers
+          quit smoking? Their babies would be heavier, and a different set
+          of babies would be small.
+  \end{itemize}
+}
+\end{frame}
+
+
+% Birth weight, the twist: all babies vs. low-weight babies, and the graph with a
+% second cause of low weight (numbers: notebook 01, section 3; defects: the 2.87M
+% births with all anomaly boxes, as on Section 2's collider slide)
+\begin{frame}{Example 3: Low Weight Has Causes Deadlier Than Smoking}
+\begin{columns}[c]
+\begin{column}{0.48\textwidth}
+  \centering
+  {\footnotesize deaths per 1,000 babies}\\[0.3em]
+  \begin{tabular}{@{}lcc@{}}
+    \toprule
+    Mother & All babies & Low weight \\
+    \midrule
+    Smoked & 11.9 & \alert<2->{60.1} \\
+    Did not & 7.7 & \alert<2->{74.9} \\
+    \bottomrule
+  \end{tabular}
+  \begin{itemize}
+    \item All babies: smoking raises deaths
+    \item<2-> Low weight only: the sign flips
+  \end{itemize}
+\end{column}
+\begin{column}{0.48\textwidth}
+  \centering
+  \visible<3->{\begin{tikzpicture}
+    \node[var] (S) at (0,1.3) {Smoking};
+    \node[var] (L) at (1.9,0) {Low weight};
+    \node[var] (D) at (4.5,1.3) {Defects};
+    \node[var] (X) at (4.5,0) {Death};
+    \draw[cause] (S) -- (L); \draw[cause] (D) -- (L);
+    \draw[cause] (D) -- (X); \draw[cause] (L) -- (X);
+  \end{tikzpicture}}\par\vspace{0.6em}
+  \begin{itemize}
+    \item<3-> Small baby, non-smoker: defect likelier
+    \item<3-> Defect: 284 deaths per 1k (none: 60)
+  \end{itemize}
+\end{column}
+\end{columns}
+\vspace{0.4em}
+\visible<4->{\takeaway{Among small babies, non-smokers' babies more often had a deadlier cause}}
+\source{Data: NCHS 1991 linked births (via NBER); defects: the 2.87M with anomaly boxes; S. Hern\'andez-D\'iaz et al., \emph{AJE} 2006.}
+
+\note{
+  \begin{itemize}
+    \item Overlay 1: across \emph{all} 3.0 million babies, smokers' infants
           die far more often: 11.9 vs.\ 7.7 per 1,000 (relative risk, RR,
-          1.54). Filtering to low weight flipped it to 0.80: it did not fix
-          the estimate, it \emph{created} the paradox.
-          Section~2 shows why with one arrow.
+          1.54).
+    \item Overlay 2: among low-weight babies the comparison flips: 60.1 vs.\
+          74.9 (RR 0.80). Filtering to low weight did not fix the estimate,
+          it \emph{created} the paradox.
+    \item Overlay 3, the graph (informal for now): a baby can be small
+          because the mother smoked, or for another reason, such as a birth
+          defect. A small baby needs a reason: if the mother did not smoke,
+          a defect becomes likelier (44.5 vs.\ 48.0 defects per 1,000
+          low-weight babies, smokers vs.\ non-smokers), and defects are
+          deadly: 284 vs.\ 60 deaths per 1,000 low-weight babies with and
+          without one. (Smoking itself also raises some specific defects;
+          Section~2 has the details.)
+    \item Overlay 4: defects are one recorded example of the other causes;
+          most of the gap comes from causes nobody recorded. Section~2 shows
+          why restricting to small babies opened this path: low weight is a
+          collider.
   \end{itemize}
 }
 \end{frame}
@@ -327,57 +485,125 @@ smoker      -14.7
 
 % ============================================================ Example 4: hidden cause
 % Hormone therapy: NHANES adjusted for age + 8 recorded risks still shows a benefit; the
-% WHI trial does not (output checked by check_snippets.py). Section 2 explains it
+% WHI trial does not. The study; the prediction is the next frame. Section 2 explains it
 % ("Hidden Cause: Why Eight Recorded Risks Were Not Enough").
-\begin{frame}[fragile]{Example 4: Does Hormone Therapy Protect Women?}
+\begin{frame}{Example 4: Does Hormone Therapy Protect Women?}
 \framesubtitle{Comparison: is every recorded risk enough?}
-\begin{columns}[T]
-\begin{column}{0.64\textwidth}
-\begin{lstlisting}[name=pred]
-# 1,017 women (NHANES 1999-2002), followed 15 years
-h = pd.read_csv("data/hormone_therapy.csv")
-h["died"] = ((h.months <= 180)
-             & (h.cause != "alive")).astype(int)
-risks = h.loc[:, "college":"fair_poor_health"]  # 8
-f = "died ~ hormones + age + " + " + ".join(risks)
-fit = smf.poisson(f, data=h).fit(disp=0)
-rr = np.exp(fit.params["hormones"])
-print(f"risk ratio = {rr:.2f}")
-\end{lstlisting}
-\begin{lstlisting}[style=output]
-risk ratio = 0.69
-\end{lstlisting}
+\begin{columns}[c]
+\begin{column}{0.50\textwidth}
+\begin{itemize}
+  \item US women aged 50--79, 1999--2002
+  \item Deaths over the next 15 years
+  \item Recorded: age, 8 health and social risks
+\end{itemize}
 \end{column}
-\begin{column}{0.33\textwidth}
+\begin{column}{0.46\textwidth}
   \centering
-  \predictflow[?]{Hormone users:\\31\% fewer deaths,\\after age + 8 risks}
-              {Prescribe hormones\\to protect\\women's health}
+  \begin{tabular}{@{}lrr@{}}
+    \toprule
+    & Women & Died \\
+    \midrule
+    Taking hormones & 358 & 62 \\
+    Never took them & 659 & 207 \\
+    \bottomrule
+  \end{tabular}
 \end{column}
 \end{columns}
-\visible<2->{\takeaway{Randomized WHI trial: deaths unchanged ($\times 0.98$), heart disease up 29\% ($\times 1.29$)}}
-\source{Data: NHANES 1999--2002 with linked mortality ($n = 1{,}017$); WHI trial (estrogen + progestin): J.\,E. Rossouw et al., \emph{JAMA} 2002 ($n = 16{,}608$).}
+
+\source{Data: NHANES 1999--2002 with linked mortality ($n = 1{,}017$).}
 
 \note{
   \begin{itemize}
     \item Question type: comparison. Habit under test, pushed further: if one
           covariate is good, record every risk factor you can and adjust for
           all of them.
-    \item NHANES 1999--2002: 1,017 women aged 50--79 without heart disease
-          or stroke: 358 (35\%) taking hormones now, 659 who never took them (past
-          users left out), followed for 15 years through the National Death
-          Index.
-          The eight recorded risks: smoking, obesity, diabetes, high blood
-          pressure, fair or poor self-rated health, college, low income,
-          race. Plus age.
-    \item A Poisson regression on a 0/1 outcome estimates the risk ratio:
-          0.69 (95\% CI 0.54--0.89 with robust standard errors; the slide's
-          plain fit gives 0.51--0.94). Read as a recommendation: hormones cut
-          deaths by 31\%. In the 1990s, the Nurses' Health Study made the
-          same call for heart disease (RR 0.39), and by 1999 about 15 million
-          US women a year were taking hormones, believing in their health
-          benefits (Hersh et al., \emph{JAMA} 2004), heart protection among
-          them.
-    \item Overlay 2: the Women's Health Initiative randomized 16,608 women
+    \item The study: NHANES 1999--2002, 1,017 women aged 50--79 without
+          heart disease or stroke: 358 (35\%) taking hormones now, 659 who
+          never took them (past users left out), followed for 15 years
+          through the National Death Index. The eight recorded risks:
+          smoking, obesity, diabetes, high blood pressure, fair or poor
+          self-rated health, college, low income, race. Plus age.
+    \item 17\% of users died vs.\ 31\% of never-users. The question for a
+          doctor: should women be prescribed hormones to live longer?
+  \end{itemize}
+}
+\end{frame}
+
+
+% Hormone therapy, the prediction: slide 4's pipeline filled in (numbers: notebook 01,
+% section 4); the takeaway is the twist
+\begin{frame}{Example 4: The Model Says Prescribe Hormones}
+\vfill
+{\centering
+\examplepipe{Deaths:\\users 62 of 358\\never 207 of 659}
+            {regression}{+ age, 8 risks}
+            {Users: 31\%\\fewer deaths}
+            {Will prescribing\\hormones\\protect women?}
+            {women chose hormones}
+            {we prescribe them}\par}
+\vfill
+\source{Data: NHANES 1999--2002 with linked mortality ($n = 1{,}017$).}
+
+\note{
+  \begin{itemize}
+    \item Overlay 1: a Poisson regression on the 0/1 outcome (notebook~01,
+          \S4) estimates the risk ratio after age and the eight risks: 0.69
+          (95\% CI 0.54--0.89 with robust standard errors; the plain fit
+          gives 0.51--0.94). The data world: women chose hormones.
+    \item Overlay 2: read as a recommendation: hormones cut deaths by 31\%.
+          Prescribing is a new world: doctors decide who takes them. In the
+          1990s, the Nurses' Health Study made the same call for heart
+          disease (RR 0.39), and by 1999 about 15 million US women a year
+          were taking hormones, believing in their health benefits (Hersh et
+          al., \emph{JAMA} 2004), heart protection among them.
+  \end{itemize}
+}
+\end{frame}
+
+
+% Hormone therapy, the twist: the randomized trial, and the graph with a hidden common
+% cause (our model; Section 2's "Hidden Cause" slide explains why 8 proxies cannot
+% shut it)
+\begin{frame}{Example 4: A Randomized Trial Found No Fewer Deaths}
+\begin{columns}[c]
+\begin{column}{0.48\textwidth}
+  \centering
+  {\footnotesize deaths, hormones vs.\ none}\\[0.3em]
+  \begin{tabular}{@{}lc@{}}
+    \toprule
+    Study & Ratio \\
+    \midrule
+    NHANES: women chose & 0.69 \\
+    WHI: a coin chose & \alert<2->{0.98} \\
+    \bottomrule
+  \end{tabular}
+  \begin{itemize}
+    \item<2-> Trial: no fewer deaths
+    \item<2-> Heart disease: up 29\% (HR 1.29)
+  \end{itemize}
+\end{column}
+\begin{column}{0.48\textwidth}
+  \centering
+  \visible<3->{\begin{tikzpicture}
+    \node[latvar] (H) at (1.95,1.4) {Health-seeking};
+    \node[var] (T) at (0,0) {Hormones};
+    \node[var] (Y) at (3.9,0) {Mortality};
+    \draw[latcause] (H) -- (T); \draw[latcause] (H) -- (Y);
+    \draw[cause] (T) -- (Y);
+  \end{tikzpicture}}\par\vspace{0.6em}
+  \begin{itemize}
+    \item<3-> Hidden: no column records it
+    \item<3-> The coin cuts its arrow into Hormones
+  \end{itemize}
+\end{column}
+\end{columns}
+\vspace{0.4em}
+\visible<4->{\takeaway{Women who chose hormones differed in ways no column recorded}}
+\source{NHANES 1999--2002 ($n = 1{,}017$), adjusted risk ratio; WHI trial (estrogen + progestin): J.\,E. Rossouw et al., \emph{JAMA} 2002 ($n = 16{,}608$), hazard ratio.}
+
+\note{
+  \begin{itemize}
+    \item Overlays 1--2: the Women's Health Initiative randomized 16,608 women
           to estrogen plus progestin or placebo and stopped early (Rossouw et
           al., \emph{JAMA} 2002): no fewer deaths (hazard ratio, HR, 0.98,
           95\% CI 0.82--1.18) and \emph{more} heart disease (HR 1.29,
@@ -386,42 +612,50 @@ risk ratio = 0.69
           estrogen-alone trial also found no fewer deaths (HR 1.04,
           0.88--1.22; heart disease 0.91; Anderson et al., \emph{JAMA} 2004).
           Section~2 shows which arrow the eight proxies could not cut.
+    \item Overlay 3, the graph (informal for now; our model of the story):
+          a common cause, health-seeking, that no column records. Women who
+          look after their health were more likely to take hormones and less
+          likely to die. Appendix~05's negative control (deaths from other
+          causes, adjusted RR 0.63) says users differed in ways the eight
+          risks did not capture. Randomization cuts the arrow from
+          health-seeking into Hormones. For the nurses, Hern\'an et al.\
+          (2008) found that timing (new vs.\ long-term users) explained most
+          of the gap; Section~2 has the details.
+    \item Overlay 4: Section~2 shows why eight recorded risks could not shut
+          this back door.
   \end{itemize}
 }
 \end{frame}
 
 
 % ============================================================ Example 5: discovery
-% Signalling proteins (Sachs et al. 2005), the setup: a regression of Erk on the other
-% 10 proteins in the unperturbed cells (output checked by check_snippets.py); the
-% twist is the next frame. Part 1 runs causal discovery on the same cells (notebook 04).
-\begin{frame}[fragile]{Example 5: Which Protein Controls Erk?}
+% Signalling proteins (Sachs et al. 2005), the study; the prediction and the twist are
+% the next two frames
+\begin{frame}{Example 5: Which Protein Controls Erk?}
 \framesubtitle{Discovery: what causes what?}
-\begin{columns}[T]
-\begin{column}{0.64\textwidth}
-\begin{lstlisting}[name=pred]
-from pgmpy.datasets import load_dataset
-sachs = load_dataset("sachs_mixed")  # 11 molecules
-drugs = sachs.interventions.drop(columns="cd3_cd28")
-cells = sachs.data[~drugs.any(axis=1)]  # 853 T cells
-z = (cells - cells.mean()) / cells.std()
-others = " + ".join(z.columns.drop("erk"))
-fit = smf.ols(f"erk ~ {others}", data=z).fit()
-print(f"R2 = {fit.rsquared:.2f}")
-print(fit.params[["akt", "mek"]].round(2).to_string())
-\end{lstlisting}
-\begin{lstlisting}[style=output]
-R2 = 0.76
-akt    0.87
-mek    0.04
-\end{lstlisting}
+\begin{columns}[c]
+\begin{column}{0.50\textwidth}
+\begin{itemize}
+  \item Single human T cells
+  \item 11 signalling molecules measured per cell
+  \item Most got a drug aimed at one molecule
+\end{itemize}
 \end{column}
-\begin{column}{0.33\textwidth}
+\begin{column}{0.46\textwidth}
   \centering
-  \predictflow[?]{Akt predicts Erk\\(weight 0.87;\\Mek: 0.04)}
-              {Inhibit Akt\\to lower Erk}
+  \begin{tabular}{@{}lr@{}}
+    \toprule
+    Cells & Count \\
+    \midrule
+    Without a drug & 853 \\
+    Akt inhibitor & 911 \\
+    Mek inhibitor (U0126) & 799 \\
+    6 other reagents & 4,903 \\
+    \bottomrule
+  \end{tabular}
 \end{column}
 \end{columns}
+
 \source{Data: K. Sachs et al., \emph{Science} 2005 (single-cell flow cytometry of human T cells), via \texttt{pgmpy.datasets}.}
 
 \note{
@@ -429,18 +663,46 @@ mek    0.04
     \item Question type: discovery. Habit under test: reading the biggest
           coefficient as the lever. And a question none of the earlier
           examples asked: what generated the data?
-    \item Sachs et al.\ (\emph{Science} 2005) measured 11 signalling
-          molecules (9 proteins, plus the lipids PIP2 and PIP3) in single
-          human T cells; some cells also got one of eight reagents, most
-          aimed at a single molecule (e.g.\ U0126 at Mek). Here only the 853
-          cells without a drug (standard anti-CD3/CD28 stimulation).
-    \item A linear regression of Erk on the other ten (all standardized)
-          explains 76\% of the variance. Akt carries almost all of it
-          (0.87); Mek, the kinase that activates Erk in every textbook, gets
-          0.04. (The assay measures Mek phosphorylated at S217/S221, which
-          Sachs et al.\ read as its activation state; yet here it barely
-          tracks Erk, correlation 0.02, a known anomaly of these data.)
-    \item Overlay 2: read as a recipe, to lower Erk, inhibit Akt. Should we?
+    \item The study: Sachs et al.\ (\emph{Science} 2005) measured 11
+          signalling molecules (9 proteins, plus the lipids PIP2 and PIP3) in
+          7,466 single human T cells; some cells also got one of eight
+          reagents, most aimed at a single molecule (e.g.\ U0126 at Mek). All
+          cells got the standard anti-CD3/CD28 stimulation except under PMA
+          and b2cAMP.
+    \item The question for a biologist: which molecule should a drug target
+          to lower Erk?
+  \end{itemize}
+}
+\end{frame}
+
+
+% Signalling proteins, the prediction: a regression of Erk on the other 10 molecules
+% in the 853 cells without a drug (numbers: notebook 01, section 5); the twist is the
+% next frame. Part 1 runs causal discovery on the same cells (notebook 04).
+\begin{frame}{Example 5: The Model Says Inhibit Akt}
+\vfill
+{\centering
+\examplepipe{853 cells:\\Erk and 10\\other molecules}
+            {regression}{$R^2 = 0.76$}
+            {Akt predicts Erk\\(weight 0.87;\\Mek: 0.04)}
+            {Will inhibiting\\Akt lower Erk?}
+            {cells without a drug}
+            {Akt blocked by a drug}\par}
+\vfill
+\source{Data: K. Sachs et al., \emph{Science} 2005 (single-cell flow cytometry of human T cells), via \texttt{pgmpy.datasets}.}
+
+\note{
+  \begin{itemize}
+    \item Overlay 1: a linear regression of Erk on the other ten in the 853
+          cells without a drug (all standardized; notebook~01, \S5) explains
+          76\% of the variance. Akt carries almost all of it (0.87); Mek, the
+          kinase that activates Erk in every textbook, gets 0.04. (The assay
+          measures Mek phosphorylated at S217/S221, which Sachs et al.\ read
+          as its activation state; yet here it barely tracks Erk, correlation
+          0.02, a known anomaly of these data.) The data world: cells without
+          a drug.
+    \item Overlay 2: read as a recipe, to lower Erk, inhibit Akt. The recipe
+          acts in a new world: cells with Akt blocked by a drug. Should we?
           Next slide: the experiment was run.
   \end{itemize}
 }
