@@ -1,7 +1,7 @@
 """Notebook 06 (sections 9 and 10, Part 2: Inference).
 
 Two hands-on blocks. Identification (sections 1-6, about 15 minutes): the
-experiment, the adjustment formula on the Whickham records, the parents rule and
+experiment, the adjustment formula on the kidney-stone records, the parents rule and
 hidden causes, the back-door criterion, adjustment sets for the randomized and
 the targeted email campaign and for education and income, good and bad controls.
 Estimation and sensitivity (sections 8-11 and 13, about 12 minutes): querying a
@@ -47,19 +47,19 @@ CELLS = [
         from pgmpy.parameter_estimator import DiscreteMLE
         from pgmpy.prediction import DoubleMLRegressor, NaiveAdjustmentRegressor
 
-        RED, BLUE, PURPLE, GREEN = "#C82828", "#234BC8", "#823CAA", "#148C3C"  # the slides' colours
+        RED, BLUE, PURPLE, GREEN = "#DC2626", "#2563EB", "#7C3AED", "#0F766E"  # shared semantic palette
     '''),
     md("""
         The three datasets, prepared as in notebooks 01 and 03: the Hillstrom email
-        experiment, the Whickham women (counts by smoking, age group and death), and
-        the census extract.
+        experiment, the kidney-stone patients (counts by treatment, stone size and
+        success), and the census extract.
     """),
     code('''
         mkt = pd.read_csv("../data/hillstrom.csv")
         mkt["email"] = (mkt.segment != "No E-Mail").astype(int)
         mkt["log_history"] = np.log(mkt.history)
 
-        w = pd.read_csv("../data/whickham.csv")
+        k = pd.read_csv("../data/kidney_stones.csv")
 
         a = load_dataset("adult").data
         census = pd.DataFrame({
@@ -70,7 +70,7 @@ CELLS = [
             "Married": (a["mar-stat"] == "Married-civ-spouse").astype(int),
             "Occupation": a["occup"].astype("string").fillna("unknown"), "Hours": a["hrs-wk"],
             "Income": (a["Income"] == ">50K").astype(int)})
-        print(f"{len(mkt):,} customers, {w.n.sum():,} women, {len(census):,} people")
+        print(f"{len(mkt):,} customers, {k.n.sum():,} patients, {len(census):,} people")
     '''),
 
     # ------------------------------------------------------------------ identification
@@ -114,36 +114,36 @@ CELLS = [
         ## 2. The surgery sum is an adjustment formula
 
         Most questions cannot be randomized. **Identification** asks whether the
-        doing question, here $P(\\text{died} \\mid do(\\text{smoker}))$, can be
+        doing question, here $P(\\text{success} \\mid do(\\text{treatment}))$, can be
         rewritten as a formula in probabilities of recorded variables only, using
         the graph and no data. Formally (Pearl 2009, Def. 3.2.4), $P(y \\mid do(x))$
         is *identifiable* if it is the same in every causal model with the graph
         that produces the same observed distribution.
 
-        For the Whickham women, age is the only back door. Compare smokers with
-        non-smokers within each age group, then weight the groups: by the smokers'
-        age mix (seeing) or by everyone's (doing). This is the **adjustment
-        formula** $P(d \\mid do(s)) = \\sum_a P(d \\mid s, a)\\, P(a)$, computed here
-        from the records alone:
+        For the kidney-stone patients, stone size is the only back door. Compare
+        open surgery A with puncture B within each stone size, then weight the
+        strata: by A's own stone mix (seeing) or by everyone's mix (doing). This is
+        the **adjustment formula** $P(r \\mid do(t)) = \\sum_z P(r \\mid t, z)\\, P(z)$,
+        computed here from the records alone:
     """),
     code('''
-        counts = w.groupby(["age", "smoker"]).n.sum()
-        rate = w[w.died == 1].groupby(["age", "smoker"]).n.sum() / counts  # P(died | age, smoker)
+        counts = k.groupby(["size", "treatment"]).n.sum()
+        rate = k[k.success == 1].groupby(["size", "treatment"]).n.sum() / counts  # P(success | size, treatment)
         print(rate.unstack().round(3).to_string(), end="\\n\\n")
 
-        p_age = counts.groupby("age").sum() / counts.sum()                  # everyone's age mix
-        p_age_smokers = counts.xs(1, level="smoker") / counts.xs(1, level="smoker").sum()
-        print(f"under 65: {p_age['18-64']:.3f} of all women, {p_age_smokers['18-64']:.3f} of smokers")
-        print(f"seeing: P(died | smoker = 1)     = {(rate.xs(1, level='smoker') * p_age_smokers).sum():.3f}")
-        for s in (1, 0):
-            print(f"doing:  P(died | do(smoker = {s})) = {(rate.xs(s, level='smoker') * p_age).sum():.3f}")
+        p_size = counts.groupby("size").sum() / counts.sum()                     # everyone's stone mix
+        p_size_A = counts.xs("A", level="treatment") / counts.xs("A", level="treatment").sum()
+        print(f"small stones: {p_size['small']:.3f} of all patients, {p_size_A['small']:.3f} of A patients")
+        print(f"seeing: P(success | treatment = A)     = {(rate.xs('A', level='treatment') * p_size_A).sum():.3f}")
+        for t in ("A", "B"):
+            print(f"doing:  P(success | do(treatment = {t})) = {(rate.xs(t, level='treatment') * p_size).sum():.3f}")
     '''),
     md("""
-        Within an age group, smokers die more often (18.2% vs. 12.1% under 65) or
-        as often (85.7% vs. 85.5% at 65 and over). Same rates, different weights:
-        seeing gives 0.239, doing 0.306, and 0.256 if nobody smoked. Smoking adds
-        about 5 points. These are the numbers of the graph surgery in notebook 02,
-        now from the records alone, with no model fitted.
+        Within each stone size, open surgery A beats puncture B (93.1% vs. 86.7%
+        for small stones; 73.0% vs. 68.8% for large). Same rates, different weights:
+        seeing gives 0.780, doing gives 0.833 for A and 0.779 for B—open surgery
+        beats puncture by +5.4 points. These are the numbers of the graph surgery
+        in notebook 02, now from the records alone, with no model fitted.
     """),
 
     md("""
@@ -155,13 +155,13 @@ CELLS = [
         $X \\leftarrow P_1 - \\dots - Y$ where its first node $P_1 \\in \\mathrm{Pa}_X$
         is a non-collider, so conditioning on *all* parents blocks every back door at
         its first step (even if another parent is a collider further along a path).
-        Smoking's only parent is age (education's parents, age and sex, are the set
-        pgmpy returns in section 4):
+        Treatment's only parent is stone size (education's parents, age and sex, are
+        the set pgmpy returns in section 4):
     """),
     code('''
-        whickham_graph = DAG([("age", "smoker"), ("age", "died"), ("smoker", "died")],
-                             roles={"exposures": "smoker", "outcomes": "died"})
-        print("parents of smoker:", whickham_graph.get_parents("smoker"))
+        kidney_graph = DAG([("size", "treatment"), ("size", "success"), ("treatment", "success")],
+                           roles={"exposures": "treatment", "outcomes": "success"})
+        print("parents of treatment:", kidney_graph.get_parents("treatment"))
     '''),
     md("""
         So with everything recorded there is nothing left to identify; the question
@@ -174,12 +174,12 @@ CELLS = [
         Which recorded variables should we compare like with like on? The three
         patterns of notebook 02 give the answer, for an effect of $X$ on $Y$:
 
-        * a **confounder** (common cause, $X \\leftarrow Z \\rightarrow Y$, like age for
-          smoking): adjust; it shuts a back door;
+        * a **confounder** (common cause, $X \\leftarrow Z \\rightarrow Y$, like stone
+          size for surgery): adjust; it shuts a back door;
         * a **mediator** ($X \\rightarrow Z \\rightarrow Y$, like occupation for
           education): do not adjust; it removes part of the effect;
-        * a **collider** (common effect, $X \\rightarrow Z \\leftarrow Y$): do not
-          adjust; it opens a path that was shut.
+        * a **collider** (common effect, $X \\rightarrow Z \\leftarrow Y$, like low
+          birth weight): do not adjust; it opens a path that was shut.
 
         **Back-door criterion** (Pearl 2009, Theorem 3.3.2): if $Z$ blocks every
         back-door path from $X$ to $Y$ (a path that starts with an arrow *into* $X$)
@@ -208,9 +208,9 @@ CELLS = [
 
 
         print("adjust for nothing:")
-        backdoor_paths(whickham_graph, "smoker", "died")
-        print("adjust for age:")
-        backdoor_paths(whickham_graph, "smoker", "died", adjust=["age"])
+        backdoor_paths(kidney_graph, "treatment", "success")
+        print("adjust for size:")
+        backdoor_paths(kidney_graph, "treatment", "success", adjust=["size"])
     '''),
     md("""
         The rule is mechanical, so pgmpy applies it. The income graph as revised in
@@ -525,12 +525,12 @@ CELLS = [
         * **estimate one effect** (regression, double ML, ...): it needs only a valid
           adjustment set and learns the rest from the data, one number per fit.
 
-        Route 1 on the Whickham network of Part 1. The code from the slide:
+        Route 1 on the kidney-stone network of Part 1. The code from the slide:
     """),
     slide("10_", "Querying the Fitted Model"),
     md("""
         `query` with `do` computes the adjustment formula of section 2 from the
-        fitted tables: 0.306 and 0.256 again. The same call works for any fitted
+        fitted tables: 0.833 and 0.779 again. The same call works for any fitted
         discrete network. Fit one on the targeted campaign, on the graph of
         section 5 reduced to the variables we need, and ask it the do-question.
         The network is discrete, so past spending is cut into 8 bins of equal size.

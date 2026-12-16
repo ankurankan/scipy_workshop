@@ -65,7 +65,7 @@
   \node[pit,visible on=<4->] at (6.6,-1.05) {%
     {\small\bfseries\color{mred} 4. Predictive fit $\neq$ causal validity}\\[3pt]
     High BIC, $R^2$, or AUC measures rung-1 prediction, not rung-2 effects
-    (Whickham, K562 BIC vs.\ knockdowns).};
+    (Kidney stones, K562 BIC vs.\ knockdowns).};
 \end{tikzpicture}
 
 \vspace{0.7em}
@@ -128,20 +128,20 @@
 
 \begin{frame}{Resources \& Next Steps}
 \begin{columns}[T]
-\begin{column}{0.66\textwidth}
-  \textbf{In this repository}\\[2pt]
+\begin{column}{0.71\textwidth}
+  \textbf{In this repository}
   {\footnotesize
-  \begin{itemize}\setlength{\itemsep}{2pt}
+  \begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}\setlength{\parsep}{0pt}
     \item \texttt{notebooks/01}--\texttt{06}: take-home sections \& \texttt{\_solutions} copies
     \item \texttt{appendix/01}--\texttt{09}: 9 worked case studies (Cage, Whickham,
           Berkeley, birth weight, hormone therapy, IPL, K562, yeast, pneumonia)
     \item \texttt{appendix/backup\_slides.tex}: faithfulness, potential
           outcomes, pipelines, CPDAG identification
   \end{itemize}}
-  \vspace{0.5em}
-  \textbf{Software \& further reading}\\[2pt]
+  \vspace{0.25em}
+  \textbf{Software \& further reading}
   {\footnotesize
-  \begin{itemize}\setlength{\itemsep}{2pt}
+  \begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}\setlength{\parsep}{0pt}
     \item \textbf{pgmpy}: \texttt{pgmpy.org} $\;\cdot\;$ \texttt{github.com/pgmpy/pgmpy}
     \item J. Pearl \& D. Mackenzie, \emph{The Book of Why} (2018)
     \item J. Pearl, \emph{Causality} (2nd ed., 2009); M. Hern\'an \& J. Robins,
@@ -149,14 +149,31 @@
     \item C. Cinelli \& C. Hazlett, \emph{JRSS-B} 2020 (sensitivity analysis)
   \end{itemize}}
 \end{column}
-\begin{column}{0.31\textwidth}
+\begin{column}{0.27\textwidth}
   \centering
-  \vspace{0.8em}
-  \qrcode[height=3.0cm]{\repourl}\\[0.5em]
-  {\scriptsize\ttfamily github.com/ankurankan/\\\reponame}\\[1.0em]
-  {\large\bfseries\color{mblue} Questions?}
+  \vspace{0.25em}
+  \qrcode[height=2.35cm]{\repourl}\par
+  \vspace{0.35em}
+  {\scriptsize\ttfamily github.com/ankurankan/\\\reponame\par}
+  \vspace{0.55em}
+  {\large\bfseries\color{mblue} Questions?\par}
 \end{column}
 \end{columns}
+
+% pgmpy's funders: the "Supported By" page of the pgmpy docs (docs/supported_by.rst),
+% in its order; logos from docs/_static/images/funders/ (the SVGs printed to PDF, unchanged)
+\vspace{0.55em}
+{\color{black!20}\hrule height 0.4pt}
+\vspace{0.35em}
+{\centering
+  \raisebox{-0.5\height}{\includegraphics[height=0.40cm]{figs/funders/ngi0_commons_fund}}\hspace{0.55cm}%
+  \raisebox{-0.5\height}{\includegraphics[height=0.56cm]{figs/funders/open_science_nl}}\hspace{0.55cm}%
+  \raisebox{-0.5\height}{\includegraphics[height=0.40cm]{figs/funders/floss_fund}}\hspace{0.55cm}%
+  \raisebox{-0.5\height}{\includegraphics[height=0.40cm]{figs/funders/escience_center}}\hspace{0.55cm}%
+  \raisebox{-0.5\height}{\includegraphics[height=0.40cm]{figs/funders/gsoc}}\par
+  \vspace{0.25em}
+  {\tiny\color{black!55}\texttt{pgmpy} is supported by NLnet / NGI0 Commons Fund (EU Horizon Europe No.~101135429), Open Science NL (NWO No.~500.040.2467),\\FLOSS/fund, the Netherlands eScience Center, and Google Summer of Code.\par}%
+}
 
 \note{
   \begin{itemize}
@@ -166,6 +183,10 @@
     \item Point attendees to the \texttt{pgmpy} docs and GitHub (issues,
           PRs, and the upcoming release carrying \texttt{ID}, the generalized
           adjustment fixes, and future FCI/PAG support).
+    \item pgmpy is open source and grant-funded. We thank NLnet, through the
+          NGI0 Commons Fund of the European Commission's Next Generation
+          Internet programme; Open Science NL; FLOSS/fund; the Netherlands
+          eScience Center; and Google, through Google Summer of Code.
     \item Open the floor for questions.
   \end{itemize}
 }

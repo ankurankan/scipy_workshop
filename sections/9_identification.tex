@@ -1,7 +1,7 @@
 % 9_identification.tex -- Part 2: Inference, identification (block 2:00-2:30)
 % Included from main.tex via \input.
 % Why identification is needed (seeing data, doing question), what it is, the
-% adjustment idea on the smoking data (Whickham); with everything observed it is easy,
+% adjustment idea on the kidney-stone data; with everything observed it is easy,
 % hidden variables make it a question; then the rules, the two datasets, and
 % the hands-on; after it, what to do when no adjustment set exists (front
 % door, ID), which leads into estimation and sensitivity. Identification from
@@ -35,7 +35,7 @@
 \note{
   \begin{itemize}
     \item Welcome back. Part 1 ended with a fitted model that answers
-          what-if questions: simulating do(smoker) gave 0.31 and 0.26. Because
+          what-if questions: simulating do(treatment) gave 0.83 and 0.78. Because
           the learned Biology gene graph failed the knockdown check, Part 2
           carries Marketing and Income forward.
     \item The strip: answering a what-if question takes three steps. Part 1
@@ -88,24 +88,12 @@
 \end{column}
 \begin{column}{0.48\textwidth}
   \centering
-  \begin{tikzpicture}
-    \begin{axis}[ybar,width=5.6cm,height=4.8cm,bar width=1.0cm,bar shift=0pt,
-        ymin=0,ymax=20,ylabel={visited the website (\%)},clip=false,
-        xmin=0.4,xmax=2.6,xtick={1,2},xticklabels={no email,email},
-        axis lines=left,
-        tick label style={font=\footnotesize},label style={font=\footnotesize}]
-      \addplot[fill=posgreen!20,draw=posgreen] coordinates {(1,10.6)};
-      \addplot[fill=posgreen!55,draw=posgreen] coordinates {(2,16.7)};
-      \node[anchor=south,font=\footnotesize] at (axis cs:1,10.6) {10.6};
-      \node[anchor=south,font=\footnotesize] at (axis cs:2,16.7) {16.7};
-    \end{axis}
-  \end{tikzpicture}
-  \par\visible<3->{\footnotesize effect of an email: \alert{+6.1 points}}
+  \includegraphics[width=\linewidth,height=5.25cm,keepaspectratio]{figs/out/11_hillstrom_rct.pdf}
 \end{column}
 \end{columns}
 
 \vspace{0.3em}
-\visible<4->{\takeaway{Most questions cannot be randomized: schooling, smoking, last year's campaign}}
+\visible<4->{\takeaway{Most questions cannot be randomized: schooling, medical triage, last year's campaign}}
 \source{K. Hillstrom, \emph{MineThatData E-Mail Analytics and Data Mining Challenge}, 2008 (64,000 customers).}
 
 \note{
@@ -116,11 +104,11 @@
           they bought) can point into Email: there is no back door.
     \item Then seeing equals doing: the difference in visit rates between the
           two groups, 16.7\% vs.\ 10.6\%, is the causal effect, +6.1 points.
-    \item This is the toss from the motivating examples, and the coin in the
-          graph-surgery slide. We will use this number as the truth later.
+    \item This is the coin in the graph-surgery slide (and the WHI trial of
+          Section~2). We will use this number as the truth later.
     \item But the experiment is the exception. We cannot assign years of
-          schooling at random, we may not make people smoke, and last year's
-          targeted campaign has already happened. The realistic situation is
+          schooling at random, withhold surgery from severe cases, or redo
+          last year's targeted campaign. The realistic situation is
           observational data plus a graph that encodes what we know.
   \end{itemize}
 }
@@ -131,10 +119,10 @@
 \centering
 \begin{tikzpicture}[st/.style={stage,text width=2.7cm},
                     lab/.style={font=\footnotesize\bfseries,text=mblue,above}]
-  \node[st] (q) at (0,0.95) {Causal question\\$P(D \mid \cdo(S))$};
+  \node[st] (q) at (0,0.95) {Causal question\\$P(R \mid \cdo(T))$};
   \node[st] (g) at (0,-0.95) {Causal graph\\(assumptions)};
   \node[st,draw=mred!70,fill=mred!6,visible on=<2->] (f) at (4.9,0) {Formula in observed\\probabilities only};
-  \node[st,visible on=<3->] (n) at (9.8,0) {A number\\$0.306$};
+  \node[st,visible on=<3->] (n) at (9.8,0) {A number\\$0.833$};
   \draw[->,very thick,mblue!60,visible on=<2->] (q.east) -- (f.west);
   \draw[->,very thick,mblue!60,visible on=<2->] (g.east) -- (f.west);
   \node[lab,visible on=<2->] at (2.55,0.95) {identification};
@@ -150,20 +138,21 @@
 
 \note{
   \begin{itemize}
-    \item The smokers again. The records show seeing: 24\% of the women who
-          \emph{smoked} died. Before the break we got doing, 0.306, on ``An
-          Intervention Is Graph Surgery'' (and in notebook 02, section 5):
-          every table of the graph from the 1,314 records, and the arrow
-          into smoking cut. That works only when every variable in the graph was
-          recorded. When a cause in the graph was never measured, like
-          Fisher's gene, its table cannot be fitted. Can the doing answer
-          still be written with the recorded variables alone?
+    \item The kidney-stone patients again. The records show seeing: 78\% of
+          patients who received open surgery A recovered. Before the break we
+          got doing, 0.833, on ``An Intervention Is Graph Surgery'' (and in
+          notebook~02, section~5): every table from the 700 records, and the
+          arrow into treatment cut. That works only when every variable in the
+          graph was recorded. When a cause in the graph was never measured,
+          like Fisher's gene or healthy-user bias, its table cannot be fitted.
+          Can the doing answer still be written with the recorded variables
+          alone?
     \item That is identification, step 2 of the workflow. It takes the causal
           question and the graph and asks: can I rewrite the question as a
           formula that uses only probabilities of observed variables?
     \item No data are involved yet: this is reasoning about the graph. If the
-          answer is yes, estimation (step 3) plugs in the data. For the
-          smokers the formula (next slide) gives 0.306 again.
+          answer is yes, estimation (step 3) plugs in the data. For open
+          surgery A the formula (next slide) gives 0.833 again.
     \item The definition says why it works: if two different worlds with the
           same graph produce exactly the same data but different answers, no
           amount of data can decide between them. Identifiable means that
@@ -174,65 +163,49 @@
 }
 \end{frame}
 
-% the adjustment formula on the Whickham numbers: same strata, different weights
+% the adjustment formula on the kidney-stone numbers: same strata, different weights
+% figure: figs/out/12_kidney_surgery_weights_{1,2}.pdf
 \begin{frame}{The Surgery Sum Is an Adjustment Formula}
 \begin{columns}[c]
-\begin{column}{0.44\textwidth}
+\begin{column}{0.52\textwidth}
   \centering
-  \begin{tikzpicture}
-    \begin{axis}[ybar,width=6.0cm,height=5.0cm,bar width=0.55cm,bar shift=0pt,
-        ymin=0,ymax=1.0,ylabel={died within 20 years},clip=false,
-        xmin=0.45,xmax=2.55,xtick={1,2},xticklabels={under 65,65 and over},
-        axis lines=left,
-        legend style={font=\footnotesize,draw=none,at={(0.5,1.04)},anchor=south},legend columns=2,
-        legend cell align=left,area legend,
-        tick label style={font=\footnotesize},label style={font=\footnotesize}]
-      \addplot[fill=black!45,draw=black!60] coordinates {(0.82,0.182) (1.82,0.857)};
-      \addplot[fill=black!12,draw=black!60] coordinates {(1.18,0.121) (2.18,0.855)};
-      \legend{smokers,non-smokers}
-      \node[anchor=south,font=\footnotesize] at (axis cs:0.82,0.182) {.182};
-      \node[anchor=south,font=\footnotesize] at (axis cs:1.18,0.121) {.121};
-      \node[anchor=south,font=\footnotesize] at (axis cs:1.82,0.857) {.857};
-      \node[anchor=south,font=\footnotesize] at (axis cs:2.18,0.855) {.855};
-    \end{axis}
-  \end{tikzpicture}
+  \only<1>{\includegraphics[width=\linewidth,height=6.20cm,keepaspectratio]{figs/out/12_kidney_surgery_weights_1.pdf}}%
+  \only<2->{\includegraphics[width=\linewidth,height=6.20cm,keepaspectratio]{figs/out/12_kidney_surgery_weights_2.pdf}}
 \end{column}
-\begin{column}{0.54\textwidth}
+\begin{column}{0.46\textwidth}
   \begin{itemize}
-    \item Same age: smokers die more or as often
-    \item<2-> Then weight by age group
+    \item Same stone size: A beats B in both
+    \item<2-> Reweight by population size mix
   \end{itemize}
-  \vspace{0.4em}
+  \vspace{0.3em}
   \visible<2->{%
+  {\footnotesize
   \begin{tabular}{@{}lll@{}}
-    seeing: & $.916 \times .182 + .084 \times .857$ & $= .239$ \\
-    \alert{doing}: & $.816 \times .182 + .184 \times .857$ & $= \alert{.306}$
-  \end{tabular}}
+    seeing: & $.249 \times .931 + .751 \times .730$ & $= .780$ \\
+    \alert{doing}: & $.510 \times .931 + .490 \times .730$ & $= \alert{.833}$
+  \end{tabular}}}
   \begin{block}<3->{Adjustment formula}
-    \[ P(d \mid \cdo(s)) = \sum_{a} P(d \mid s, a)\, P(a) \]
+    \[ P(r \mid \cdo(t)) = \sum_{z} P(r \mid t, z)\, P(z) \]
   \end{block}
 \end{column}
 \end{columns}
 
 \note{
   \begin{itemize}
-    \item A recap with a new name. The idea fits in one phrase: compare
-          like with like. Under 65,
-          smokers died more often than non-smokers (18\% vs.\ 12\%); at 65
-          and over, about as often (85.7\% vs.\ 85.5\%). Within an age group,
-          age differs much less between the women we compare.
-    \item Then combine the two comparisons. Seeing weights them by the age
-          mix of the smokers: 92\% of them were under 65, so 0.239. Doing
-          weights them by everyone's mix, 82\% under 65: 0.306. This is the
-          sum of ``An Intervention Is Graph Surgery'' again: there it came
-          from cutting an arrow in the model, here from the records alone,
-          with no model fitted. The same
-          for non-smokers gives 0.256: smoking adds about 5 points.
+    \item A recap with a new name: compare like with like, then reweight.
+          For small stones, open surgery succeeds 93.1\% of the time; for
+          large stones, 73.0\%.
+    \item Look at the bar widths on the left: seeing weights those two rates
+          by the stone mix of patients who actually got A (only 25\% small,
+          75\% large), yielding 0.780. Doing weights them by everyone's mix
+          (51\% small, 49\% large), doubling the small-stone slice and
+          lifting the average to 0.833! Doing the same for puncture B gives
+          0.779: open surgery wins by $+5.4$ points.
     \item That is the adjustment formula: average the stratum-specific
-          death rates over the population distribution of the adjustment
+          outcomes over the population distribution of the adjustment
           variable. Same data, different weights.
-    \item It worked because age was the only back door. Which variables
-          make it work in general is the next question.
+    \item It worked because stone size was the only back door. Which
+          variables make it work in general is the next question.
   \end{itemize}
 }
 \end{frame}
@@ -245,9 +218,9 @@
 \begin{column}{0.5\textwidth}
   \centering
   \begin{tikzpicture}
-    \node[var,minimum width=1.3cm,alt=<2->{obsvar}{}] (St) at (1.8,4.5) {Age};
-    \node[var,minimum width=1.3cm] (T) at (0.2,3.4) {Smoking};
-    \node[var,minimum width=1.3cm] (R) at (3.4,3.4) {Death};
+    \node[var,minimum width=1.3cm,alt=<2->{obsvar}{}] (St) at (1.8,4.5) {Stone size};
+    \node[var,minimum width=1.3cm] (T) at (0.2,3.4) {Treatment};
+    \node[var,minimum width=1.3cm] (R) at (3.4,3.4) {Success};
     \draw[cause] (St) -- (T); \draw[cause] (St) -- (R); \draw[cause] (T) -- (R);
     \incomegraphsmall
     \draw[cause] (A) -- (O); \draw[cause] (S) -- (E);
@@ -257,7 +230,7 @@
 \end{column}
 \begin{column}{0.48\textwidth}
   \begin{itemize}
-    \item<2-> Smoking's parent: age
+    \item<2-> Treatment's parent: stone size
     \item<3-> Education's parents: age, sex
   \end{itemize}
   \begin{block}<4->{Adjustment for the parents}
@@ -273,10 +246,10 @@
     \item The easy case first. If every variable in the graph is recorded,
           identification is always possible: adjust for the parents of the
           treatment.
-    \item Smoking: it has one parent, age; that is exactly what we
-          adjusted for. Income: education's parents are age and sex (sex
-          through the arrow Sex $\to$ Education that the simulation check of
-          Part 1 found), and \{Age, Sex\} is the set pgmpy will return.
+    \item Kidney stones: Treatment has one parent, stone size; that is
+          exactly what we adjusted for. Income: education's parents are age
+          and sex (sex through the arrow Sex $\to$ Education that Part~1's
+          simulation check found), and \{Age, Sex\} is the set pgmpy returns.
     \item Why it works: parents come before $X$ (so they cannot be mediators
           or descendants of $X$), and every back-door path starts with an arrow
           $P_1 \to X$ where $P_1 \in \mathrm{Pa}_X$ is a non-collider, so
@@ -319,9 +292,9 @@
 
 \vspace{1em}
 \begin{columns}[T]
-\begin{column}{0.31\textwidth}\centering\visible<2->{\footnotesize shuts the back door\\(age, for smoking)}\end{column}
+\begin{column}{0.31\textwidth}\centering\visible<2->{\footnotesize shuts the back door\\(stone size, for surgery)}\end{column}
 \begin{column}{0.31\textwidth}\centering\visible<3->{\footnotesize removes part of the effect\\(occupation, for education)}\end{column}
-\begin{column}{0.31\textwidth}\centering\visible<4->{\footnotesize opens a new path\\(a common effect)}\end{column}
+\begin{column}{0.31\textwidth}\centering\visible<4->{\footnotesize opens a new path\\(low birth weight)}\end{column}
 \end{columns}
 
 \note{
@@ -329,7 +302,7 @@
     \item A recap of ``Three Valves, One Rule'', now as advice: which
           recorded variables should we compare like with like on? The three
           valve patterns (chain, fork, collider) give the answer.
-    \item Confounder (a common cause, like age for smoking): adjust. It is
+    \item Confounder (a common cause, like stone size for surgery): adjust. It is
           the back door; comparing within its levels shuts it.
     \item Mediator (on the causal path): do not adjust for the total effect.
           Occupation, for education: comparing within occupations removes
@@ -361,9 +334,9 @@
 \begin{column}{0.42\textwidth}
   \centering
   \begin{tikzpicture}[hl/.style={line width=4pt,line cap=round,opacity=0.35}]
-    \node[var,alt=<2->{obsvar}{}] (S) at (0,1.5) {Age};
-    \node[var] (T) at (-1.8,0) {Smoking};
-    \node[var] (R) at (1.8,0) {Death};
+    \node[var,alt=<2->{obsvar}{}] (S) at (0,1.5) {Stone size};
+    \node[var] (T) at (-1.8,0) {Treatment};
+    \node[var] (R) at (1.8,0) {Success};
     \begin{scope}[on background layer]
       \draw[hl,posgreen] (T.center) -- (R.center);
       \draw[hl,mred] (T.center) -- (S.center) -- (R.center);
@@ -385,9 +358,9 @@
     \item A set $Z$ is valid if it blocks every back-door path (shuts every
           red valve) and contains no descendant of the treatment (no
           mediators, no colliders downstream). Then the adjustment formula from
-          the smoking data gives the doing quantity.
-    \item In the smoking graph the only back door runs through age;
-          conditioning on it shuts the valve, so $Z = \{\text{Age}\}$.
+          the kidney-stone data gives the doing quantity.
+    \item In the kidney-stone graph the only back door runs through stone
+          size; conditioning on it shuts the valve, so $Z = \{\text{Stone size}\}$.
     \item Adjustment covers most practical cases, so we stay with it for
           the two datasets and the exercise. What to do when no such set
           exists (the front door, the general ID algorithm) comes after the
@@ -478,22 +451,7 @@ print([s.get_role("adjustment") for s in sets])
 \end{column}
 \begin{column}{0.48\textwidth}
   \centering
-  \begin{tikzpicture}
-    \begin{axis}[ybar,width=5.8cm,height=4.8cm,bar width=0.8cm,bar shift=0pt,
-        ymin=0,ymax=0.13,ylabel={effect of an email on visits},clip=false,
-        xmin=0.4,xmax=3.6,xtick={1,2,3},
-        xticklabels={experiment,naive,adjusted},
-        yticklabel style={/pgf/number format/fixed},scaled y ticks=false,
-        axis lines=left,
-        tick label style={font=\footnotesize},label style={font=\footnotesize}]
-      \addplot[fill=posgreen!55,draw=posgreen] coordinates {(1,0.061)};
-      \addplot[visible on=<3->,fill=black!30,draw=black!55] coordinates {(2,0.106)};
-      \addplot[visible on=<4->,fill=posgreen!25,draw=posgreen] coordinates {(3,0.060)};
-      \node[anchor=south,font=\footnotesize] at (axis cs:1,0.061) {0.061};
-      \node[visible on=<3->,anchor=south,font=\footnotesize] at (axis cs:2,0.106) {0.106};
-      \node[visible on=<4->,anchor=south,font=\footnotesize] at (axis cs:3,0.060) {0.060};
-    \end{axis}
-  \end{tikzpicture}
+  \visible<3->{\includegraphics[width=\linewidth,height=5.85cm,keepaspectratio]{figs/out/13_marketing_targeting.pdf}}
 \end{column}
 \end{columns}
 \source{Targeted campaign: a subsample of the Hillstrom experiment (32,034 customers) in which emailed customers are mostly high spenders with recent purchases.}
@@ -524,21 +482,8 @@ print([s.get_role("adjustment") for s in sets])
 \begin{columns}[c]
 \begin{column}{0.58\textwidth}
   \centering
-  \begin{tikzpicture}
-    \begin{axis}[width=5.3cm,height=5.2cm,xmin=0.025,xmax=0.062,
-        ymin=0.5,ymax=6.5,ytick={1,...,6},
-        yticklabels={everything,{Age, Sex, Occupation},{Age, Sex, Hours},{Age, Sex},Age,none},
-        xlabel={effect of one education level on $P(\text{income} > \$50\text{K})$},
-        xticklabel style={/pgf/number format/fixed,/pgf/number format/precision=2},
-        scaled x ticks=false,axis x line=bottom,axis y line=left,
-        tick label style={font=\footnotesize},label style={font=\footnotesize},
-        clip=false]
-      \draw[black!20] (axis cs:0.0541,0.5) -- (axis cs:0.0541,6.5);
-      \addplot[only marks,mark=*,mark size=3pt,black!40] coordinates {(0.0557,6) (0.0544,5)};
-      \addplot[only marks,mark=*,mark size=3pt,posgreen] coordinates {(0.0541,4)};
-      \addplot[visible on=<2->,only marks,mark=*,mark size=3pt,mred] coordinates {(0.0509,3) (0.0380,2) (0.0337,1)};
-    \end{axis}
-  \end{tikzpicture}
+  \only<1>{\includegraphics[width=\linewidth,height=5.90cm,keepaspectratio]{figs/out/14_income_controls_1.pdf}}%
+  \only<2->{\includegraphics[width=\linewidth,height=5.90cm,keepaspectratio]{figs/out/14_income_controls_2.pdf}}
 \end{column}
 \begin{column}{0.4\textwidth}
   \begin{itemize}

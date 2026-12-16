@@ -1,13 +1,9 @@
 % 3_causal_graphs.tex -- Section 2: Answering "What If?" with Causal Graphs, part 1
 % (0:20-0:45 with part 2). Included from main.tex via \input. Continues in
 % 4_choosing_the_comparison.tex.
-% Reworked on 2026-12-11 to show what a causal graph can do: section 1 tells each
-% example's story with data; section 2 answers Example 1 (this file), then gives the
-% rule that would have decided Examples 1, 2 and 4 in advance, and says when no data
-% can answer (4_choosing_the_comparison.tex).
 % Opening: Pearl's ladder of causation and the data-generating mechanism; the
 % workshop's scope is rung 2. Subsection Answering What-If Questions: what a causal
-% graph is (Whickham), what its missing arrows claim (income), one table per node,
+% graph is (Kidney stones), what its missing arrows claim (income), one table per node,
 % the tables as a simulator, seeing versus doing, graph surgery (Example 1 answered).
 % The code of the seeing-versus-doing slide continues the simulator (listing name=sim).
 
@@ -32,7 +28,7 @@
 
 % ============================================================ the ladder of causation
 
-% Pearl's three rungs, built bottom-up, all on the smoking thread (spec L1).
+% Pearl's three rungs, built bottom-up, all on the kidney-stone thread.
 % Notation as in Pearl, CACM 2019: P(y|x), P(y|do(x)), P(y_x | x', y').
 \begin{frame}{The Ladder of Causation}
 \centering
@@ -46,24 +42,24 @@
   \foreach \y in {0.8,2.2,3.6} \draw[rung] (0,\y) -- (1.1,\y);
   % rung 1: seeing
   \node[name] at (1.6,0.8) {1~~Seeing};
-  \node[q] at (4.3,0.8) {Do smokers die less often?};
-  \node[nt] at (11.6,0.8) {$P(d \mid s)$};
+  \node[q] at (4.3,0.8) {Do puncture patients recover more often?};
+  \node[nt] at (11.6,0.8) {$P(r \mid t)$};
   \node[anchor=north west,font=\footnotesize,text=black!50] at (4.3,0.45)
     {the predictive models so far stood here};
   % rung 2: doing
   \begin{scope}[visible on=<2->]
     \node[name] at (1.6,2.2) {2~~Doing};
-    \node[q] at (4.3,2.2) {If everyone smoked, would more die?};
-    \node[nt] at (11.6,2.2) {$P(d \mid \cdo(s))$};
+    \node[q] at (4.3,2.2) {If everyone got open surgery, would more recover?};
+    \node[nt] at (11.6,2.2) {$P(r \mid \cdo(t))$};
   \end{scope}
   % rung 3: imagining
   \begin{scope}[visible on=<3->]
     \node[name] at (1.6,3.6) {3~~Imagining};
-    \node[q] at (4.3,3.6) {She smoked and died. Would she have died anyway, had she not smoked?};
-    \node[nt] at (11.6,3.6) {$P(d_{s'} \mid s, d)$};
+    \node[q] at (4.3,3.6) {She got puncture and it failed. Would open surgery have worked?};
+    \node[nt] at (11.6,3.6) {$P(r_{t'} \mid t, \neg r)$};
   \end{scope}
 \end{tikzpicture}
-\par\vspace{0.2em}{\footnotesize\color{black!55} $s$: smoked,\quad $s'$: did not smoke,\quad $d$: died}
+\par\vspace{0.2em}{\footnotesize\color{black!55} $t$: procedure (open surgery / puncture),\quad $t'$: alternative procedure,\quad $r$: recovered}
 
 \vspace{0.5em}
 \visible<4->{\takeaway{A causal model lets us climb the ladder}}
@@ -75,21 +71,18 @@
           asks a harder question than the one below it, and a causal model
           is what helps us answer the higher ones from data.
     \item Rung 1, seeing: how does observing one thing change what we
-          expect of another? Pearl's examples: what does a symptom tell me
-          about a disease; what does a survey tell us about an election.
-          The predictive models of section 1 answered this kind of
-          question: smokers did die less often.
-    \item Rung 2, doing: what happens if we act? Pearl's examples: if I take
-          aspirin, will my headache be cured; what if we ban cigarettes? Our
-          version: if everyone smoked, would more die? Every decision in
-          section 1 (quit smoking, field first, knock down TPX2) was a
-          rung-2 question.
-    \item Rung 3, imagining: about one case we have already seen. Pearl's
-          examples: was it the aspirin that stopped my headache; would
-          Kennedy be alive had Oswald not shot him? Ours: she smoked and
-          died; would she have died anyway, had she not smoked? Here $d_{s'}$
-          is her outcome in a world where she did not smoke. Questions of
-          blame, regret and responsibility live here.
+          expect of another? The predictive models of section 1 answered this
+          kind of question: puncture patients did recover more often in the
+          hospital records (83\% vs.\ 78\%).
+    \item Rung 2, doing: what happens if we act? If we gave every patient open
+          surgery (or everyone small puncture), what would the recovery rate
+          be? Every intervention in section 1 (which surgery to assign, which
+          gene to knock out) was a rung-2 question.
+    \item Rung 3, imagining: about one individual we have already seen. She
+          got small puncture and it failed; would open surgery have succeeded
+          for her? Here $r_{t'}$ is her outcome in a counterfactual world
+          where she received the other procedure. Questions of blame, regret,
+          and individualized treatment live here.
     \item This workshop stays on rung 2, with a causal graph (next slide).
           Rung 3 needs the full mechanism, noise terms included (backup slide
           ``Would They Have Bought Anyway?'' in \texttt{appendix/backup\_slides.tex}).
@@ -99,26 +92,23 @@
 
 % ============================================================ the data-generating mechanism
 
-% bridge: a what-if question needs the data-generating mechanism. For rung 2 its shape
-% (the causal graph) plus data are enough; rung 3 also needs the noise terms, which
-% "What Is a Causal Graph?" names U_i. The workshop's scope: rung 2 only.
 \begin{frame}{Answering ``What If?'' Needs the Data-Generating Mechanism}
 \centering
 \begin{tikzpicture}[arr/.style={->,very thick,black!35,shorten <=4pt,shorten >=4pt},
-                    var/.append style={minimum width=1.4cm}]
+                    var/.append style={minimum width=1.45cm}]
   \node[align=left] (Q) {%
     \textbf{What if we \dots}\\[6pt]
-    ban smoking?\\[3pt]
-    knock down TPX2?\\[3pt]
-    always field first?};
+    assign open surgery?\\[3pt]
+    email every customer?\\[3pt]
+    silence a gene?};
   \node[align=center,right=1.0cm of Q,visible on=<2->] (M) {%
     \textbf{Data-generating}\\\textbf{mechanism}\\[3pt]
     cause-effect relationship\\between variables};
   \draw[arr,visible on=<2->] (Q) -- (M);
   \begin{scope}[visible on=<3->]
-    \node[var,right=1.0cm of M,yshift=-0.7cm] (T) {Smoking};
-    \node[var,right=1.1cm of T] (R) {Death};
-    \node[var] (S) at ($(T)!0.5!(R)+(0,1.6)$) {Age};
+    \node[var,right=1.0cm of M,yshift=-0.7cm] (T) {Treatment};
+    \node[var,right=1.1cm of T] (R) {Success};
+    \node[var] (S) at ($(T)!0.5!(R)+(0,1.6)$) {Stone size};
     \draw[cause] (S) -- (T); \draw[cause] (S) -- (R); \draw[cause] (T) -- (R);
     \draw[arr] (M.east) -- (M.east -| T.west);
     \node[font=\bfseries,below=0.25cm of $(T.south)!0.5!(R.south)$] {Causal graph};
@@ -138,28 +128,24 @@
   \begin{itemize}
     \item To climb the ladder we need to know the data-generating
           mechanism: the cause-effect relationships between the variables.
-          The models of section 1 learned associations (rung 1): the
-          regression said smokers live longer, the correlation said knocking
-          down TPX2 would lower NUF2. Associations do not tell us what an
-          action does.
-    \item For the Whickham women, age decided who smoked (the older ones
-          grew up when few women smoked), and age and smoking together shape
-          who dies.
+          The models of section 1 learned associations (rung 1): puncture
+          patients recovered more often overall, women were admitted at a
+          lower aggregate rate, Lasso picked correlated yeast genes, and a CNN
+          scored 0.93 AUC using hospital shortcuts. Associations do not tell
+          us what an action does.
+    \item For the kidney-stone patients, stone size decided which procedure
+          doctors chose (surgeons reserved open surgery for large stones),
+          and stone size and procedure together shaped recovery.
     \item Rung 2 does not need every detail of the mechanism. Its shape, the
           causal graph, says which variables cause which; the data supply the
           strengths (one table per node, later in this section). That answers
-          ``if everyone smoked, would more die?'' when every variable of the
-          graph is observed. The end of this section (``Hidden Common Causes'')
-          and Part 2 ask what happens when some are not.
-    \item Rung 3 asks about one woman we have already seen: would she have
-          died, had she not smoked? To compute that counterfactual we need the
-          full structural functions and the distribution of the unobserved
-          noise terms (everything about her that we never observe and that
-          also decided her outcome). The next slide gives them a symbol. They
-          are rarely known.
+          ``if everyone got open surgery, would more recover?'' when every
+          variable of the graph is observed. The end of this section and
+          Part~2 ask what happens when some causes are hidden.
+    \item Rung 3 needs the full structural functions and unobserved noise
+          terms $U_i$, which are rarely known.
     \item This workshop stays on rung 2: every what-if question from here on
-          is about doing. The backup slide ``Would They Have Bought Anyway?''
-          (\texttt{appendix/backup\_slides.tex}) shows a rung-3 question.
+          is about doing.
   \end{itemize}
 }
 \end{frame}
@@ -172,9 +158,9 @@
 \begin{column}{0.54\textwidth}
   \centering
   \begin{tikzpicture}
-    \node[var] (S) at (2.4,2.4) {Age};
-    \node[var] (T) at (0,0) {Smoking};
-    \node[var] (R) at (4.8,0) {Death};
+    \node[var] (S) at (2.4,2.4) {Stone size};
+    \node[var] (T) at (0,0) {Treatment};
+    \node[var] (R) at (4.8,0) {Success};
     \draw[cause] (S) -- (T);
     \draw[cause] (S) -- (R);
     \draw[cause] (T) -- (R);
@@ -183,9 +169,9 @@
   \vspace{0.8em}
   \visible<2->{%
   $\begin{aligned}
-    \text{Age}     &:= f_A(U_A)\\
-    \text{Smoking} &:= f_S(\text{Age}, U_S)\\
-    \text{Death}   &:= f_D(\text{Age}, \text{Smoking}, U_D)
+    \text{Size}      &:= f_Z(U_Z)\\
+    \text{Treatment} &:= f_T(\text{Size}, U_T)\\
+    \text{Success}   &:= f_R(\text{Size}, \text{Treatment}, U_R)
   \end{aligned}$}
 \end{column}
 \begin{column}{0.44\textwidth}
@@ -205,21 +191,20 @@
   \begin{itemize}
     \item A node is a variable. An arrow says the variable at its head
           listens to the one at its tail: its value is set, in part, by it.
-          Age affects smoking (the older women grew up when few women
-          smoked) and death; smoking affects death.
+          Stone size affects which treatment the surgeon picks and how likely
+          treatment is to succeed; treatment also affects success.
     \item The same graph as equations: each variable is a function of the
-          variables it listens to, its parents, and of its own noise term
-          $U$, everything else that sets it and that we do not model. Age
-          has no parents here, so only $U_A$.
+          variables it listens to (its parents) and of its own noise term
+          $U$, everything else that sets it and that we do not model. Stone
+          size has no parents here, so only $U_Z$.
     \item The graph fixes which variables enter each $f$, not what $f$ is.
-          From data we will estimate what each equation implies, one table
-          per node, such as $P(\text{Smoking} \mid \text{Age})$ (two slides
+          From data we estimate what each equation implies, one table per
+          node, such as $P(\text{Treatment} \mid \text{Size})$ (two slides
           on).
-    \item In general: a Markovian structural causal model, one assignment per
-          variable, with independent noise terms $U_i$ (meaning no unmeasured
-          common causes are left out of the graph---we relax that later with
-          bidirected arcs $\leftrightarrow$). Directed acyclic graph (DAG):
-          no variable listens to itself, even indirectly.
+    \item In general: a Markovian structural causal model with independent
+          noise terms $U_i$ (meaning no unmeasured common causes are omitted---we
+          relax that later with bidirected arcs $\leftrightarrow$). Directed
+          acyclic graph (DAG): no variable listens to itself, even indirectly.
   \end{itemize}
 }
 \end{frame}
@@ -272,35 +257,35 @@
 \begin{frame}{Quantifying the Arrows: One Table per Node}
 \centering
 \begin{tikzpicture}[cpd/.style={font=\footnotesize,inner sep=1pt}]
-  \node[var] (S) at (0,1.45) {Age $A$};
-  \node[var] (T) at (-3.4,0) {Smoking $S$};
-  \node[var] (R) at (3.4,0) {Death $D$};
+  \node[var] (S) at (0,1.45) {Stone size $Z$};
+  \node[var] (T) at (-3.4,0) {Treatment $T$};
+  \node[var] (R) at (3.4,0) {Success $R$};
   \draw[cause] (S) -- (T);
   \draw[cause] (S) -- (R);
   \draw[cause] (T) -- (R);
-  \node[cpd,anchor=west] at (1.2,1.45) {%
+  \node[cpd,anchor=west] at (1.35,1.45) {%
     \begin{tabular}{@{}cc@{}}
-      \multicolumn{2}{c}{$P(A)$} \\ \hline
-      under 65 & 65+ \\
-      .816 & .184
+      \multicolumn{2}{c}{$P(Z)$} \\ \hline
+      small & large \\
+      .510 & .490
     \end{tabular}};
   \node[cpd,anchor=north] at (-3.4,-0.38) {%
     \begin{tabular}{@{}l|cc@{}}
-      \multicolumn{3}{c}{$P(S \mid A)$} \\ \hline
-      $A$ & yes & no \\ \hline
-      under 65 & .497 & .503 \\
-      65+ & .202 & .798
+      \multicolumn{3}{c}{$P(T \mid Z)$} \\ \hline
+      $Z$ & A (open) & B (punct.) \\ \hline
+      small & .244 & .756 \\
+      large & .767 & .233
     \end{tabular}};
   \node[cpd,anchor=north] at (3.4,-0.38) {%
     \begin{tabular}{@{}l|cc@{}}
-      \multicolumn{3}{c}{$P(D{=}\text{yes} \mid A, S)$} \\ \hline
-      $A$ & $S{=}$yes & $S{=}$no \\ \hline
-      under 65 & .182 & .121 \\
-      65+ & .857 & .855
+      \multicolumn{3}{c}{$P(R{=}1 \mid Z, T)$} \\ \hline
+      $Z$ & $T{=}A$ & $T{=}B$ \\ \hline
+      small & .931 & .867 \\
+      large & .730 & .688
     \end{tabular}};
 \end{tikzpicture}
 
-$P(A, S, D) = P(A)\, P(S \mid A)\, P(D \mid A, S)$
+$P(Z, T, R) = P(Z)\, P(T \mid Z)\, P(R \mid Z, T)$
 
 \begin{block}<2->{Causal Markov condition}
   \centering
@@ -313,25 +298,25 @@ $P(A, S, D) = P(A)\, P(S \mid A)\, P(D \mid A, S)$
           exist. To compute anything, for example what happens if we act, we
           also need how strong each arrow is.
     \item The strength sits in one table per node: its distribution given its
-          parents. Age drives smoking (half of the women under 65 smoked, a
-          fifth of those 65 and over) and drives death far more (12--18\%
-          against 86\%); smoking adds 6 points under 65 and almost nothing
-          at 65 and over.
-    \item All numbers come from the Whickham survey (e.g.\ 533 of the
-          1,072 women under 65 smoked, so
-          $P(S{=}\text{yes} \mid \text{under 65}) = .497$).
+          parents. Stone size drives treatment (24\% of small stones got open
+          surgery A, against 77\% of large stones) and drives recovery
+          (87--93\% for small vs.\ 69--73\% for large); within each size,
+          open surgery A outperforms puncture B by 4--6 points.
+    \item All numbers come from the 700 kidney-stone patients (e.g.\ 263 of
+          the 343 large-stone patients got A, so $P(T{=}A \mid \text{large})
+          = .767$).
     \item Multiplying the tables gives back the whole joint distribution
           (the causal Markov condition): given its parents $\mathrm{Pa}(V_i)$,
           each variable is independent of everything that is not its
-          descendant. The graph fixes which tables exist; the data fill
-          them in. Next: the same tables as a program we can run. (In Part 1,
-          pgmpy learns these tables from the 1,314 records.)
+          descendant. Next: the same tables as a program we can run. (In Part~1,
+          pgmpy learns these tables from the 700 records.)
   \end{itemize}
 }
 \end{frame}
 
 % the graph as a data-generating program; output checked by check_snippets.py
 \begin{frame}[fragile]{A Causal Graph Is a Simulator}
+\vspace{-0.2em}
 \begin{columns}[T]
 \begin{column}{0.60\textwidth}
 \begin{lstlisting}[name=sim]
@@ -341,35 +326,35 @@ n = 1_000_000
 coin = lambda p: rng.random(n) < p  # True w.p. p
 
 # one line per node, parents first
-old = coin(0.184)                         # A
-smoke = coin(np.where(old, 0.202, 0.497)) # S | A
-died = coin(0.121 + 0.734*old + 0.061*smoke
-            - 0.059*old*smoke)            # D | A, S
+large = coin(0.490)                          # Z
+open_s = coin(np.where(large, 0.767, 0.244)) # T | Z (A)
+ok = coin(0.867 - 0.179*large + 0.064*open_s
+          - 0.022*large*open_s)              # R | Z, T
 
-print(f"smokers:     {died[smoke].mean():.2f}")
-print(f"non-smokers: {died[~smoke].mean():.2f}")
+print(f"open surgery (A): {ok[open_s].mean():.2f}")
+print(f"puncture (B):     {ok[~open_s].mean():.2f}")
 \end{lstlisting}
 \begin{lstlisting}[style=output]
-smokers:     0.24
-non-smokers: 0.31
+open surgery (A): 0.78
+puncture (B):     0.83
 \end{lstlisting}
 \end{column}
 \begin{column}{0.38\textwidth}
   \centering
   \begin{tikzpicture}
-    \node[var] (S) at (1.2,1.3) {Age};
-    \node[var] (T) at (0,0) {Smoking};
-    \node[var] (R) at (2.4,-1.0) {Death};
+    \node[var] (S) at (1.2,1.3) {Stone size};
+    \node[var] (T) at (0,0) {Treatment};
+    \node[var] (R) at (2.4,-1.0) {Success};
     \draw[cause] (S) -- (T); \draw[cause] (S) -- (R); \draw[cause] (T) -- (R);
-  \end{tikzpicture}\\[0.8em]
+  \end{tikzpicture}\\[0.5em]
   \visible<2->{%
-  {\footnotesize death rate}\\[0.2em]
+  {\footnotesize success rate}\\[0.2em]
   \begin{tabular}{@{}lcc@{}}
     \toprule
     & Simulated & Real \\
     \midrule
-    smokers & .24 & .24 \\
-    non-smokers & .31 & .31 \\
+    open (A) & .78 & .78 \\
+    puncture (B) & .83 & .83 \\
     \bottomrule
   \end{tabular}\\[0.6em]
   {\footnotesize\color{mred} Simpson's paradox again}}
@@ -381,17 +366,17 @@ non-smokers: 0.31
     \item The graph with its tables is a recipe: run the mechanisms in
           causal order, each line reading only its parents. Three lines, one
           per node, one per table of the previous slide.
-    \item The probabilities are the Whickham tables: 18.4\% aged 65 and
-          over; half of the younger women smoked, a fifth of the older ones;
-          death .121/.182 (non-smokers/smokers) under 65 and .855/.857 at 65
-          and over. The formula for \texttt{died} reproduces those four
+    \item The probabilities are the kidney-stone tables: 49.0\% large stones;
+          76.7\% of large vs.\ 24.4\% of small stones received open surgery A;
+          success .867/.931 (B/A) for small stones and .688/.730 (B/A) for
+          large stones. The formula for \texttt{ok} reproduces those four
           numbers exactly.
-    \item Run it and Simpson's paradox comes back: smokers die less often
-          overall (24\% vs.\ 31\%) although they die more often under 65
-          and as often at 65 and over. Nothing in the code is paradoxical: the smokers were mostly
-          the younger women.
+    \item Run it and Simpson's paradox comes back: open surgery succeeds less
+          often overall (78\% vs.\ 83\%) even though it beats puncture for
+          both small and large stones. Nothing in the code is paradoxical: A
+          got mostly large stones.
     \item We come back to this simulator when we intervene: an intervention
-          is a change to one line. In Part 1, pgmpy learns this simulator
+          is a change to one line. In Part~1, pgmpy learns this simulator
           from the data and runs it.
   \end{itemize}
 }
@@ -402,36 +387,37 @@ non-smokers: 0.31
 \begin{columns}[T]
 \begin{column}{0.6\textwidth}
 \begin{lstlisting}[name=sim]
-# seeing: keep the rows where S = yes
-print(f"seeing: {died[smoke].mean():.2f}")
+# seeing: keep the rows where T = open surgery
+print(f"seeing: {ok[open_s].mean():.2f}")
 
-# doing: replace the line for S, rerun the rest
-smoke_do = np.full(n, True)               # do(S=yes)
-died_do = coin(0.121 + 0.734*old + 0.061*smoke_do
-               - 0.059*old*smoke_do)      # unchanged
-print(f"doing:  {died_do.mean():.2f}")
+# doing: replace the line for T, rerun the rest
+open_do = np.full(n, True)                    # do(T=A)
+ok_do = coin(0.867 - 0.179*large + 0.064*open_do
+             - 0.022*large*open_do)           # unchanged
+print(f"doing:  {ok_do.mean():.2f}")
 \end{lstlisting}
 \begin{lstlisting}[style=output]
-seeing: 0.24
-doing:  0.31
+seeing: 0.78
+doing:  0.83
 \end{lstlisting}
 \end{column}
 \begin{column}{0.38\textwidth}
   \centering
   \visible<2->{%
   \begin{tikzpicture}[x=4.4cm,lab/.style={font=\footnotesize,anchor=east}]
-    \node[font=\footnotesize\bfseries] at (0.5,1.75) {Ages of the smokers};
+    \node[font=\footnotesize\bfseries] at (0.5,1.75) {Stone sizes under open surgery};
     % seeing
     \node[lab,align=right] at (0,1.1) {seeing\\{\color{black!45}rung 1}};
-    \fill[black!10] (0,0.9) rectangle (0.916,1.3);
-    \fill[black!45] (0.916,0.9) rectangle (1,1.3);
-    \node[font=\footnotesize] at (0.458,1.1) {92\% under 65};
+    \fill[mblue!55] (0,0.9) rectangle (0.751,1.3);
+    \fill[posgreen!25] (0.751,0.9) rectangle (1,1.3);
+    \node[font=\footnotesize,white] at (0.375,1.1) {75\% large};
+    \node[font=\scriptsize] at (0.875,1.1) {25\%};
     % doing
     \node[lab,align=right] at (0,0.3) {doing\\{\color{black!45}rung 2}};
-    \fill[black!10] (0,0.1) rectangle (0.816,0.5);
-    \fill[black!45] (0.816,0.1) rectangle (1,0.5);
-    \node[font=\footnotesize] at (0.41,0.3) {82\% under 65};
-    \node[font=\footnotesize,white] at (0.91,0.3) {65+};
+    \fill[mblue!55] (0,0.1) rectangle (0.490,0.5);
+    \fill[posgreen!25] (0.490,0.1) rectangle (1,0.5);
+    \node[font=\footnotesize,white] at (0.245,0.3) {49\% large};
+    \node[font=\footnotesize] at (0.745,0.3) {51\% small};
   \end{tikzpicture}}\\[1.2em]
   \visible<3->{\takeaway{Seeing picks a group; doing keeps everyone}}
 \end{column}
@@ -440,22 +426,21 @@ doing:  0.31
 \note{
   \begin{itemize}
     \item So far the graph and its tables reproduced what we see, Simpson's
-          paradox included. Every decision in the motivating
-          examples was about acting instead: make everyone quit smoking,
-          knock down TPX2.
-    \item Back to the simulator. Two different questions about smoking.
-    \item Seeing: ``how did the women who \emph{smoked} do?'' We filter the
-          rows. 24\% died.
-    \item Doing: ``how would women do if \emph{everyone} smoked?'' We do not
-          filter anything: we rewrite the smoking line and rerun the rest of
-          the program unchanged. 31\% die.
-    \item Why they differ: the filter picks a special group. The smokers
-          were mostly the younger women: 92\% of them were under 65, against
-          82\% of all women. Under the intervention the age mix is the
-          population's.
-    \item (Doing ``nobody smokes'' gives 26\%: smoking adds about 5
-          points, the opposite of what seeing suggests.)
-    \item On the ladder: seeing is rung 1, doing is rung 2.
+          paradox included. Every decision in the motivating examples was
+          about acting instead: assign everyone to open surgery vs.\ small
+          puncture.
+    \item Back to the simulator. Two different questions about open surgery A.
+    \item Seeing: ``how did the patients who \emph{got} open surgery do?'' We
+          filter the rows. 78\% recovered.
+    \item Doing: ``how would patients do if \emph{everyone} got open
+          surgery?'' We do not filter anything: we rewrite the treatment line
+          and rerun the rest of the program unchanged. 83\% recover.
+    \item Why they differ: the filter picks a biased case mix. 75\% of the
+          patients who actually received open surgery had large stones,
+          against 49\% of all patients. Under the intervention the stone-size
+          mix is the whole population's.
+    \item (Doing ``everyone gets puncture B'' gives 78\%: open surgery beats
+          puncture by 5.4 points, the exact mirror of seeing!)
   \end{itemize}
 }
 \end{frame}
@@ -467,20 +452,20 @@ doing:  0.31
   \centering
   \textbf{Observed}\\[0.6em]
   \begin{tikzpicture}
-    \node[var] (S) at (0,1.2) {Age};
-    \node[var] (T) at (-1.7,0) {Smoking};
-    \node[var] (R) at (1.7,0) {Death};
+    \node[var] (S) at (0,1.2) {Stone size};
+    \node[var] (T) at (-1.7,0) {Treatment};
+    \node[var] (R) at (1.7,0) {Success};
     \draw[cause] (S) -- (T); \draw[cause] (S) -- (R); \draw[cause] (T) -- (R);
   \end{tikzpicture}
 \end{column}
 \begin{column}{0.48\textwidth}
 \begin{uncoverenv}<2->
   \centering
-  \alt<5->{\textbf{Randomized trial}}{\textbf{After} $\cdo(S{=}\text{yes})$}\\[0.6em]
+  \alt<5->{\textbf{Randomized trial}}{\textbf{After} $\cdo(T{=}A)$}\\[0.6em]
   \begin{tikzpicture}
-    \node[var] (S) at (0,1.2) {Age};
-    \node[intvar] (T) at (-1.7,0) {\alt<5->{Smoking}{Smoking = yes}};
-    \node[var] (R) at (1.7,0) {Death};
+    \node[var] (S) at (0,1.2) {Stone size};
+    \node[intvar] (T) at (-1.7,0) {\alt<5->{Treatment}{Treatment = A}};
+    \node[var] (R) at (1.7,0) {Success};
     \draw[->,thick,dashed,black!30] (S) -- node[mred,font=\Large\bfseries]{$\times$} (T);
     \draw[cause] (S) -- (R); \draw[cause] (T) -- (R);
     \node[visible on=<5->,var,draw=posgreen,fill=posgreen!8,text=posgreen] (C) at (-1.7,1.2) {Coin};
@@ -493,38 +478,32 @@ doing:  0.31
 \vspace{0.6em}
 \begin{block}<3->{Truncated factorization}
   \centering
-  $P(a, d \mid \cdo(S{=}s)) = P(a)\; \alert{\cancel{P(s \mid a)}}\; P(d \mid a, s)$\\[3pt]
-  $P(D{=}\text{yes} \mid \cdo(S{=}\text{yes})) = .816 \times .182 + .184 \times .857 = .306$\\
-  $P(D{=}\text{yes} \mid \cdo(S{=}\text{no})) = .816 \times .121 + .184 \times .855 = .256$
+  $P(z, r \mid \cdo(T{=}t)) = P(z)\; \alert{\cancel{P(t \mid z)}}\; P(r \mid z, t)$\\[3pt]
+  $P(R{=}1 \mid \cdo(T{=}A)) = .510 \times .931 + .490 \times .730 = .833$\\
+  $P(R{=}1 \mid \cdo(T{=}B)) = .510 \times .867 + .490 \times .688 = .779$
 \end{block}
 \vspace{0.4em}
-\visible<4->{\takeaway{Example 1, answered (under this graph): smoking adds 5 points of deaths}}
+\visible<4->{\takeaway{Example 1, answered (under this graph): open surgery beats puncture by 5.4 points}}
 
 \note{
   \begin{itemize}
-    \item An intervention is surgery on the graph: setting smoking
-          ourselves cuts every arrow into it. The habits of each generation
-          no longer matter; everything else (the ages, the body's response)
-          stays as it was.
-    \item In the factorization, the factor for smoking drops out; all other
-          tables are reused. Average the smokers' death rate over the
-          population's ages: $.816 \times .182 + .184 \times .857 = .306$,
-          the simulator's number up to sampling noise. The same sum with the
-          non-smokers' rates gives .256, notebook 02's ``nobody smokes''
-          (0.26): smoking adds about 5 points.
-    \item Overlay 4: Example 1 answered. The model of section 1 said
-          smokers die 7.5 points less often; under the intervention smoking
-          adds 5 points (.26 to .31). The graph and the data decided it
-          together: the data gave the tables, the graph said which tables
-          to keep and which to cut.
-    \item Overlay 5: a randomized trial does the same surgery with a coin:
-          the coin becomes the only parent of smoking, which then takes both
-          values. Nobody may randomize
-          smoking. The toss of Example 3 is such a coin: nothing points
-          into it, so toss winners against losers (51.6\%) is already a causal
-          comparison. The choice to field first has arrows into it (team
-          strength and unrecorded factors); the randomized emails of Part 2
-          are a coin again.
+    \item An intervention is surgery on the graph: assigning the procedure
+          ourselves cuts every arrow into Treatment. The hospital's triage
+          rule $P(T \mid Z)$ drops out; stone sizes and clinical response stay
+          as they were.
+    \item In the factorization, the factor for treatment drops out; all other
+          tables are reused. Average open surgery's success rates over the
+          population's stone sizes: $.510 \times .931 + .490 \times .730 =
+          .833$. Doing the same for puncture B gives $.779$: open surgery
+          beats puncture by $+5.4$ percentage points (matching notebook~01's
+          adjusted WLS $+0.054$ to three decimals!).
+    \item Overlay 4: Example~1 answered. The naive model said puncture was
+          4.6 points better; under intervention open surgery is 5.4 points
+          better.
+    \item Overlay 5: a randomized trial does the exact same surgery with a
+          coin: the coin becomes the only parent of Treatment. The randomized
+          emails of Part~2 (and the WHI hormone trial at the end of this
+          section) are a coin like this.
     \item General form: $P(v \mid \cdo(x)) = \prod_{V_i \notin X} P(v_i \mid
           \mathrm{pa}_i)$ for $v$ consistent with $x$.
   \end{itemize}

@@ -1,38 +1,42 @@
 """Notebook 04 (section 7, Causal Discovery: from data, and validating the graph).
 
 About 30 minutes of hands-on (sections 8-10 are take-home). Follows the slides
-of sections/7_causal_discovery.tex in order: PC on unperturbed cells, what
-independences alone cannot determine (two Whickham graphs, Markov equivalence), knowledge in
-discovery (time tiers on the census, drug indicators on the Sachs proteins, an
-expert or a language model in the loop), a hidden common cause (TPX2 and NUF2),
-and validation of the learned gene network against held-out cells and knockdowns.
+of sections/7_causal_discovery.tex in order: the TPX2/NUF2 knockdown hook,
+PC on unperturbed cells, what independences alone cannot determine (two
+kidney-stone graphs, Markov equivalence), knowledge in discovery (time tiers on
+the census, drug indicators on the Sachs proteins, an expert or a language model
+in the loop), a hidden common cause (TPX2 and NUF2), and validation of the
+learned gene network against held-out cells and knockdowns.
 Take-home: the Sachs graphs against a reference graph (a note of "The Same Checks
 for Any Graph"), discovery in a scikit-learn pipeline and faithfulness (slides in appendix/backup_slides.tex).
 """
-from _cells import code, exercise, md
+from _cells import code, exercise, md, slide
 
-SLIDE_SECTIONS = ["7_"]  # section 7 has no code listings; this keeps it that way
+SLIDE_SECTIONS = ["7_"]
 
 TITLE = "Causal Discovery"
 ABOUT = """
-When no one can draw the graph, learn it from data. We learn a gene network from
-unperturbed cells, see what data alone cannot decide (two graphs of the Whickham
-women), and add knowledge: time order on the census, drug indicators on the Sachs
-proteins, and an expert (or a language model) in the loop. Two knockdowns then
-reveal a hidden common cause that PC cannot represent, and we check the learned gene
-network against held-out cells and against knockdowns. About 30 minutes: exercises
-marked *live* are done in the session; those marked *take-home*, and sections 8-10,
-later.
+When no one can draw the graph, learn it from data. We start with the TPX2/NUF2
+CRISPR knockdown puzzle, learn a 19-gene network from unperturbed cells, see what
+data alone cannot decide (two graphs of the kidney-stone patients), and add
+knowledge: time order on the census, drug indicators on the Sachs proteins, and an
+expert (or a language model) in the loop. Two knockdowns then reveal a hidden
+common cause that PC cannot represent, and we check the learned gene network
+against held-out cells and against knockdowns. About 30 minutes: exercises marked
+*live* are done in the session; those marked *take-home*, and sections 8-10, later.
 """
 
 CELLS = [
     code('''
         from math import comb
 
+        import matplotlib.pyplot as plt
         import networkx as nx
         import numpy as np
         import pandas as pd
+        import statsmodels.formula.api as smf
         from scipy import stats
+        from scipy.stats import ttest_ind
         from sklearn.model_selection import GridSearchCV, KFold
         from sklearn.pipeline import Pipeline
         from sklearn.preprocessing import FunctionTransformer
@@ -48,9 +52,48 @@ CELLS = [
         from pgmpy.models import DiscreteBayesianNetwork
     '''),
     md("""
-        The knockdown and census data, prepared as in notebook 03. The census keeps
-        its numeric columns only: the linear independence test used here needs
-        numbers, so the categorical Occupation is left out.
+        ## 0. Biology hook: will knocking down TPX2 lower NUF2? *(run before section 1)*
+
+        Unlike the 5-variable income graph, nobody can draw a 622-gene network by
+        hand (193,131 pairs). Take one correlated pair from K562 Perturb-seq
+        (Replogle et al., *Cell* 2022, via CausalBench): `TPX2` and `NUF2`. What
+        does a predictive model on unperturbed cells say? (Code from the slide.)
+    """),
+    slide("7_", "Will Knocking Down TPX2 Lower NUF2?"),
+    exercise(
+        """*(take-home)* Test the prediction on the 212 cells where CRISPR silenced
+        `TPX2`, and check the reverse direction on the 404 cells where `NUF2` was
+        silenced.""",
+        '''
+        kd_tpx2 = g[g.knockdown == "TPX2"]
+        print(f"TPX2 is zero in {(kd_tpx2.TPX2 == 0).mean():.0%} of these {len(kd_tpx2)} cells")
+        # Exercise: compute % change in mean NUF2 for kd_tpx2 vs ctrl, and Welch t-test on log1p
+        ''',
+        '''
+        kd_tpx2 = g[g.knockdown == "TPX2"]
+        kd_nuf2 = g[g.knockdown == "NUF2"]
+        chg_nuf2 = kd_tpx2.NUF2.mean() / ctrl.NUF2.mean() - 1
+        t_nuf2 = ttest_ind(np.log1p(kd_tpx2.NUF2), np.log1p(ctrl.NUF2), equal_var=False).statistic
+        chg_tpx2 = kd_nuf2.TPX2.mean() / ctrl.TPX2.mean() - 1
+        print(f"TPX2 silenced -> NUF2: {chg_nuf2:+.0%} (Welch t = {t_nuf2:.1f}, log scale)")
+        print(f"NUF2 silenced -> TPX2: {chg_tpx2:+.0%} ({len(kd_nuf2)} cells)")
+
+        fig, ax = plt.subplots(figsize=(5.4, 2.5))
+        bars = [100 * drop, 100 * chg_nuf2, 100 * chg_tpx2]
+        labels = ["No TPX2 detected\\n(seeing)", "TPX2 silenced\\n(doing)", "NUF2 silenced\\n(reverse)"]
+        ax.axhline(0, color="#334155", ls="--", lw=1)
+        ax.bar(labels, bars, color=["#DC2626", "#0F766E", "#0F766E"], width=0.5)
+        ax.set(ylabel="Change in partner gene (%)", ylim=(-55, 12))
+        ax.spines[["top", "right"]].set_visible(False)
+        fig.tight_layout()
+        ''',
+        """Seeing predicted $-45\\%$, yet silencing TPX2 moves NUF2 by only $-2\\%$
+        ($t = -0.7$) and silencing NUF2 moves TPX2 by $+3\\%$. Neither gene causes
+        the other: both are mitotic genes driven by an unrecorded cell-cycle phase
+        (section 6 revisits this with FCI; full study in `../appendix/07_gene_knockdowns.ipynb`)."""),
+    md("""
+        Now load the full 19-gene extract and the numeric census data used in the
+        discovery sections below.
     """),
     code('''
         cells = pd.read_csv("../data/k562_genes.csv")
@@ -120,32 +163,34 @@ CELLS = [
         ## 2. What independences alone cannot determine
 
         **Same data, two graphs** (slide "Same Data, Two Graphs, Two Answers"): the
-        Whickham women of notebook 02, with the arrow between age and smoking drawn
-        both ways. Each graph has an arrow between every pair of variables, so each
-        can fit any table. Fit both to the 1,314 women and ask a rung-2 question: if
-        every woman smoked, what share would die?
+        kidney-stone patients of notebook 02, with the arrow between stone size and
+        treatment drawn both ways. Each graph has an arrow between every pair of
+        variables, so each can fit any table. Fit both to the 700 patients and ask a
+        rung-2 question: if everyone got open surgery A, what share would recover?
     """),
     code('''
-        w = pd.read_csv("../data/whickham.csv")  # counts by smoker, age group, died
-        women = w.loc[w.index.repeat(w.n)].drop(columns="n").reset_index(drop=True)
-        graphs = {"age -> smoker": [("age", "smoker"), ("age", "died"), ("smoker", "died")],
-                  "smoker -> age": [("smoker", "age"), ("age", "died"), ("smoker", "died")]}
+        k = pd.read_csv("../data/kidney_stones.csv")  # counts by treatment, size, success
+        patients = k.loc[k.index.repeat(k.n)].drop(columns="n").reset_index(drop=True)
+        graphs = {"size -> treatment": [("size", "treatment"), ("size", "success"), ("treatment", "success")],
+                  "treatment -> size": [("treatment", "size"), ("size", "success"), ("treatment", "success")]}
         models = {}
         for name, edges in graphs.items():
             models[name] = DiscreteBayesianNetwork(edges)
-            models[name].fit(women)
-            q = CausalInference(models[name]).query(["died"], do={"smoker": 1}, show_progress=False)
-            print(f"{name}: P(died | do(smoker = 1)) = {q.get_value(died=1):.3f}")
-        joints = [VariableElimination(m).query(["age", "smoker", "died"], show_progress=False)
+            models[name].fit(patients)
+            qA = CausalInference(models[name]).query(["success"], do={"treatment": "A"}, show_progress=False).get_value(success=1)
+            qB = CausalInference(models[name]).query(["success"], do={"treatment": "B"}, show_progress=False).get_value(success=1)
+            print(f"{name}: do(A) = {qA:.3f}, do(B) = {qB:.3f}, diff = {qA - qB:+.3f}")
+        joints = [VariableElimination(m).query(["size", "treatment", "success"], show_progress=False)
                   for m in models.values()]
-        print(f"{len(women):,} women; largest difference in P(age, smoker, died): "
+        print(f"{len(patients):,} patients; largest difference in P(size, treatment, success): "
               f"{abs(joints[0].values - joints[1].values).max():.3f}")
     '''),
     md("""
-        The same joint distribution, two answers: 0.31 if age decides who smokes (the
-        answer graph surgery gave in notebook 02), 0.24 if smoking decided age. No test
-        on these data can choose between the two graphs, and more women would not
-        help. Knowledge can: smoking does not change a woman's age.
+        The same joint distribution, opposite clinical decisions: open surgery A wins
+        (+5.4 pp) if stone size drives treatment choice, whereas puncture B wins
+        (+4.6 pp) if treatment drove stone size. No test on these data can choose
+        between the two graphs, and more patients would not help. Domain knowledge
+        can: surgery cannot change a stone's size before the operation.
 
         **Which arrows can independences orient?** (slide "What Independences Alone
         Cannot Determine"). Graphs that imply the same independences are *Markov
@@ -165,8 +210,8 @@ CELLS = [
             print(f"{name:15s} implies {g.get_independencies()}; class: directed "
                   f"{sorted(members.directed_edges)}, undirected "
                   f"{sorted(tuple(sorted(e)) for e in members.undirected_edges)}")
-        print("the two Whickham graphs are equivalent:",
-              DAG(graphs["age -> smoker"]).is_iequivalent(DAG(graphs["smoker -> age"])))
+        print("the two kidney-stone graphs are equivalent:",
+              DAG(graphs["size -> treatment"]).is_iequivalent(DAG(graphs["treatment -> size"])))
     '''),
     md("""
         Only the collider can be told apart, so PC orients the colliders and what

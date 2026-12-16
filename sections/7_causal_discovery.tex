@@ -37,8 +37,8 @@
           when there are too many variables to draw by hand?
     \item For income, five variables and a clear time order: we drew the
           graph and checked it against data. For the 622 genes of the
-          Perturb-seq data, nobody knows the wiring; that was the question of
-          the gene example at the start of the workshop.
+          Perturb-seq data, nobody knows the wiring---let's see what happens
+          when we try plain prediction on a single gene pair first.
     \item Causal discovery learns the graph from data. This block: what
           the data can and cannot decide, how knowledge and interventions
           help, what happens when a common cause is missing from the data,
@@ -47,26 +47,154 @@
 }
 \end{frame}
 
+% Biology hook (moved cleanly here from Section 1 so K562 runs as one uninterrupted
+% arc through Discovery and Fitting): TPX2 and NUF2.
+\begin{frame}{Biology: Which Gene Regulates Which?}
+\begin{columns}[c]
+\begin{column}{0.48\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \node[var] (A1) at (0,3.4) {TPX2};
+    \node[var] (B1) at (3.4,3.4) {NUF2};
+    \draw[cause] (A1) -- (B1);
+    \node[var] (A2) at (0,2.1) {TPX2};
+    \node[var] (B2) at (3.4,2.1) {NUF2};
+    \draw[cause] (B2) -- (A2);
+    \node[var] (A3) at (0,0) {TPX2};
+    \node[var] (B3) at (3.4,0) {NUF2};
+    \node[latvar] (U3) at (1.7,0.95) {?};
+    \draw[latcause] (U3) -- (A3);
+    \draw[latcause] (U3) -- (B3);
+    \node[ann] at (1.7,-0.75) {$r = 0.27$ in all three};
+  \end{tikzpicture}
+\end{column}
+\begin{column}{0.48\textwidth}
+  \begin{itemize}
+    \item Perturb-seq: 622 genes, 163k cells
+    \item 193,131 gene pairs
+    \item Interactions largely unknown
+    \item Each gene knocked down in turn
+  \end{itemize}
+\end{column}
+\end{columns}
+\vspace{0.6em}
+\visible<2->{\takeaway{For most gene pairs, nobody knows which graph is true}}
+\source{Perturb-seq: J.\,M. Replogle et al., Cell 2022; subset from CausalBench (M. Chevalley et al., Commun.\ Biol.\ 2025), in \texttt{pgmpy.datasets}.}
+
+\note{
+  \begin{itemize}
+    \item Data: the essential-gene Perturb-seq screen in K562 (a leukaemia
+          cell line). Each cell gets CRISPRi guides that repress one gene, and
+          its whole transcriptome is read. CausalBench keeps only knockdown
+          cells in which the target fell at or below the 10th percentile of
+          control cells (0 for TPX2).
+    \item Unlike kidney stones or income, nobody can draw a 622-gene graph by
+          hand: there are 193,131 gene pairs.
+    \item Take one correlated pair: TPX2 and NUF2 ($r = 0.27$ on the
+          \texttt{log1p} scale in 10,691 unperturbed cells). All three graphs
+          fit that correlation equally well.
+  \end{itemize}
+}
+\end{frame}
+
+% output checked by check_snippets.py (namespace k562); copied into Notebook 04 §0
+\begin{frame}[fragile]{Will Knocking Down TPX2 Lower NUF2?}
+\begin{columns}[T]
+\begin{column}{0.64\textwidth}
+\begin{lstlisting}[name=k562]
+import pandas as pd
+import statsmodels.formula.api as smf
+
+# one row per cell: normalized TPX2 and NUF2
+g = pd.read_csv("data/k562_tpx2_nuf2.csv")
+ctrl = g[g.knockdown == "none"]  # unperturbed
+fit = smf.ols("NUF2 ~ I(TPX2 > 0)", data=ctrl).fit()
+drop = fit.params["Intercept"] / ctrl.NUF2.mean() - 1
+print(f"NUF2 without TPX2: {drop:+.0%}")
+\end{lstlisting}
+\begin{lstlisting}[style=output]
+NUF2 without TPX2: -45%
+\end{lstlisting}
+\end{column}
+\begin{column}{0.33\textwidth}
+  \centering
+  \predictflow[?]{No TPX2\\$\Rightarrow$ 45\% less\\NUF2}
+              {Target TPX2\\to lower NUF2}
+\end{column}
+\end{columns}
+\source{Data: Replogle et al.\ 2022 via CausalBench, 10,691 unperturbed K562 cells.}
+
+\note{
+  \begin{itemize}
+    \item A predictive model trained on unperturbed cells learns that cells
+          with no TPX2 detected have 45\% less NUF2 ($t = 13.7$ over 10,691
+          cells).
+    \item Read as a recipe for intervention: silence TPX2 to lower NUF2.
+          What happens when CRISPR actually silences TPX2?
+  \end{itemize}
+}
+\end{frame}
+
+\begin{frame}{Correlated Genes Without a Causal Link}
+\begin{columns}[c]
+\begin{column}{0.63\textwidth}
+  \centering
+  \only<1>{\includegraphics[width=\linewidth,height=5.35cm,keepaspectratio]{figs/out/05_k562_tpx2_nuf2_1.pdf}}%
+  \only<2->{\includegraphics[width=\linewidth,height=5.35cm,keepaspectratio]{figs/out/05_k562_tpx2_nuf2_2.pdf}}
+\end{column}
+\begin{column}{0.34\textwidth}
+  \centering
+  \begin{tikzpicture}[visible on=<3->]
+    \node[var,minimum width=1.2cm] (A) at (0,0) {TPX2};
+    \node[var,minimum width=1.2cm] (B) at (2.4,0) {NUF2};
+    \node[latvar,minimum width=1.4cm] (U) at (1.2,1.15) {Cell cycle};
+    \draw[latcause] (U) -- (A);
+    \draw[latcause] (U) -- (B);
+  \end{tikzpicture}
+
+  \vspace{0.5em}
+  \begin{itemize}\setlength{\itemsep}{2pt}
+    \item Seeing: $-45\%$ NUF2
+    \item<2-> Knockdown: $-2\%$ ($t=-0.7$)
+    \item<2-> Reverse: $+3\%$ TPX2
+    \item<3-> Hidden cause: cell cycle
+  \end{itemize}
+\end{column}
+\end{columns}
+\vspace{0.3em}
+\visible<4->{\takeaway{Observational correlation hides whether A causes B, B causes A, or a hidden phase drives both}}
+\source{Data: Replogle et al.\ 2022 via CausalBench; computed in \texttt{data/k562\_knockouts.py}.}
+
+\note{
+  \begin{itemize}
+    \item Left: real single-cell expression of TPX2 vs.\ NUF2 in 10,691
+          unperturbed cells, shaded by cell-cycle phase score. Cells with
+          high TPX2 also tend to be in mitosis (darker purple) and have high
+          NUF2.
+    \item Overlay 2 (right): when CRISPR actually knocks down TPX2 (212
+          cells), NUF2 shifts by only $-2\%$ ($t = -0.7$ on log scale);
+          knocking down NUF2 (404 cells) moves TPX2 by $+3\%$. Neither gene
+          causes the other---both are driven by the unrecorded cell-cycle
+          phase (Buettner et al.\ 2015; Tirosh et al.\ 2016).
+    \item Now scale this puzzle up to all 19 genes (9 cell-cycle, 10
+          ribosomal): what can a discovery algorithm recover from unperturbed
+          cells alone?
+  \end{itemize}
+}
+\end{frame}
+
 % the gene network PC learns in notebook 04, section 1 (3,000 control cells, alpha 0.001,
-% at most 3 conditioning genes), as a PDAG. Drawn by figs/gene_network.py: rerun it if
-% the notebook's PC call changes. Numbers: notebook 04, section 1 (59 edges, 9 undirected).
+% at most 3 conditioning genes), as a PDAG. Built by figs/build_figs.py -> figs/out/06_k562_network_{1,2}.pdf.
 \begin{frame}{From Data: Causal Discovery}
 \centering
-\begin{tikzpicture}[scale=1.2,gene/.style={font=\footnotesize,inner sep=1pt,fill=white},
-                    gdir/.style={->,>={Stealth[length=3pt]},black!30,shorten <=1pt,shorten >=1pt},
-                    gund/.style={black!30},
-                    gundhl/.style={very thick,black}]
-  \input{figs/gene_network}
-  \node[ann,font=\footnotesize] at (0,-2.05) {cell cycle (9 genes)};
-  \node[ann,font=\footnotesize] at (5.6,-2.15) {ribosome (10 genes)};
-  \node[ann,font=\footnotesize,align=center,visible on=<2->] at (2.8,0) {no edge\\between};
-\end{tikzpicture}
+\only<1>{\includegraphics[width=0.96\textwidth,height=5.25cm,keepaspectratio]{figs/out/06_k562_network_1.pdf}}%
+\only<2->{\includegraphics[width=0.96\textwidth,height=5.25cm,keepaspectratio]{figs/out/06_k562_network_2.pdf}}
 
-\vspace{0.4em}
-{\color{black!55}PC (independence tests) on 3,000 unperturbed cells: 59 edges\visible<3->{, 9 undirected (bold)}}
+\vspace{0.2em}
+{\color{black!55}PC (independence tests) on 3,000 unperturbed cells: 59 edges\visible<2->{, 9 undirected (red)}}
 
-\vspace{0.8em}
-\visible<4->{\takeaway{From data alone: which genes are linked, but not always which way}}
+\vspace{0.2em}
+\visible<3->{\takeaway{From data alone: which genes are linked, but not always which way}}
 
 \note{
   \begin{itemize}
@@ -82,7 +210,7 @@
     \item The result splits into two modules, the cell-cycle genes and the
           ribosomal genes, with no edge between them: the data recover the
           coarse structure of the biology.
-    \item 9 of the 59 edges stay undirected (bold): they form a 3-clique and
+    \item 9 of the 59 edges stay undirected (red): they form a 3-clique and
           a 4-clique in the ribosome ($6 \times 24 = 144$ Markov-equivalent
           DAGs). PC returns a class of graphs (a CPDAG), not one graph; the
           next slides show why. \texttt{return\_type="dag"} picks one arbitrary
@@ -96,57 +224,57 @@
 \end{frame}
 
 % Markov equivalence on graphs the audience already knows: two complete graphs fit the
-% Whickham table equally well, yet answer the rung-2 question differently. Moved here
-% from the ladder opening (3_causal_graphs.tex) on 2026-12-10: the opening now only says
-% a causal model helps; the difficulty of getting one belongs to discovery.
-% Numbers: notebook 04, section 2 (two graphs, one table): 0.306 and 0.239.
+% kidney-stone table equally well, yet answer the rung-2 question oppositely.
+% Numbers: notebook 04, section 2 (two graphs, one table): 0.833 vs 0.780 for do(A).
 \begin{frame}{Same Data, Two Graphs, Two Answers}
 \begin{columns}[T]
 \begin{column}{0.48\textwidth}
   \centering
   \begin{tikzpicture}[var/.append style={minimum width=1.5cm}]
-    \node[var] (A) at (1.6,1.2) {Age};
-    \node[var] (S) at (0,0) {Smoking};
-    \node[var] (D) at (3.2,0) {Death};
+    \node[var] (A) at (1.6,1.2) {Stone size};
+    \node[var] (S) at (0,0) {Treatment};
+    \node[var] (D) at (3.2,0) {Success};
     \draw[cause] (A) -- (S); \draw[cause] (A) -- (D); \draw[cause] (S) -- (D);
   \end{tikzpicture}
 
   \vspace{0.6em}
   {\color{black!55}same fit to the data}\\[3pt]
-  \visible<2->{everyone smokes: \textbf{.31} die}
+  \visible<2->{everyone gets A: \textbf{.83} (A wins $+5.4$\,pp)}
 \end{column}
 \begin{column}{0.48\textwidth}
   \centering
   \begin{tikzpicture}[var/.append style={minimum width=1.5cm}]
-    \node[var] (A) at (1.6,1.2) {Age};
-    \node[var] (S) at (0,0) {Smoking};
-    \node[var] (D) at (3.2,0) {Death};
+    \node[var] (A) at (1.6,1.2) {Stone size};
+    \node[var] (S) at (0,0) {Treatment};
+    \node[var] (D) at (3.2,0) {Success};
     \draw[->,thick,mred] (S) -- (A); \draw[cause] (A) -- (D); \draw[cause] (S) -- (D);
   \end{tikzpicture}
 
   \vspace{0.6em}
   {\color{black!55}same fit to the data}\\[3pt]
-  \visible<2->{everyone smokes: \textbf{.24} die}\\[3pt]
-  \visible<3->{\textcolor{mred}{but smoking cannot change age}}
+  \visible<2->{everyone gets A: \textbf{.78} (B wins $+4.6$\,pp)}\\[3pt]
+  \visible<3->{\textcolor{mred}{but surgery cannot change prior stone size}}
 \end{column}
 \end{columns}
-\vspace{1.8em}
+\vspace{1.6em}
 \visible<4->{\takeaway{Both graphs fit the data; knowledge picks the right one}}
 
 \note{
   \begin{itemize}
-    \item Back to the Whickham women. Two graphs over the same three
+    \item Back to the kidney-stone patients. Two graphs over the same three
           variables. Each has an arrow between every pair, so each can fit
-          any table: pgmpy fits both to the 1,314 women, and their joint
-          distributions agree exactly (largest difference 0.000, notebook 04).
-    \item Ask both a rung-2 question: if every woman smoked, what share
-          would die? Left, age is a common cause, and doing removes its
-          influence: 0.31, the answer graph surgery gave earlier. Right,
-          smoking has no parents, so doing is the same as seeing: 0.24.
+          any table: pgmpy fits both to the 700 patients, and their joint
+          distributions agree to every decimal (largest difference 0.000,
+          notebook~04).
+    \item Ask both a rung-2 question: if everyone got open surgery A, what
+          share would recover? Left, stone size is a common cause, so doing
+          removes triage bias: 0.833 (vs.\ 0.779 for B---open surgery wins by
+          $+5.4$\,pp). Right, treatment has no parents, so doing equals
+          seeing: 0.780 (vs.\ 0.826 for B---puncture wins!).
     \item No test on these data can choose between the two graphs, and more
-          women would not help. Knowledge can: smoking does not change a
-          woman's age (red arrow). Section 2's lesson again, now from the
-          side of discovery: the data cannot choose; knowledge can.
+          patients would not help. Domain knowledge can: surgery cannot
+          retroactively change the size of the stone diagnosed before it
+          (red arrow).
     \item The next slide shows which arrows the data can orient and which
           they cannot.
   \end{itemize}
@@ -192,7 +320,7 @@
 \note{
   \begin{itemize}
     \item Why did 9 edges of the gene network stay undirected, and why did
-          both Whickham graphs fit equally well?
+          both kidney-stone graphs fit equally well?
     \item Left: a chain, the reversed chain, and a fork all imply the exact
           same conditional independence ($X \ci Z \mid Y$). Graphs with the
           same skeleton and the same unshielded colliders are \emph{Markov
@@ -727,7 +855,7 @@
           more accurate graph (Constantinou et al.), and causal methods need
           not beat non-causal ones on real data (CausalBench). Interventions
           are the test that counts.
-    \item On yeast deletions, a causal method found three times as many true
+    \item Recall Example~3: on yeast deletions, a causal method found three times as many true
           effects as Lasso (Maathuis et al., Nat.\ Methods 2010; a rerun on
           newer yeast data, appendix notebook 08, finds a smaller gap). Here, on 19 human genes
           with a strong hidden cause, plain correlation wins. Which method
@@ -745,7 +873,7 @@
 \begin{frame}{Hands-On: Causal Discovery}
 \centering
 \handson{04\_causal\_discovery.ipynb}{
-  \item Run \S1--2 first; \S3--4: time tiers, drugs as knowledge
+  \item Run \S0--2 first (TPX2/NUF2 hook, PC, two graphs); \S3--4: tiers, drugs
   \item \S5: an expert in the loop, then one wrong answer
   \item \S6--7: a hidden cause; scores vs.\ knockdowns
   \item Later (\S8--10): reference graph, pipeline, faithfulness

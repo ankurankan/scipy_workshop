@@ -13,7 +13,7 @@ TITLE = "Fitting and Simulating the Model"
 SLIDE_SECTIONS = ["8_"]
 ABOUT = """
 A causal graph says which tables exist; the data fill them in. We learn the
-Whickham tables by counting, see why sparse census tables need a prior, fit a
+kidney-stone tables by counting, see why sparse census tables need a prior, fit a
 linear Gaussian network to the K562 genes, and let EM learn a hidden cell-cycle
 phase. Then we run the fitted models as simulators: to check them against the
 data, to simulate an intervention, and to predict knockdowns. About 20 minutes:
@@ -23,6 +23,7 @@ part marked *take-home* in section 8 are for later.
 
 CELLS = [
     code('''
+        import matplotlib.pyplot as plt
         import numpy as np
         import pandas as pd
         from scipy import stats
@@ -36,44 +37,44 @@ CELLS = [
     md("""
         ## 1. Counting recovers the tables
 
-        Notebook 02 used the Whickham tables; here pgmpy learns them from the data
-        file. For discrete variables the maximum-likelihood table is counting: each
-        entry is the share of rows with that parent combination that have that
-        value. The file holds 8 rows of counts (column `n`), so `sample_weight`
-        makes each row count `n` times.
+        Notebook 02 typed the kidney-stone tables by hand; here pgmpy learns them
+        from the data file. For discrete variables the maximum-likelihood table is
+        counting: each entry is the share of rows with that parent combination that
+        have that value. The file holds 8 rows of counts (column `n`), so
+        `sample_weight` makes each row count `n` times.
     """),
     slide("8_", "Counting Recovers the Tables"),
-    md("The death table, $P(\\text{died} \\mid \\text{age}, \\text{smoker})$, and the age table:"),
+    md("The success table, $P(\\text{success} \\mid \\text{size}, \\text{treatment})$, and the stone-size table:"),
     code('''
-        died = whickham.get_cpds("died")
-        for age in ["18-64", "65+"]:
-            for s in [1, 0]:
-                print(f"P(died | {age}, smoker={s}) = {died.get_value(died=1, age=age, smoker=s):.3f}")
-        print(f"P(age = 65+) = {whickham.get_cpds('age').get_value(age='65+'):.3f}")
+        succ = kidney.get_cpds("success")
+        for sz in ["small", "large"]:
+            for t in ["A", "B"]:
+                print(f"P(success | {sz}, treatment={t}) = {succ.get_value(success=1, size=sz, treatment=t):.3f}")
+        print(f"P(size = large) = {kidney.get_cpds('size').get_value(size='large'):.3f}")
     '''),
     exercise(
         """*(live, 3 min)* Fit the same graph again **without** `sample_weight`, as if
-        each of the 8 rows were one woman. What does $P(\\text{smoker} \\mid \\text{age})$
+        each of the 8 rows were one patient. What does $P(\\text{treatment}=A \\mid \\text{size})$
         become, and why?""",
         '''
-        unweighted = DiscreteBayesianNetwork([("age", "smoker"), ("age", "died"),
-                                              ("smoker", "died")])
-        unweighted.fit(w[["age", "smoker", "died"]], estimator=DiscreteMLE(),
-                       sample_weight=w.n)  # <- drop sample_weight
-        for age in ["18-64", "65+"]:
-            print(f"P(smoker | {age}) = {unweighted.get_cpds('smoker').get_value(smoker=1, age=age):.3f}")
+        unweighted = DiscreteBayesianNetwork([("size", "treatment"), ("size", "success"),
+                                              ("treatment", "success")])
+        unweighted.fit(k[["size", "treatment", "success"]], estimator=DiscreteMLE(),
+                       sample_weight=k.n)  # <- drop sample_weight
+        for sz in ["small", "large"]:
+            print(f"P(A | {sz}) = {unweighted.get_cpds('treatment').get_value(treatment='A', size=sz):.3f}")
         ''',
         '''
-        unweighted = DiscreteBayesianNetwork([("age", "smoker"), ("age", "died"),
-                                              ("smoker", "died")])
-        unweighted.fit(w[["age", "smoker", "died"]], estimator=DiscreteMLE())
-        for age in ["18-64", "65+"]:
-            print(f"P(smoker | {age}) = {unweighted.get_cpds('smoker').get_value(smoker=1, age=age):.3f}")
+        unweighted = DiscreteBayesianNetwork([("size", "treatment"), ("size", "success"),
+                                              ("treatment", "success")])
+        unweighted.fit(k[["size", "treatment", "success"]], estimator=DiscreteMLE())
+        for sz in ["small", "large"]:
+            print(f"P(A | {sz}) = {unweighted.get_cpds('treatment').get_value(treatment='A', size=sz):.3f}")
         ''',
-        """Every age group has 4 rows, 2 of them smokers, so both probabilities are
-        0.5. Counting counts rows: when a row stands for many people, pass its count
-        as `sample_weight` (or expand the rows) or the tables describe the file, not
-        the people.""",
+        """Every stone size has 4 rows, 2 of them treatment A, so both probabilities
+        are 0.5. Counting counts rows: when a row stands for many patients, pass its
+        count as `sample_weight` (or expand the rows) or the tables describe the file,
+        not the patients.""",
     ),
 
     md("""
@@ -300,8 +301,8 @@ CELLS = [
     """),
     slide("8_", "The Learned Model Is a Simulator"),
     md("""
-        The match with the real death rates (0.24 and 0.31) proves nothing here:
-        the Whickham graph has every possible arrow, so its fitted tables
+        The match with the real success rates (0.78 and 0.83) proves nothing here:
+        the kidney-stone graph has every possible arrow, so its fitted tables
         reproduce any data. The check has teeth when the graph leaves arrows out.
     """),
 
@@ -349,6 +350,20 @@ CELLS = [
         print(f"with Sex -> Education: largest gap {gap_fixed.max():.3f} (level {gap_fixed.idxmax()})")
         print(f"effect of education: {education_effect(mle):.3f} without the arrow, "
               f"{education_effect(fixed):.3f} with it")
+
+        fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(6.5, 3.6), sharex=True, gridspec_kw={"height_ratios": [2.2, 1]})
+        ax1.plot(observed.index, observed, "o-", color="#334155", lw=2, label="Census")
+        ax1.plot(simulated.index, simulated, "o--", color="#DC2626", lw=1.8, mfc="white", label="Sim (no Sex→Educ)")
+        ax1.plot(simulated_fixed.index, simulated_fixed, "^-.", color="#0F766E", lw=1.8, label="Sim (+ Sex→Educ)")
+        ax1.set(ylabel="P(Income > 50K)")
+        ax1.legend(frameon=False, fontsize=8)
+        ax2.axhline(0, color="#334155", ls="--", lw=0.8)
+        ax2.vlines(observed.index - 0.12, 0, simulated - observed, color="#DC2626", lw=2)
+        ax2.vlines(observed.index + 0.12, 0, simulated_fixed - observed, color="#0F766E", lw=2)
+        ax2.set(xlabel="Education level", ylabel="Sim − real", xticks=[1, 4, 9, 13, 16])
+        for ax in (ax1, ax2):
+            ax.spines[["top", "right"]].set_visible(False)
+        fig.tight_layout()
     '''),
     md("""
         The misfit is gone (the tiny remaining 0.010 gap comes from the unmodeled
@@ -368,24 +383,24 @@ CELLS = [
     slide("8_", "Simulating an Intervention"),
     exercise(
         """*(live, 3 min)* `simulate(evidence=...)` simulates *given* a value instead of
-        *setting* it. Simulate women given `smoker = 1` and given `smoker = 0`, and
-        compare with the do-simulation above.""",
+        *setting* it. Simulate patients given `treatment = "A"` and given
+        `treatment = "B"`, and compare with the do-simulation above.""",
         '''
-        for s in [1, 0]:
-            seen = whickham.simulate(100_000, do={"smoker": s}, rng=0,  # <- evidence=
-                                     show_progress=False)
-            print(f"given smoker = {s}: {(seen.died == 1).mean():.2f}")
+        for t in ["A", "B"]:
+            seen = kidney.simulate(100_000, do={"treatment": t}, rng=0,  # <- evidence=
+                                   show_progress=False)
+            print(f"given treatment = {t}: {(seen.success == 1).mean():.2f}")
         ''',
         '''
-        for s in [1, 0]:
-            seen = whickham.simulate(100_000, evidence={"smoker": s}, rng=0,
-                                     show_progress=False)
-            print(f"given smoker = {s}: {(seen.died == 1).mean():.2f}")
+        for t in ["A", "B"]:
+            seen = kidney.simulate(100_000, evidence={"treatment": t}, rng=0,
+                                   show_progress=False)
+            print(f"given treatment = {t}: {(seen.success == 1).mean():.2f}")
         ''',
-        """Given smoking: 0.24 against 0.31, the raw comparison, because smokers are
-        younger. Setting smoking: 0.31 against 0.26, because `do` cuts the arrow from
-        age and the simulated population keeps the overall age distribution. Seeing and
-        doing differ by exactly the confounding.""",
+        """Given treatment: 0.78 for A against 0.83 for B, the raw comparison, because
+        open surgery got mostly large stones. Setting treatment: 0.83 for A against
+        0.78 for B, because `do` cuts the arrow from stone size and keeps the overall
+        case mix. Seeing and doing differ by exactly the confounding.""",
     ),
 
     md("""
@@ -409,11 +424,22 @@ CELLS = [
             return cells[cells.knockdown == knockdown][names].mean() - control.mean()
 
 
-        for kd, show in [("RPS12", ["RPS6", "RPS9", "RPS19", "RPL23", "RPS3", "RPL31"]),
-                         ("TPX2", ["NUF2", "NDC80", "CKAP5", "CENPE"])]:
+        fig, axes = plt.subplots(1, 2, figsize=(7.2, 2.8))
+        for ax, (kd, show) in zip(axes, [("RPS12", ["RPS6", "RPS9", "RPS19", "RPL23", "RPS3", "RPL31"]),
+                                         ("TPX2", ["NUF2", "NDC80", "CKAP5", "CENPE"])]):
+            pred, obs = predicted_shift(genes, kd)[show], observed_shift(kd)[show]
             print(f"--- {kd} knocked down")
-            print(pd.DataFrame({"predicted": predicted_shift(genes, kd)[show],
-                                "observed": observed_shift(kd)[show]}).round(2).T.to_string())
+            print(pd.DataFrame({"predicted": pred, "observed": obs}).round(2).T.to_string())
+            ys = range(len(show))
+            ax.axvline(0, color="#334155", ls="--", lw=0.9)
+            ax.hlines(ys, obs, pred, color="#DC2626", lw=2)
+            ax.scatter(obs, ys, color="#0F766E", s=42, label="Observed", zorder=3)
+            ax.scatter(pred, ys, color="#2563EB", marker="D", s=42, label="Predicted", zorder=4)
+            ax.set(yticks=list(ys), yticklabels=show, xlabel="Shift (log expr)", title=f"{kd} knocked down")
+            ax.invert_yaxis()
+            ax.spines[["top", "right"]].set_visible(False)
+        axes[0].legend(frameon=False, fontsize=8, loc="lower left")
+        fig.tight_layout()
     '''),
     exercise(
         """*(live, 4 min)* Predict the RPS19 knockdown. The model predicts almost no

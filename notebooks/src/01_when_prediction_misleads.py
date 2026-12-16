@@ -1,19 +1,25 @@
-"""Notebook 01 (sections 1_ and 2_, When Prediction Misleads): four predictive models.
+"""Notebook 01 (sections 1_ and 2_, When Prediction Misleads): two predictive models.
 
-One section per example on the slides: 1 Whickham, 2 birth weight, 3 IPL toss,
-4 TPX2/NUF2. The model code of every predictive slide is copied from the slide;
-the twist slide after it becomes an exercise: the one change that reverses or
-tests the model's conclusion. Merged on 2026-12-11 from the old notebooks
-01_motivating_examples and 02_unknown_graphs.
+Covers the two runnable code examples of Section 1, each testing a different causal
+question type: 1 Kidney stones (intervention / policy), 2 UCB admissions (mechanism &
+fairness: direct vs. total effect). Examples 3 (yeast discovery) and 4 (pneumonia
+transfer/OOD) have full worked notebooks in appendix/08 and appendix/09. The
+birth-weight collider exercise lives in notebook 02 (section 7).
 """
 from _cells import code, exercise, md, slide
 
 TITLE = "When Prediction Misleads"
 ABOUT = """
-Four examples, numbered as on the slides. Each fits the predictive model from its
-slide, then asks for **one change** that reverses or tests the model's conclusion.
+Two peer-reviewed studies from Section 1, each bridging a **predictive question**
+(which the model answers accurately) to a **causal question**:
+
+1. **Kidney stones** — *intervention* ("what if we assign A vs. B?").
+2. **UCB admissions** — *mechanism & fairness* ("direct committee bias vs. total gap?").
+
 In the session (about 3 minutes): the environment check (section 0) and the
-smoking exercise (section 1). Sections 2-4 are take-home (about 15 minutes).
+kidney-stones exercise (section 1). Section 2 is take-home (about 5 minutes).
+For Section 1's other two question types, see `../appendix/08_yeast_knockouts.ipynb`
+(discovery) and `../appendix/09_pneumonia_hospital.ipynb` (transfer / OOD).
 """
 SLIDE_SECTIONS = ["1_", "2_"]
 
@@ -25,6 +31,7 @@ CELLS = [
         import sys
         from pathlib import Path
 
+        import matplotlib.pyplot as plt
         import numpy as np
         import pandas as pd
         import pgmpy
@@ -33,7 +40,6 @@ CELLS = [
         import statsmodels
         import statsmodels.formula.api as smf
         from pgmpy.datasets import load_dataset
-        from scipy.stats import binomtest, ttest_ind
 
         print("Python", sys.version.split()[0], "| pgmpy", pgmpy.__version__,
               "| pandas", pd.__version__, "| statsmodels", statsmodels.__version__)
@@ -41,7 +47,7 @@ CELLS = [
             from pgmpy.identification import ID
         except ImportError:
             raise ImportError("pgmpy is too old: install it from requirements.txt") from None
-        assert Path("../data/whickham.csv").exists(), "Run this notebook from the notebooks/ folder."
+        assert Path("../data/kidney_stones.csv").exists(), "Run this notebook from the notebooks/ folder."
         # Pre-fetch the pgmpy datasets used in notebooks 03-06 so they are cached locally
         for name in ("adult", "sachs_mixed", "sachs_continuous"):
             load_dataset(name)
@@ -49,225 +55,122 @@ CELLS = [
     '''),
 
     md("""
-        ## 1. Does smoking help you live longer? *(live, 3 min)*
+        ## 1. Should we choose puncture over open surgery? *(live, 3 min)*
 
-        1,314 women in Whickham, UK, current or never smokers, surveyed in 1972-74 and
-        traced 20 years later (Appleton, French and Vanderpump, *The American
-        Statistician* 1996), as counts by smoking, age group at the survey (18-64,
-        65+) and outcome. A linear probability model (weighted least squares on the
-        counts): the coefficient is the difference in 20-year death rates. (Note:
-        `smf.wls` on aggregated count rows gives exact point estimates in `fit.params`,
-        but its standard errors and p-values treat the 8 rows as 8 observations rather
-        than 1,314 women, so read `fit.params` only.)
+        700 kidney-stone patients treated with either open surgery (`treatment = A`,
+        350 patients) or percutaneous nephrolithotomy, a small-puncture procedure
+        (`treatment = B`, 350 patients; Charig et al., *BMJ* 1986; split by stone
+        size in Julious and Mullee, *BMJ* 1994). The data are counts by treatment,
+        stone size (`small` < 2 cm, `large` >= 2 cm), and clinical success. A linear
+        probability model (weighted least squares on the counts) compares overall
+        success rates. (Note: `smf.wls` on 8 count rows gives exact point estimates
+        in `fit.params`, but its SEs treat 8 rows as 8 observations rather than 700
+        patients, so read `fit.params` only.)
     """),
-    slide("1_", "Example 1: Does Smoking Help You Live Longer?"),
+    slide("1_", "Example 1: Should We Choose Puncture Over Open Surgery?"),
     md("""
-        The same women split by age group, as on the slide *Example 1: The Smokers
-        Were Younger*:
+        Split the same 700 patients by stone size, as on the slide *Example 1: Open
+        Surgery Got the Harder Cases*:
     """),
     code('''
-        women = w.pivot_table(index="age", columns="smoker", values="n", aggfunc="sum")
-        deaths = w[w.died == 1].pivot_table(index="age", columns="smoker", values="n", aggfunc="sum")
-        print("died within 20 years (columns: smoker)")
-        print((deaths / women).round(3).to_string())
-        print("share who smoked:", (women[1] / women.sum(axis=1)).round(2).to_dict())
+        patients = k.pivot_table(index="size", columns="treatment", values="n", aggfunc="sum")
+        cured = k[k.success == 1].pivot_table(index="size", columns="treatment", values="n", aggfunc="sum")
+        rates = cured / patients
+        print("success rate by stone size and treatment:")
+        print(rates.round(3).to_string())
+        print("share with large stones:", (patients.loc["large"] / patients.sum()).round(2).to_dict())
+
+        # Quick visual: rates by stratum + case mix
+        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.6, 2.8))
+        for sz, col in [("small", "#0F766E"), ("large", "#2563EB")]:
+            ax1.plot(["A (open)", "B (puncture)"], rates.loc[sz], "o-", color=col, lw=2, label=f"{sz} stones")
+        ov = k.groupby("treatment").apply(lambda g: (g.success * g.n).sum() / g.n.sum(), include_groups=False)
+        ax1.plot(["A (open)", "B (puncture)"], ov[["A", "B"]], "o--", color="#64748B", lw=1.8, label="all patients")
+        ax1.set(ylim=(0.6, 1.0), ylabel="Success rate", title="Success by stone size")
+        ax1.spines[["top", "right"]].set_visible(False)
+        ax1.legend(frameon=False, fontsize=8)
+        share_large = patients.loc["large"] / patients.sum()
+        ax2.barh(["A (open)", "B (puncture)"], share_large[["A", "B"]], color="#2563EB", alpha=0.8)
+        ax2.set(xlim=(0, 1), xlabel="Share with large stones", title="Case mix")
+        ax2.spines[["top", "right"]].set_visible(False)
+        fig.tight_layout()
     '''),
     md("""
-        Under 65, smokers died more often (0.182 vs 0.121); at 65 and over, about
-        equally often. Only 20% of the older women smoked, against half of the
-        younger ones, and the older women were the most likely to die.
+        Open surgery (A) wins for **small stones** (93.1% vs 86.7%) **and** for
+        **large stones** (73.0% vs 68.8%). Yet overall it looks worse (78.0% vs
+        82.6%), because 75% of open-surgery patients had large, harder stones against
+        only 23% of puncture patients.
     """),
     exercise(
-        "Add age group to the regression. Does smoking still look protective?",
+        "Add stone size (`size`) to the regression. Which procedure wins now?",
         '''
-        fit2 = smf.wls("died ~ smoker", data=w,  # <- add age group
-                       weights=w.n).fit()
+        fit2 = smf.wls("success ~ treatment", data=k,  # <- add stone size
+                       weights=k.n).fit()
         print(fit2.params.round(3).to_string())
         ''',
         '''
-        fit2 = smf.wls("died ~ smoker + age", data=w,
-                       weights=w.n).fit()
+        fit2 = smf.wls("success ~ treatment + size", data=k,
+                       weights=k.n).fit()
         print(fit2.params.round(3).to_string())
         ''',
-        """The sign flips: adjusting for age group, smokers are 5.4 points *more*
-        likely to die (a variance-weighted average of +6.1 points under 65 and +0.2
-        at 65+; notebook 02's population-standardized adjustment gives +5.0). Age
-        decides both who smokes and who dies, so the overall comparison mixes smoking
-        with age (Simpson's paradox). Here adding a variable removes the bias;
-        example 2 shows that this is not a general rule."""),
-    md("""
-        Worked analysis, with the causal graph and pgmpy's adjustment set:
-        `../appendix/02_whickham_smoking.ipynb`.
-    """),
+        """The sign flips: adjusting for stone size, `treatment[T.B]` drops from
+        `+0.046` to `-0.054`—open surgery A beats puncture B by 5.4 percentage
+        points (matching notebook 02's exact adjustment formula to three decimals).
+        Stone size drives both treatment choice and recovery (a *fork*), creating
+        Simpson's paradox. Here adding a feature fixed the answer; in notebook 02
+        (section 7) we will see a 3-million-birth case where conditioning on a
+        variable *creates* the wrong sign instead."""),
 
     md("""
-        ## 2. Does smoking protect low-birth-weight babies? *(take-home)*
+        ## 2. Was Berkeley biased against women? *(take-home)*
 
-        The 3.0 million US births of 1991 with the mother's smoking recorded (NCHS
-        linked birth/infant death file), as counts by smoking, low birth weight
-        (< 2500 g) and death in the first year (Hernández-Díaz, Schisterman and
-        Hernán, *AJE* 2006).
+        UC Berkeley graduate admissions, fall 1973, six largest departments: 4,526
+        applicants (Bickel, Hammel and O'Connell, *Science* 1975).
     """),
-    slide("1_", "Example 2: Does Smoking Protect Low-Birth-Weight Babies?"),
+    slide("1_", "Example 2: Was Berkeley Biased Against Women?"),
     exercise(
-        """Fit the same regression on *all* babies, without conditioning on birth
-        weight. Does smoking still look protective?""",
+        """Add `department` to the regression and compare department-by-department
+        admission rates and applicant shares. Which table should you trust?""",
         '''
-        fit2 = smf.wls("died ~ smoker", data=low, weights=low.n).fit()  # <- use all babies: b, b.n
-        base, diff = fit2.params
-        print(f"per 1000: {1000 * base:.1f} vs {1000 * (base + diff):.1f}, "
-              f"RR = {(base + diff) / base:.2f}")
+        fit2 = smf.wls("admitted ~ female", data=u,  # <- add department
+                       weights=u.n).fit()
+        print(fit2.params.round(3).to_string())
         ''',
         '''
-        fit2 = smf.wls("died ~ smoker", data=b,
-                       weights=b.n).fit()
-        base, diff = fit2.params
-        print(f"per 1000: {1000 * base:.1f} vs {1000 * (base + diff):.1f}, "
-              f"RR = {(base + diff) / base:.2f}")
+        fit2 = smf.wls("admitted ~ female + department", data=u,
+                       weights=u.n).fit()
+        print(f"female coefficient adjusted for department: {fit2.params['female']:+.3f}")
+        apps = u.pivot_table(index="department", columns="female", values="n", aggfunc="sum")
+        adm = u[u.admitted == 1].pivot_table(index="department", columns="female", values="n", aggfunc="sum")
+        tbl = pd.DataFrame({
+            "men %": (100 * adm[0] / apps[0]).round(1),
+            "women %": (100 * adm[1] / apps[1]).round(1),
+            "men share %": (100 * apps[0] / apps[0].sum()).round(1),
+            "women share %": (100 * apps[1] / apps[1].sum()).round(1),
+        })
+        print(tbl.to_string())
         ''',
-        """Across all babies, smokers' infants die more often: 11.9 vs 7.7 per 1000,
-        relative risk 1.54 (among low-weight babies it was 0.80). Restricting to
-        low-weight babies blocks the mediated path through weight and conditions on a
-        *collider*: smoking and other, deadlier causes (such as birth defects) both
-        lower birth weight, so a low-weight baby of a non-smoker more likely has one
-        of those causes. (Unadjusted RR 1.54 removes that collider bias, though it
-        still does not adjust for maternal confounders such as age or income.)
-        Whickham needed age in the comparison; here conditioning on weight creates
-        the bias. The numbers cannot tell the two apart; the causal graph decides."""),
-    md("""
-        Worked analysis, with the paths that conditioning opens and birth defects in
-        the data: `../appendix/04_birth_weight.ipynb`.
-    """),
-
-    md("""
-        ## 3. Should the toss winner field first? *(take-home)*
-
-        All IPL matches with an outright winner, 2008-2026 (Cricsheet, ODC-By licence),
-        one row per match. `won`: did the toss winner win the match? `decision`: did
-        they choose to bat or field?
-    """),
-    slide("1_", "Example 3: Should the Toss Winner Field First?"),
-    exercise(
-        """The toss itself is a coin flip. How often does the toss winner win, and is
-        that different from 50%? (Hint: `binomtest`, imported at the top.)""",
-        '''
-        print(f"toss winner won {t.won.mean():.1%} of {len(t)} matches")
-        print(f"chose to field: {(t.decision == 'field').mean():.1%}")
-        # Exercise: test whether the toss winner's win rate differs from 50%
-        ''',
-        '''
-        print(f"toss winner won {t.won.mean():.1%} of {len(t)} matches")
-        print(f"chose to field: {(t.decision == 'field').mean():.1%}")
-        print(f"p = {binomtest(int(t.won.sum()), len(t)).pvalue:.2f}")
-        ''',
-        """Winning the toss gives a 51.6% win rate (p = 0.29), and this comparison is
-        causal: a fair coin decides who wins the toss, so nothing about the teams can
-        confound it. The captain's choice to field is not randomized: 66.5% of toss
-        winners fielded, and stronger teams (or asymmetric team preferences) can both
-        win more often and prefer to chase—mixing team strength with the fielding
-        decision. (Note: symmetric match conditions like dew or pitch affect both
-        teams symmetrically and cannot by themselves bias the toss winner's fielding
-        gap upward; in fact, chasing won 54.7% whether the toss winner fielded or
-        batted. Also, when 66.5% choose to field, a +9.3-point fielding advantage
-        implies a 51.5% toss-winner win rate, consistent with 51.6%.) Only the coin
-        points into the toss; unrecorded team factors also point into the choice."""),
-    md("""
-        Worked analysis, with the effects pgmpy can identify and how strong an
-        unrecorded condition would have to be: `../appendix/06_ipl_toss.ipynb`.
-    """),
-
-    md("""
-        ## 4. Will knocking down TPX2 lower NUF2? *(take-home)*
-
-        Which gene regulates which? In a Perturb-seq screen, CRISPR silences one gene
-        in each cell and the cell's whole transcriptome is read. For most pairs of
-        genes, nobody can draw the causal graph. Here, one row per K562 cell from the
-        essential-gene screen (Replogle et al., *Cell* 2022, via CausalBench):
-        normalized expression of the genes TPX2 and NUF2. `knockdown` says which gene
-        was silenced in that cell: `none` for the unperturbed cells.
-    """),
-    slide("2_", "Example 4: Will Knocking Down TPX2 Lower NUF2?"),
-    md("""
-        The model learned from a correlation. TPX2 $\\rightarrow$ NUF2,
-        NUF2 $\\rightarrow$ TPX2 and a hidden common cause all fit it equally well
-        (slide *Example 4: Which Gene Regulates Which?*):
-    """),
-    code('''
-        r = np.log1p(ctrl[["TPX2", "NUF2"]]).corr().iloc[0, 1]  # on the log scale
-        print(f"r(TPX2, NUF2) = {r:.2f} in {len(ctrl):,} unperturbed cells")
-        print(f"no TPX2 detected in {(ctrl.TPX2 == 0).mean():.0%} of them")
-    '''),
-    exercise(
-        """Test the prediction. 212 cells had TPX2 silenced. By how much does NUF2
-        change in those cells, compared with the unperturbed cells?""",
-        '''
-        kd = g[g.knockdown == "TPX2"]  # cells with TPX2 silenced
-        print(f"TPX2 is zero in {(kd.TPX2 == 0).mean():.0%} of these {len(kd)} cells")
-        # Exercise: relative change of mean NUF2 in kd compared with ctrl
-        # Optional: Welch t-test on np.log1p(kd.NUF2) vs np.log1p(ctrl.NUF2) using ttest_ind
-        ''',
-        '''
-        kd = g[g.knockdown == "TPX2"]  # cells with TPX2 silenced
-        print(f"TPX2 is zero in {(kd.TPX2 == 0).mean():.0%} of these {len(kd)} cells")
-        change = kd.NUF2.mean() / ctrl.NUF2.mean() - 1
-        tstat = ttest_ind(np.log1p(kd.NUF2), np.log1p(ctrl.NUF2), equal_var=False).statistic
-        print(f"NUF2 after silencing TPX2: {change:+.0%} (Welch t = {tstat:.1f}, log scale)")
-        ''',
-        """TPX2 is gone in every cell (CausalBench keeps cells at or below the 10th
-        percentile of control cells, which is 0 for TPX2), but NUF2 barely moves:
-        $-2\\%$ against the predicted $-45\\%$, with $t = -0.7$ on the log scale.
-        Seeing and doing disagree."""),
-    exercise(
-        """Maybe the arrow points the other way. Compute seeing and doing for
-        NUF2 $\\rightarrow$ TPX2 (404 cells had NUF2 silenced).""",
-        '''
-        def seeing(cause, effect):
-            """Predicted change in `effect` when `cause` is absent (unperturbed cells)."""
-            fit = smf.ols(f"{effect} ~ I({cause} > 0)", data=ctrl).fit()
-            return fit.params["Intercept"] / ctrl[effect].mean() - 1
-
-
-        print(f"seeing, NUF2 -> TPX2: {seeing('NUF2', 'TPX2'):+.0%}")
-        # Exercise: doing, the change in TPX2 in cells with NUF2 silenced
-        ''',
-        '''
-        def seeing(cause, effect):
-            """Predicted change in `effect` when `cause` is absent (unperturbed cells)."""
-            fit = smf.ols(f"{effect} ~ I({cause} > 0)", data=ctrl).fit()
-            return fit.params["Intercept"] / ctrl[effect].mean() - 1
-
-
-        print(f"seeing, NUF2 -> TPX2: {seeing('NUF2', 'TPX2'):+.0%}")
-        kd = g[g.knockdown == "NUF2"]
-        print(f"doing,  NUF2 -> TPX2: {kd.TPX2.mean() / ctrl.TPX2.mean() - 1:+.0%} ({len(kd)} cells)")
-        ''',
-        """Seeing $-20\\%$, doing $+3\\%$: neither gene regulates the other. Both are
-        mitotic genes, switched on together when a cell prepares to divide. The cell
-        cycle is a hidden common cause: it creates the association, and silencing
-        either gene leaves the other untouched. Nothing in the unperturbed data
-        alone tells you this."""),
-    md("""
-        Worked analysis, with the three graphs tested, the cell cycle traced, and a
-        pair of genes whose knockdowns reveal a direction:
-        `../appendix/07_gene_knockdowns.ipynb`.
-    """),
+        """Adjusting for department flips the gender coefficient from `-14.2 pp` to
+        `+1.8 pp`: women were admitted at a higher rate in 4 of 6 departments. Yet 93%
+        of women applied to competitive departments C–F (vs. 49% of men). Unlike
+        kidney stones (where stone size preceded treatment), department choice lies
+        *between* gender and admission (a *mediator* / chain): adjusting isolates
+        direct committee bias (`+1.8 pp`), while unadjusted captures the total
+        admission gap (`-14.2 pp`). Worked analysis: `../appendix/03_berkeley_admissions.ipynb`."""),
 
     md("""
         ## Take-home
 
-        Every model above estimates what we *see* accurately, and none answers *what
-        happens if we intervene?* A hidden common cause (examples 1 and 4) or a
-        comparison within a common effect (example 2) separates seeing from doing.
-        Only a randomized assignment (the toss) or an experiment (the knockdowns)
-        answers the question from data alone; otherwise it needs assumptions about the
-        causal structure, a causal graph, which is what notebook 02 starts with.
+        Each predictive model in Section 1 estimates $P(Y \\mid X)$ accurately—the
+        mistake is reading that answer as a **causal** answer:
 
-        Five more examples, cut from the slides, as worked notebooks:
+        1. **Intervention (kidney stones):** adjusting for stone size flips `+4.6` → `-5.4 pp`.
+        2. **Mechanism & fairness (UCB admissions):** adjusting for department shifts from *total* gap (`-14.2 pp`) to *direct* committee effect (`+1.8 pp`).
+        3. **Discovery (yeast knockouts):** top predictors (Lasso/Elastic-net) need not be causal levers (`../appendix/08_yeast_knockouts.ipynb`).
+        4. **Transfer / OOD (pneumonia X-rays):** high pooled AUC can hide a hospital shortcut that fails at a new site (`../appendix/09_pneumonia_hospital.ipynb`).
 
-        - `../appendix/01_cage_drownings.ipynb`: Nicolas Cage films and pool drownings, a strong correlation by chance.
-        - `../appendix/03_berkeley_admissions.ipynb`: Berkeley admissions, where department reverses the gender gap and the causal graph decides which table to read.
-        - `../appendix/05_hormone_therapy.ipynb`: hormone therapy and heart disease (observational studies vs. the WHI randomized trial).
-        - `../appendix/08_yeast_knockouts.ipynb`: predicting yeast gene deletions from observational expression (IDA vs. Lasso).
-        - `../appendix/09_pneumonia_hospital.ipynb`: chest X-ray pneumonia classifiers learning hospital markers instead of disease.
+        Notebook 02 introduces causal graphs, turns these intuitions into one rule
+        ($d$-separation), and adds the birth-weight paradox (where adding a feature
+        *breaks* the answer).
     """),
 ]

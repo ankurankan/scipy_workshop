@@ -1,351 +1,368 @@
 % 1_motivating_examples.tex -- Section 1: When Prediction Misleads, part 1 (0:00-0:20)
 % The section continues in 2_unknown_graphs.tex.
-% Four examples, one per message the section sets up: a hidden common cause
-% reverses a prediction (Whickham); adjusting can create the bias (birth weight);
-% randomization removes the back door (toss); and, in 2_unknown_graphs.tex, nobody
-% knows the graph (TPX2). Cut on 2026-12-11: Cage, Berkeley, Which Table?, hormone
-% therapy (now in sections/cut_for_length.tex; worked through in appendix/ notebooks).
+% Opens by recapping predictive ML (P(Y|X)), then shows where it fails; the contrast
+% between predictive and causal questions comes after the examples (2_unknown_graphs.tex).
+% Four research-backed examples, one per causal question type:
+% 1. Intervention (Kidney stones, Charig et al. BMJ 1986);
+% 2. Mechanism (UCB admissions, Bickel et al. Science 1975);
+% 3. Discovery (Yeast knockouts, Maathuis et al. Nat. Methods 2010);
+% 4. Transfer (Pneumonia X-rays, Zech et al. PLOS Med. 2018).
+% (The birth-weight collider paradox sits in sections/4_choosing_the_comparison.tex.)
 % Included from main.tex via \input.
 
 \section{When Prediction Misleads}
 
-% Whickham, the setup: what a predictive model concludes (output checked by
+% ============================================================ recap: predictive ML
+\begin{frame}{What Predictive ML Does}
+\centering
+\begin{tikzpicture}[
+    s/.style={var,minimum width=2.85cm,minimum height=1.15cm,align=center,font=\normalsize}]
+  \node[s] (d) at (0,0) {Past data};
+  \node[s] (f) at (3.7,0) {Fit model};
+  \node[s] (x) at (7.4,0) {New input $x$};
+  \node[s] (p) at (11.1,0) {Predict $\hat{y}$};
+  \draw[->,very thick,black!45] (d) -- (f);
+  \draw[->,very thick,black!45] (f) -- (x);
+  \draw[->,very thick,black!45] (x) -- (p);
+  \node[ann,below=4pt of d] {$(X, y)$};
+  \node[ann,below=4pt of f] {\texttt{fit(X, y)} $\to P(Y \mid X)$};
+  \node[ann,below=4pt of x] {same world};
+  \node[ann,below=4pt of p] {$R^2$, MSE, AUC};
+\end{tikzpicture}
+
+\vspace{1.2em}
+\begin{minipage}{0.76\textwidth}
+\begin{itemize}\setlength{\itemsep}{4pt}
+  \item<2-> Features are clues: correlation suffices
+  \item<2-> Goal: maximize held-out predictive score
+  \item<2-> Assumption: test data share the \alert{same $P(X, Y)$}
+\end{itemize}
+\end{minipage}
+
+\vspace{1.1em}
+\visible<3->{\takeaway{Predictive ML estimates $P(Y \mid X)$ when the world stays put}}
+
+\note{
+  \begin{itemize}
+    \item A 30-second recap if you already use \texttt{scikit-learn},
+          \texttt{statsmodels}, or deep learning---and an orientation if you
+          are newer to ML.
+    \item Supervised predictive ML takes past pairs $(X, y)$, fits a function
+          approximating $P(Y \mid X)$ (or $\mathbb{E}[Y \mid X]$), and scores
+          predictions on held-out examples with $R^2$, MSE, or AUC.
+    \item Three habits make predictive ML work: treat features as statistical
+          clues, add more informative features to boost held-out accuracy, and
+          rely on train and test sharing the same distribution $P(X, Y)$.
+    \item For spam filtering, weather forecasting, or next-token prediction,
+          this works brilliantly---because reading the prediction does not
+          rewrite the world. What happens the moment it does?
+  \end{itemize}
+}
+\end{frame}
+
+
+% ============================================================ Example 1: Intervention
+% Kidney stones, the setup: what a predictive model concludes (output checked by
 % check_snippets.py); the twist is the next frame
-\begin{frame}[fragile]{Example 1: Does Smoking Help You Live Longer?}
+\begin{frame}[fragile]{Example 1: Should We Choose Puncture Over Open Surgery?}
+\framesubtitle{Intervention: what if we act?}
 \begin{columns}[T]
 \begin{column}{0.64\textwidth}
 \begin{lstlisting}[name=pred]
 import pandas as pd
 import statsmodels.formula.api as smf
 
-# 1,314 women, followed for 20 years
-w = pd.read_csv("data/whickham.csv")
-fit = smf.wls("died ~ smoker", data=w,
-              weights=w.n).fit()
+# 700 patients: A = open surgery, B = small puncture
+k = pd.read_csv("data/kidney_stones.csv")
+fit = smf.wls("success ~ treatment", data=k,
+              weights=k.n).fit()
 print(fit.params.round(3).to_string())
 \end{lstlisting}
 \begin{lstlisting}[style=output]
-Intercept    0.314
-smoker      -0.075
+Intercept         0.780
+treatment[T.B]    0.046
 \end{lstlisting}
 \end{column}
 \begin{column}{0.33\textwidth}
   \centering
-  \predictflow[?]{Smokers:\\7.5 points lower\\death rate}
-              {No need to\\quit smoking}
+  \predictflow[?]{Puncture (B):\\4.6 points higher\\success rate}
+              {Switch patients\\from open surgery\\to puncture}
 \end{column}
 \end{columns}
-\source{Data: D.\,R. Appleton, J.\,M. French and M.\,P.\,J. Vanderpump, Am.\ Stat.\ 1996 (the Whickham survey, 1972--74).}
+
+\vspace{0.5em}
+\centering{\color{black!55}Prediction:} who recovered? \qquad \textbf{Causal:} which to assign?
+\source{Data: C.\,R. Charig et al., \emph{BMJ} 1986; split by stone size in S.\,A. Julious and M.\,A. Mullee, \emph{BMJ} 1994 ($n = 700$).}
 
 \note{
   \begin{itemize}
-    \item Each example: fit a predictive model, read off the decision it
-          suggests, then ask whether to believe it.
-    \item Real data: the 1,314 women who were current smokers or had never
-          smoked, in a survey of Whickham, near Newcastle, in 1972--74 for a
-          study of thyroid and heart disease, traced again 20 years later.
-    \item The survey as counts: one row per smoking status, age group and
-          outcome, weighted by the number of women. A linear probability
-          model with \texttt{statsmodels}' formula interface (the same syntax
-          as R's \texttt{lm}): the coefficient is the difference in 20-year
-          death rates, 24\% for smokers vs.\ 31\% for non-smokers. (Note:
-          \texttt{smf.wls} on 8 count rows gives exact point estimates in
-          \texttt{fit.params}, but its SEs/p-values treat the 8 rows as 8
-          observations rather than 1,314 women.)
-    \item Read as a recipe for action: no need to quit. Overlay 2: should we
-          believe it?
+    \item First question type: \textbf{intervention}---``what if we change a
+          policy or assign a treatment?'' (Tests the ML habit of reading a
+          regression coefficient as a recipe for action.)
+    \item Real clinical data: 700 kidney-stone patients treated with either
+          open surgery (Treatment~A, $n = 350$) or percutaneous
+          nephrolithotomy---a small-puncture procedure (Treatment~B,
+          $n = 350$).
+    \item Aggregated counts weighted by patient count \texttt{n}. A linear
+          probability model with \texttt{statsmodels}: overall success is
+          78.0\% for open surgery (A) vs.\ 82.6\% for small puncture (B), a
+          $+4.6$-point edge for B. (Note: \texttt{smf.wls} on 8 count rows
+          gives exact point estimates in \texttt{fit.params}, but its SEs
+          treat 8 rows as 8 observations rather than 700 patients.)
+    \item For the predictive question (``who recovered in past charts?''),
+          the model is completely right. Overlay 2: should we switch everyone
+          to B?
   \end{itemize}
 }
 \end{frame}
 
 
-% Whickham, the twist. Simpson's paradox (1): as a slope plot of 20-year deaths by smoking,
-% overall and by age group. Dot area ~ number of women (radius 0.2 sqrt(n) pt;
-% non-smokers 539/193, smokers 533/49). Data: data/whickham.csv.
-\begin{frame}{Example 1: The Smokers Were Younger}
+% Kidney stones, the twist: Simpson's paradox with paired strata & case-mix figure
+\begin{frame}{Example 1: Open Surgery Got the Harder Cases}
+\begin{columns}[c]
+\begin{column}{0.50\textwidth}
+  \centering
+  \only<1>{\includegraphics[width=\linewidth,height=5.25cm,keepaspectratio]{figs/out/01_kidney_simpson_1.pdf}}%
+  \only<2->{\includegraphics[width=\linewidth,height=5.25cm,keepaspectratio]{figs/out/01_kidney_simpson_2.pdf}}
+\end{column}
+\begin{column}{0.47\textwidth}
+  \begin{itemize}
+    \item<2-> Small stones: A wins ($93\%$ vs.\ $87\%$)
+    \item<2-> Large stones: A wins ($73\%$ vs.\ $69\%$)
+    \item<3-> Large share: $75\%$ in A, $23\%$ in B
+    \item<3-> Adding \texttt{size} flips B to $-5.4$\,pp
+  \end{itemize}
+\end{column}
+\end{columns}
+\vspace{0.2em}
+\visible<4->{\takeaway{The model answered ``who recovered?'', not ``what if we assign A vs.\ B?''}}
+\source{C.\,R. Charig et al., \emph{BMJ} 1986; S.\,A. Julious and M.\,A. Mullee, \emph{BMJ} 1994; E.\,H. Simpson, \emph{JRSS-B} 1951.}
+
+\note{
+  \begin{itemize}
+    \item Overlay 1: the comparison the predictive model made---82.6\%
+          success for small puncture (289/350) vs.\ 78.0\% for open surgery
+          (273/350).
+    \item Overlay 2: split by stone size ($<2$\,cm vs.\ $\geq 2$\,cm). For
+          small stones, open surgery wins: 93.1\% vs.\ 86.7\% (81/87 vs.\
+          234/270). For large stones, open surgery \emph{also} wins: 73.0\%
+          vs.\ 68.8\% (192/263 vs.\ 55/80).
+    \item Overlay 3: doctors reserved open surgery for the severe cases: 75\%
+          of A's patients had large stones, vs.\ 23\% of B's. That reversal
+          is Simpson's paradox.
+    \item The natural ML instinct is ``just add \texttt{size} as a feature!''
+          Here that works: the coefficient on B flips from $+4.6$ to $-5.4$
+          points (A wins). In Section~2 we will see a 3-million-birth dataset
+          where adding a feature \emph{creates} the wrong sign instead.
+    \item Overlay 4: the predictive model answered who recovered under past
+          assignment; intervening overrides that assignment.
+  \end{itemize}
+}
+\end{frame}
+
+
+% ============================================================ Example 2: Mechanism
+% UCB admissions, the setup: what a predictive model concludes (output checked by
+% check_snippets.py); the twist is the next frame
+\begin{frame}[fragile]{Example 2: Was Berkeley Biased Against Women?}
+\framesubtitle{Mechanism and fairness: direct or indirect?}
+\begin{columns}[T]
+\begin{column}{0.64\textwidth}
+\begin{lstlisting}[name=pred]
+# 4,526 applicants, six largest departments (1973)
+u = pd.read_csv("data/ucb_admissions.csv")
+fit = smf.wls("admitted ~ female", data=u,
+              weights=u.n).fit()
+print(fit.params.round(3).to_string())
+\end{lstlisting}
+\begin{lstlisting}[style=output]
+Intercept    0.445
+female      -0.142
+\end{lstlisting}
+\end{column}
+\begin{column}{0.33\textwidth}
+  \centering
+  \predictflow[?]{Women: 14.2 points\\lower admission rate\\(30\% vs.\ 45\%)}
+              {Admissions panels\\discriminate\\against women}
+\end{column}
+\end{columns}
+
+\vspace{0.5em}
+\centering{\color{black!55}Prediction:} overall gap \qquad \textbf{Causal:} direct vs.\ via department
+\source{Data: P.\,J. Bickel, E.\,A. Hammel and J.\,W. O'Connell, \emph{Sex bias in graduate admissions}, Science 1975 ($n = 4{,}526$).}
+
+\note{
+  \begin{itemize}
+    \item Second question type: \textbf{mechanism and fairness}---not just
+          whether a gap exists, but \emph{how} it flows along direct vs.\
+          indirect pathways. (Tests the habit of treating one gap as one
+          effect.)
+    \item UC Berkeley graduate admissions, fall 1973: the six largest
+          departments, 4,526 applicants. The university feared a sex-bias
+          lawsuit when the aggregate numbers came out.
+    \item Overall, 44.5\% of men were admitted (1,198 of 2,691) against
+          30.4\% of women (557 of 1,835), a $-14.2$-point gap. As a predictive
+          summary that number is exact.
+    \item Read as a verdict on admissions committees: the panels discriminate
+          directly against women. Overlay 2: do they?
+  \end{itemize}
+}
+\end{frame}
+
+
+% UCB admissions, the twist: mediator / department choice
+\begin{frame}{Example 2: Women Applied to Harder Departments}
+\begin{columns}[c]
+\begin{column}{0.50\textwidth}
+  \centering
+  \only<1>{\includegraphics[width=\linewidth,height=5.25cm,keepaspectratio]{figs/out/03_ucb_mediator_1.pdf}}%
+  \only<2->{\includegraphics[width=\linewidth,height=5.25cm,keepaspectratio]{figs/out/03_ucb_mediator_2.pdf}}
+\end{column}
+\begin{column}{0.47\textwidth}
+  \begin{itemize}
+    \item<2-> 4 of 6 depts: women higher ($+1.8$\,pp)
+    \item<2-> $93\%$ of women applied to C--F
+    \item<3-> Direct: within departments
+    \item<3-> Total gap: overall table
+  \end{itemize}
+\end{column}
+\end{columns}
+\vspace{0.2em}
+\visible<4->{\takeaway{Same data, two causal questions---direct vs.\ total picks the table}}
+\source{P.\,J. Bickel, E.\,A. Hammel and J.\,W. O'Connell, \emph{Science} 1975; J. Pearl, \emph{Am.\ Stat.} 2014.}
+
+\note{
+  \begin{itemize}
+    \item Overlay 1: overall across all six departments, men 45\% vs.\ women
+          30\% ($-14.2$ points).
+    \item Overlay 2: department by department, women did \emph{better} in
+          four of six (A: 82\% vs.\ 62\%; B, D, F by 1--5 points) and
+          slightly worse in two (C, E). Controlling for department flips the
+          gap to $+1.8$ points in favour of women.
+    \item On the right: 51\% of men applied to high-admission departments A
+          and B ($>60\%$ admitted), whereas 93\% of women applied to crowded
+          departments C--F ($\leq 37\%$ admitted).
+    \item Overlay 3--4: unlike Example~1 (where stone size preceded treatment),
+          here department choice sits \emph{between} gender and admission (a
+          \emph{mediator}). Adjusting for department isolates \emph{direct}
+          committee bias ($+1.8$\,pp); leaving it out measures the
+          \emph{total} admission gap ($-14.2$\,pp, including upstream steering
+          into crowded fields). Both numbers answer real, different causal
+          questions.
+  \end{itemize}
+}
+\end{frame}
+
+
+% ============================================================ Example 3: Discovery
+% Yeast knockouts: predictive ML (Elastic-net, Lasso) vs. causal discovery (IDA)
+% Figure: figs/out/18_yeast_ida_{1,2}.pdf (generated by figs/build_figs.py)
+\begin{frame}{Example 3: Which Genes Actually Cause a Change?}
+\framesubtitle{Discovery: what causes what?}
 \begin{columns}[c]
 \begin{column}{0.56\textwidth}
   \centering
-  \begin{tikzpicture}
-    \begin{axis}[width=6.0cm,height=5.4cm,
-        xmin=0.55,xmax=2.3,xtick={1,2},xticklabels={Non-smokers,Smokers},
-        ymin=0,ymax=1.0,ytick={0,0.25,0.5,0.75,1.0},
-        yticklabels={0\%,25\%,50\%,75\%,100\%},ylabel={died within 20 years},
-        axis lines=left,clip=false,
-        legend cell align=left,
-        legend style={at={(xticklabel cs:0.5)},anchor=north,yshift=-3pt,legend columns=2,/tikz/every even column/.append style={column sep=6pt},
-          font=\footnotesize,draw=none,inner sep=2pt,row sep=-1pt},
-        tick label style={font=\footnotesize},label style={font=\footnotesize}]
-      % all women
-      \addplot[very thick,black,mark=*,mark size=2.2pt,forget plot] coordinates {(1,0.314) (2,0.239)};
-      \node[anchor=east,font=\footnotesize] at (axis cs:0.95,0.314) {31\%};
-      \node[anchor=west,font=\footnotesize] at (axis cs:2.05,0.255) {24\%};
-      % by age group; dot area ~ women
-      \begin{scope}[visible on=<2->]
-        \addplot[thick,black!40,forget plot] coordinates {(1,0.121) (2,0.182)};
-        \addplot[thick,black!40,forget plot] coordinates {(1,0.855) (2,0.857)};
-        \fill[black!40] (axis cs:1,0.121) circle (4.6pt);
-        \fill[black!40] (axis cs:2,0.182) circle (4.6pt);
-        \fill[black!40] (axis cs:1,0.855) circle (2.8pt);
-        \fill[black!40] (axis cs:2,0.857) circle (1.4pt);
-        \node[anchor=east,font=\footnotesize,text=black!60] at (axis cs:0.93,0.121) {12\%};
-        \node[anchor=east,font=\footnotesize,text=black!60] at (axis cs:0.93,0.855) {85\%};
-        \node[anchor=west,font=\footnotesize,text=black!60] at (axis cs:2.07,0.165) {18\% under 65};
-        \node[anchor=west,font=\footnotesize,text=black!60] at (axis cs:2.05,0.857) {86\% aged 65+};
-      \end{scope}
-      % legend: entries from step 2 are reserved (invisible) on step 1 so the layout does not move
-      \addlegendimage{very thick,black,mark=*,mark size=2.2pt}\addlegendentry{all women}
-      \alt<2->{\addlegendimage{thick,black!40}\addlegendentry{one age group}}
-              {\addlegendimage{thick,white}\addlegendentry{\phantom{one age group}}}
-      \alt<2->{\addlegendimage{only marks,mark=*,mark size=3pt,black!40}\addlegendentry{size: number of women}}
-              {\addlegendimage{only marks,mark=*,mark size=3pt,white}\addlegendentry{\phantom{size: number of women}}}
-    \end{axis}
-  \end{tikzpicture}
+  \only<1>{\includegraphics[width=\linewidth,height=5.05cm,keepaspectratio]{figs/out/18_yeast_ida_1.pdf}}%
+  \only<2->{\includegraphics[width=\linewidth,height=5.05cm,keepaspectratio]{figs/out/18_yeast_ida_2.pdf}}
 \end{column}
-\begin{column}{0.40\textwidth}
+\begin{column}{0.41\textwidth}
   \begin{itemize}
-    \item<2-> Under 65: smokers died more
-    \item<2-> 65 and over: about the same
-    \item<3-> Smokers were younger
-    \item<3-> A reversal: Simpson's paradox
+    \item 5,361 yeast genes, 63 samples
+    \item Truth: 234 gene deletions
+    \item Target: top 10\% of effects
+    \item<2-> \alert{Causal IDA: 33 vs.\ Lasso's 10}
   \end{itemize}
 \end{column}
 \end{columns}
-\vspace{0.6em}
-\visible<4->{\takeaway{The model answered ``who died?'', not ``what does smoking do?''}}
-\source{D.\,R. Appleton, J.\,M. French and M.\,P.\,J. Vanderpump, \emph{Ignoring a covariate: an example of Simpson's paradox}, Am.\ Stat.\ 1996; E.\,H. Simpson, JRSS-B 1951.}
+\vspace{0.2em}
+\visible<3->{\takeaway{Good predictors are not always good guides to interventions}}
+\source{M.\,H. Maathuis et al., \emph{Nat.\ Methods} 2010; data: T.\,R. Hughes et al., \emph{Cell} 2000.}
 
 \note{
   \begin{itemize}
-    \item The twist. Overlay 1: the comparison the model made, 24\% of the
-          smokers dead (139 of 582) against 31\% of the non-smokers (230 of
-          732).
-    \item Overlay 2: split by age at the survey. Under 65, smokers died
-          more often: 18.2\% vs.\ 12.1\% (97/533 vs.\ 65/539). At 65 and
-          over, both died at about the same rate: 85.7\% vs.\ 85.5\% (42/49
-          vs.\ 165/193). In the paper's seven age bands, smokers died more in
-          five, less in one, and in the oldest everyone died.
-    \item Overlay 3: the dot sizes explain it. Few of the older women smoked
-          (20\% of those 65 and over, against half of the younger ones; they
-          grew up when few women smoked), and the older women were the most
-          likely to die within 20 years. Age decides both who smokes and who
-          dies. The reversal has a name: Simpson's paradox (Simpson 1951).
-    \item Overlay 4: the model was right as a prediction: among these women,
-          smokers did die less often. It answered a seeing question, ``who
-          died?'', and we used it for a doing question, ``what does smoking
-          do?''. Adding age to the regression flips the sign (smoker: $+5.4$
-          points from additive WLS in notebook 01; population-standardized
-          adjustment in section 2 gives $+5.0$). Is adding a variable always the right move?
-          The next example says no. (Why age was the right variable: section 2,
-          ``Example 1: Why Adjusting for Age Was Right''.)
+    \item Third question type: \textbf{causal discovery}. (Tests the habit of
+          treating top predictors as causal levers.) Here you have 5,361
+          variables and want to know \emph{which} gene actually moves another
+          when knocked out.
+    \item Maathuis et al.\ (\emph{Nature Methods}, 2010) used observational
+          expression of 5,361 yeast genes across 63 wild-type cultures
+          (Hughes et al., \emph{Cell} 2000), evaluated against 234
+          single-gene deletion mutants.
+    \item Overlay 1: picking the top 50 gene pairs by predicted effect (target:
+          true top 10\% of deletion effects), random guessing gets $5 \pm 2.1$,
+          Elastic-net gets 8, and Lasso gets 10---strong predictors, barely
+          above chance for interventions.
+    \item Overlay 2: IDA, a causal method that estimates a graph from the
+          observational data first and then bounds interventional effects,
+          finds 33 of 50 ($3.3\times$ Lasso).
+    \item Caveat (previewing Part~1): a rerun on newer yeast data
+          (\texttt{appendix/08\_yeast\_knockouts.ipynb}) finds a smaller gap,
+          and in Part~1 we run causal discovery on 19 human K562 genes where
+          hidden confounders and cycles trip up simple discovery. Ranking
+          causal levers is simply a different question from ranking predictors.
   \end{itemize}
 }
 \end{frame}
 
 
-% birth weight, the setup: what a predictive model concludes (output checked by
-% check_snippets.py); the twist is the next frame
-\begin{frame}[fragile]{Example 2: Does Smoking Protect Low-Birth-Weight Babies?}
-\begin{columns}[T]
-\begin{column}{0.64\textwidth}
-\begin{lstlisting}[name=pred]
-# 3.0M US births (1991) as counts
-b = pd.read_csv("data/birthweight_1991.csv")
-low = b[b.low_weight == 1]  # condition on weight
-fit = smf.wls("died ~ smoker", data=low,
-              weights=low.n).fit()
-print((1000 * fit.params).round(1).to_string())
-\end{lstlisting}
-\begin{lstlisting}[style=output]
-Intercept    74.9
-smoker      -14.7
-\end{lstlisting}
-\end{column}
-\begin{column}{0.33\textwidth}
-  \centering
-  \predictflow[?]{Low-weight babies\\of smokers: 14.7\\fewer deaths per 1k}
-              {Smoking protects\\low-weight babies}
-\end{column}
-\end{columns}
-\source{Data: NCHS 1991 linked birth and infant death records (via NBER); see S. Hern\'andez-D\'iaz et al., AJE 2006.}
-
-\note{
-  \begin{itemize}
-    \item US births in 1991 with the mother's smoking recorded, 3.0 of 4.1
-          million (linked birth and infant death records, public from the
-          National Center for Health Statistics), aggregated to counts by
-          smoking, low birth weight ($< 2500$\,g) and infant death;
-          \texttt{data/birthweight\_1991.py}.
-    \item Babies of smokers are more often born with low birth weight, and
-          low-weight babies are the ones at risk. So compare like with like:
-          only the low-weight babies. Among them, smokers' infants die less
-          often: 60.1 vs.\ 74.9 per 1000 ($74.85 - 14.71$), relative risk 0.80
-          (Hern\'andez-D\'iaz et al.\ report 0.79).
-    \item Read as a recipe for action: smoking protects low-weight babies.
-          Overlay 2: should we believe it?
-  \end{itemize}
-}
-\end{frame}
-
-
-% birth weight, the twist: conditioning on a collider
-\begin{frame}{Example 2: Other Causes of Low Weight Are Deadlier}
+% ============================================================ Example 4: Transfer
+% Pneumonia X-rays: shortcut learning & out-of-distribution generalization (Zech 2018)
+% Figure: figs/out/19_pneumonia_ood_{1,2}.pdf (generated by figs/build_figs.py)
+\begin{frame}{Example 4: Will a Pneumonia Model Transfer to a New Hospital?}
+\framesubtitle{Transfer: will a predictor hold elsewhere?}
 \begin{columns}[c]
-\begin{column}{0.52\textwidth}
+\begin{column}{0.41\textwidth}
   \centering
-  \begin{tikzpicture}
-    \node[var] (S) at (0,0) {Smoking};
-    \node[obsvar] (L) at (2.4,1.4) {Low weight};
-    \node[var] (M) at (4.8,0) {Death};
-    \draw[cause] (S) -- (L);
-    \draw[cause] (S) -- (M);
-    \draw[cause] (L) -- (M);
-    \begin{scope}[visible on=<2->]
-      \node[latvar] (D) at (2.4,2.9) {Other causes};
-      \draw[latcause] (D) -- (L);
-      \draw[latcause] (D) to[out=0,in=90] (M);
+  \begin{tikzpicture}[scale=0.92,every node/.style={transform shape},
+                      hl/.style={line width=4pt,line cap=round,opacity=0.35}]
+    \node[var] (H) at (0,1.4) {Hospital};
+    \node[var] (P) at (-1.75,0) {Pneumonia};
+    \node[var] (I) at (1.75,0) {X-ray};
+    \begin{scope}[on background layer]
+      \draw[hl,posgreen,visible on=<2->] (P.east) -- (I.west);
+      \draw[hl,mred,visible on=<2->] (P.north) -- (H.west) -- (H.east) -- (I.north);
     \end{scope}
-    \node[ann,font=\scriptsize] at (1.3,-0.75) {grey: selected};
-    \node[ann,font=\scriptsize,visible on=<2->] at (3.5,-0.75) {dashed: unrecorded};
+    \draw[cause] (H) -- (P); \draw[cause] (H) -- (I); \draw[cause] (P) -- (I);
+    \node[ann,font=\footnotesize,text=posgreen,below=3pt,visible on=<2->] at ($(P)!0.5!(I)$) {lungs};
+    \node[ann,font=\footnotesize,text=mred,anchor=south,visible on=<2->] at ([yshift=0.06cm]H.north) {shortcut};
   \end{tikzpicture}
-\end{column}
-\begin{column}{0.44\textwidth}
+  \par\vspace{0.5em}
   \begin{itemize}
-    \item All babies: smokers' die more
-    \item<2-> Low weight has other causes
-    \item<2-> Other causes are deadlier
+    \item Two sites: 34\% vs.\ 1\% positive
+    \item CNN detects hospital ($>99\%$)
+    \item<2-> One site: no shortcut
   \end{itemize}
 \end{column}
-\end{columns}
-\vspace{0.6em}
-\visible<3->{\takeaway{Adjusting fixed Example 1; here it creates the bias}}
-\source{S. Hern\'andez-D\'iaz, E.\,F. Schisterman, M.\,A. Hern\'an, \emph{The birth weight ``paradox'' uncovered?}, AJE 2006; data: NCHS 1991 linked births (via NBER).}
-
-\note{
-  \begin{itemize}
-    \item The twist. Across all babies, smokers' infants die more often:
-          11.9 vs.\ 7.7 deaths per 1000, relative risk 1.54 (notebook 01; this
-          removes the collider bias, though it still does not adjust for
-          maternal confounders such as age or income).
-    \item The model compared only low-weight babies; the shaded node is that
-          selection. Overlay 2: a baby can be small because the mother
-          smoked, or for other reasons: birth defects, malnutrition,
-          infection, most of them unrecorded (dashed: not in the data). They
-          are far more often fatal. A low-weight baby of a non-smoker is more
-          likely to have one of those other, deadlier causes.
-    \item Overlay 3: low birth weight is both a mediator and a common effect
-          (a \emph{collider}) of smoking and the other causes. Subsetting to
-          low weight blocks the mediated path and opens the collider path,
-          making smoking look protective. (Even adding \texttt{low\_weight}
-          to an OLS regression shrinks the gap from $+4.2$ to $+0.8$ per 1k.)
-    \item Overlay 3: Whickham needed age in the comparison; here putting
-          weight in creates the bias. Both look like ``compare like with
-          like''. What decides? Leave it open: section 2 answers it (``The
-          Same Move, Opposite Verdicts'').
-  \end{itemize}
-}
-\end{frame}
-
-
-% toss, the setup: what a predictive model concludes (output checked by
-% check_snippets.py); the twist is the next frame
-\begin{frame}[fragile]{Example 3: Should the Toss Winner Field First?}
-\begin{columns}[T]
-\begin{column}{0.64\textwidth}
-\begin{lstlisting}[name=pred]
-# IPL 2008-2026; won: did the toss winner win?
-t = pd.read_csv("data/ipl_matches.csv")
-fit = smf.ols("won ~ decision", data=t).fit()
-print(fit.params.round(3).to_string())
-print(f"p = {fit.pvalues['decision[T.field]']:.3f}")
-\end{lstlisting}
-\begin{lstlisting}[style=output]
-Intercept            0.453
-decision[T.field]    0.093
-p = 0.002
-\end{lstlisting}
-\end{column}
-\begin{column}{0.33\textwidth}
+\begin{column}{0.56\textwidth}
   \centering
-  \predictflow[?]{Fielding first:\\win rate 9.3 points\\higher}
-              {Always choose\\to field}
+  \only<1>{\includegraphics[width=\linewidth,height=5.00cm,keepaspectratio]{figs/out/19_pneumonia_ood_1.pdf}}%
+  \only<2->{\includegraphics[width=\linewidth,height=5.00cm,keepaspectratio]{figs/out/19_pneumonia_ood_2.pdf}}
 \end{column}
 \end{columns}
-\source{Cricsheet IPL match data (cricsheet.org): 1,218 matches with an outright winner, 2008--2026.}
+\vspace{0.2em}
+\visible<3->{\takeaway{A shortcut inflates pooled AUC; a new hospital removes it}}
+\source{J.\,R. Zech et al., \emph{PLOS Med.} 2018 (Mount Sinai, NIH, and Indiana Univ.\ chest X-rays).}
 
 \note{
   \begin{itemize}
-    \item Cricket: the toss winner chooses to bat or to field first.
-          Cricsheet, IPL 2008--2026: toss winners who fielded won 443 of 810
-          (54.7\%); those who batted won 185 of 408 (45.3\%). Significant at
-          $p = 0.002$.
-    \item Read as a recipe for action: always choose to field. Overlay 2:
-          should we believe it?
+    \item Fourth question type: \textbf{transfer / robustness}---even if you
+          \emph{only} care about prediction! (Tests the habit that high
+          held-out AUC guarantees generalization.)
+    \item Zech et al.\ (\emph{PLOS Medicine}, 2018) trained a CNN to detect
+          pneumonia on chest X-rays pooled from Mount Sinai (34\% pneumonia)
+          and the NIH Clinical Center (1\%).
+    \item Overlay 1: on pooled held-out test X-rays, AUC is 0.93 (accurate on
+          that predictive question). At a third hospital (Indiana University),
+          AUC drops to 0.82.
+    \item Overlay 2: ranking patients by their hospital's base rate alone---
+          ignoring the X-ray---already scores AUC 0.86, and a CNN spots the
+          hospital from the X-ray with $>99\%$ accuracy. Inside either training
+          hospital alone, the CNN scored only 0.73 (NIH) and 0.81 (Mount
+          Sinai)---matching the new site.
+    \item In the graph, \texttt{Hospital} points into both \texttt{Pneumonia}
+          and \texttt{X-ray}. Section~2 names that shortcut a \emph{back-door
+          path}. (Full out-of-distribution training is beyond today's scope,
+          but diagnosing the shortcut uses the exact same causal-graph tool.)
   \end{itemize}
 }
 \end{frame}
-
-
-% toss, the twist: the toss is randomized, the choice after it is not
-\begin{frame}{Example 3: The Toss Is Random; the Choice Is Not}
-\centering
-\begin{tikzpicture}
-  % left: the toss is randomized
-  \draw[panel] (0,0) rectangle (6.6,4.2);
-  \node[font=\bfseries] at (3.3,3.8) {Winning the toss};
-  \node[var] (Ts) at (1.3,1.9) {Toss won};
-  \node[var] (Mw) at (5.3,1.9) {Match won};
-  \node[latvar] (St) at (3.3,3.0) {Team strength};
-  \draw[latcause] (St) -- (Mw);
-  \draw[cause] (Ts) -- node[above,font=\large\bfseries,mred]{?} (Mw);
-  \node[ann,font=\footnotesize] at (1.3,1.25) {coin flip};
-  \node[font=\small] at (3.3,0.75) {toss winners won \textbf{51.6\%}};
-  \node[font=\small\bfseries,text=posgreen] at (3.3,0.3) {a causal comparison};
-  % right: the decision is chosen
-  \begin{scope}[visible on=<2->]
-    \draw[panel] (7.2,0) rectangle (13.8,4.2);
-    \node[font=\bfseries] at (10.5,3.8) {Choosing to field first};
-    \node[var] (Bf) at (8.5,1.9) {Field first};
-    \node[var] (Mw2) at (12.5,1.9) {Match won};
-    \node[latvar] (Dw) at (10.5,3.0) {Team strength};
-    \draw[latcause] (Dw) -- (Bf);
-    \draw[latcause] (Dw) -- (Mw2);
-    \draw[cause] (Bf) -- node[below,font=\large\bfseries,mred]{?} (Mw2);
-    \node[font=\small] at (10.5,0.75) {fielders won \textbf{9.3} points more};
-    \node[font=\small\bfseries,text=mred] at (10.5,0.3) {bat vs.\ field: confounded};
-  \end{scope}
-\end{tikzpicture}
-
-\vspace{0.8em}
-\visible<3->{\takeaway{Only the coin points into the toss; unrecorded team factors also point into the choice}}
-
-\source{Cricsheet IPL match data (cricsheet.org): 1,218 matches with an outright winner, 2008--2026 (computed in \texttt{data/ipl\_toss.py} and the previous slide).}
-\note{
-  \begin{itemize}
-    \item The twist. The toss is decided by a coin, so nothing else
-          influences who wins it. Comparing toss winners and losers is a
-          fair, causal comparison: a natural randomized experiment. Toss
-          winners won 628 of 1,218 matches with an outright winner (no tie or
-          no result), 51.6\% (SE 1.4 points, $p = 0.29$).
-    \item Overlay 2: the captain's choice to bat or field is not random
-          (66.5\% chose to field, up from 47\% in 2009--2013 to 78\% in
-          2022--2026). An asymmetric team-level factor such as relative team
-          strength (stronger teams both win more often and may prefer to
-          chase) points into both the choice and the outcome---confounding
-          the comparison. (Symmetric match conditions like dew or pitch
-          affect both teams equally and cannot by themselves bias the toss
-          winner's fielding gap upward; in fact, chasing won 54.7\% whether
-          the toss winner fielded or batted. Note also that when 66.5\%
-          choose to field, a $+9.3$-point fielding advantage is consistent
-          with a 51.5\% toss-winner win rate.)
-    \item Overlay 3: ``confounded'' means mixed with a common cause; these
-          data cannot separate the choice from team strength. Only a
-          randomized choice could tell. Preview of two datasets we use
-          later: the marketing emails were randomized, like the toss;
-          education, in the income data, was chosen, like the decision to
-          field. Section 2 returns to the coin as graph surgery.
-  \end{itemize}
-}
-\end{frame}
-
-

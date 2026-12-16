@@ -1,205 +1,82 @@
-% 2_unknown_graphs.tex -- Section 1: When Prediction Misleads, part 2: when the causes
-% are unknown (0:00-0:20). No \section of its own: the outline is compressed.
+% 2_unknown_graphs.tex -- Section 1: When Prediction Misleads, part 2 (0:00-0:20)
+% No \section of its own. Closes Section 1 by contrasting, for each of the four
+% examples, the predictive question the model answered with the causal question we
+% asked, then launches Notebook 01.
 % Included from main.tex via \input.
-% Gene regulation: K562 Perturb-seq (Example 4). Cut on 2026-12-11 (now in
-% sections/cut_for_length.tex): RPS6/RPL5 direction, yeast knockouts (Maathuis et al.
-% 2010), the pneumonia model (Zech et al. 2018). (The Sachs signalling proteins are
-% introduced in section 7; their slide is in cut_for_length.tex.)
-% Numbers: data/k562_knockouts.py.
 
 
-\begin{frame}{Example 4: Which Gene Regulates Which?}
-\begin{columns}[c]
-\begin{column}{0.48\textwidth}
-  \centering
-  \begin{tikzpicture}
-    \node[var] (A1) at (0,3.4) {TPX2};
-    \node[var] (B1) at (3.4,3.4) {NUF2};
-    \draw[cause] (A1) -- (B1);
-    \node[var] (A2) at (0,2.1) {TPX2};
-    \node[var] (B2) at (3.4,2.1) {NUF2};
-    \draw[cause] (B2) -- (A2);
-    \node[var] (A3) at (0,0) {TPX2};
-    \node[var] (B3) at (3.4,0) {NUF2};
-    \node[latvar] (U3) at (1.7,0.95) {?};
-    \draw[latcause] (U3) -- (A3);
-    \draw[latcause] (U3) -- (B3);
-    \node[ann] at (1.7,-0.75) {$r = 0.27$ in all three};
-  \end{tikzpicture}
-\end{column}
-\begin{column}{0.48\textwidth}
-  \begin{itemize}
-    \item Perturb-seq: 622 genes, 163k cells
-    \item 193,131 gene pairs
-    \item Interactions largely unknown
-    \item Each gene knocked down in turn
-  \end{itemize}
-\end{column}
-\end{columns}
-\vspace{0.6em}
-\visible<2->{\takeaway{For most gene pairs, nobody knows which graph is true}}
-\source{Perturb-seq: J.\,M. Replogle et al., Cell 2022; subset from CausalBench (M. Chevalley et al., Commun.\ Biol.\ 2025), in \texttt{pgmpy.datasets}.}
+% after the four examples: the question each model answered vs. the one we asked
+\begin{frame}{Predictive vs.\ Causal Questions}
+\centering
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{@{}llll@{}}
+  \toprule
+  & & {\color{black!55}\textbf{Prediction}} & \uncover<2->{\textbf{Causal}} \\
+  & & {\color{black!55}(the model answered)} & \uncover<2->{(we asked)} \\
+  \midrule
+  \textbf{Intervention} & Kidney stones &
+    {\color{black!55}Who recovered?} & \uncover<2->{What if we assign A vs.\ B?} \\
+  \textbf{Mechanism} & Berkeley &
+    {\color{black!55}Are women admitted less?} & \uncover<2->{Direct, or via department?} \\
+  \textbf{Discovery} & Yeast genes &
+    {\color{black!55}Which genes predict it?} & \uncover<2->{Which deletion changes it?} \\
+  \textbf{Transfer} & Pneumonia &
+    {\color{black!55}Who has pneumonia here?} & \uncover<2->{Will it hold at a new hospital?} \\
+  \bottomrule
+\end{tabular}
+
+\vspace{1.2em}
+\visible<3->{\takeaway{Every model predicted well; every question asked about a changed world}}
 
 \note{
   \begin{itemize}
-    \item Data: the essential-gene Perturb-seq screen in K562 (a leukaemia
-          cell line). Each cell gets CRISPRi guides that repress one gene, and its
-          whole transcriptome is read. The CausalBench subset has 622 genes
-          and 162,751 cells: 10,691 unperturbed (non-targeting), 118,787 with
-          one of the 622 genes knocked down, and the rest with a knockdown of
-          a gene outside the 622. CausalBench keeps only knockdown cells in
-          which the target fell at or below the 10th percentile of control
-          cells (0 for TPX2), so every kept knockdown took by construction. It loads with
-          \texttt{load\_dataset("causalbench\_k562")}.
-    \item In the Whickham survey or the birth weights we could guess the hidden
-          variable. Here, nobody can draw the graph: 622 genes give 193,131
-          pairs, and for most of them the biology is unknown.
-    \item TPX2 and NUF2 are correlated ($r = 0.27$ on the \texttt{log1p}
-          scale in unperturbed cells).
-          The three graphs fit that equally well, so unperturbed cells cannot
-          choose between them. Can anything? The next two slides.
-  \end{itemize}
-}
-\end{frame}
-
-% predictive analysis of the example above (output checked by check_snippets.py)
-% TPX2, the setup: what a predictive model concludes; the twist is the next frame
-\begin{frame}[fragile]{Example 4: Will Knocking Down TPX2 Lower NUF2?}
-\begin{columns}[T]
-\begin{column}{0.64\textwidth}
-\begin{lstlisting}[name=pred]
-# one row per cell: normalized TPX2 and NUF2
-g = pd.read_csv("data/k562_tpx2_nuf2.csv")
-ctrl = g[g.knockdown == "none"]  # unperturbed
-fit = smf.ols("NUF2 ~ I(TPX2 > 0)", data=ctrl).fit()
-no_tpx2 = fit.params["Intercept"]  # if TPX2 = 0
-drop = no_tpx2 / ctrl.NUF2.mean() - 1
-print(f"NUF2 without TPX2: {drop:+.0%}")
-\end{lstlisting}
-\begin{lstlisting}[style=output]
-NUF2 without TPX2: -45%
-\end{lstlisting}
-\end{column}
-\begin{column}{0.33\textwidth}
-  \centering
-  \predictflow[?]{No TPX2\\$\Rightarrow$ 45\% less\\NUF2}
-              {Target TPX2\\to lower NUF2}
-\end{column}
-\end{columns}
-\source{Data: Replogle et al.\ 2022 via CausalBench, 10,691 unperturbed K562 cells.}
-
-\note{
-  \begin{itemize}
-    \item Normalized counts of the two genes, one row per cell
-          (\texttt{data/k562\_tpx2\_nuf2.csv}). The intercept of the
-          regression on the indicator \texttt{TPX2 > 0} is the mean NUF2 in
-          cells without TPX2. A plain linear regression on TPX2 gives a
-          similar answer ($-42\%$).
-    \item Any predictive model trained on unperturbed cells learns that TPX2
-          predicts NUF2. The link is weak (the regression explains under 2\% of
-          NUF2's variance) but far from chance ($t = 13.7$ over 10,691 cells).
-    \item Read as a recipe for action: to lower NUF2, target TPX2.
-          Overlay 2: should we believe it?
+    \item Overlay 1: the question each model answered---and answered
+          correctly. None of the four models has a bug; each estimates
+          $P(Y \mid X)$ accurately for the data it was trained on.
+    \item Overlay 2: the question we actually wanted answered. Kidney stones:
+          assigning a treatment overrides how doctors chose it. Berkeley:
+          one overall gap mixes the direct path with the path through
+          department choice. Yeast: the best predictors of a gene are not the
+          genes that move it when deleted. Pneumonia: a new hospital removes
+          the shortcut the model leaned on.
+    \item Overlay 3: the opening recap said predictive ML works when the world stays
+          put. In every example the world changed---we act, we ask about one
+          path, we delete a gene, we move hospitals. Causal inference does not
+          replace prediction; it answers the questions where $P(Y \mid X)$
+          stops being enough. (You do not need to cause rain to carry an
+          umbrella.)
+    \item Scope: transfer is concept only today (full out-of-distribution
+          training is beyond the workshop's code). Interventions and
+          mechanisms run through Section~2 and Part~2, discovery through
+          Part~1. Next, a short hands-on exercise, then Section~2 names the
+          difference formally with Pearl's ladder.
   \end{itemize}
 }
 \end{frame}
 
 
-\begin{frame}{Example 4: Correlated Genes Without a Causal Link}
-\begin{columns}[c]
-\begin{column}{0.5\textwidth}
-  \centering
-  % data: data/k562_seedo.dat (data/k562_knockouts.py)
-  \begin{tikzpicture}
-    \begin{axis}[width=6.3cm,height=5.2cm,ybar,bar width=1.2cm,bar shift=0pt,
-        ymin=-55,ymax=8,ytick={-40,-20,0},axis lines=left,
-        ylabel={Change in NUF2 (\%)},
-        symbolic x coords={See,Do},xtick={See,Do},enlarge x limits=0.5,
-        xticklabels={No TPX2\\detected,TPX2\\knocked down},
-        xticklabel style={align=center}]
-      \addplot[fill=black!30,draw=black!55] coordinates {(See,-45)};
-      \addplot[visible on=<2->,fill=posgreen!55,draw=posgreen] coordinates {(Do,-2)};
-      \draw[dashed,black!60] ({rel axis cs:0,0} |- {axis cs:See,0})
-        -- ({rel axis cs:1,0} |- {axis cs:See,0});
-      \node[anchor=north] at (axis cs:See,-45) {$-45\%$};
-      \node[visible on=<2->,anchor=north] at (axis cs:Do,-2) {$-2\%$};
-    \end{axis}
-  \end{tikzpicture}
-\end{column}
-\begin{column}{0.46\textwidth}
-  \centering
-  \begin{tikzpicture}[visible on=<3->]
-    \node[var] (A) at (0,0) {TPX2};
-    \node[var] (B) at (3.2,0) {NUF2};
-    \node[latvar] (U) at (1.6,1.2) {Cell cycle};
-    \draw[latcause] (U) -- (A);
-    \draw[latcause] (U) -- (B);
-  \end{tikzpicture}
-
-  \vspace{0.8em}
-  \begin{itemize}
-    \item Seeing: cells without TPX2
-    \item<2-> Doing: TPX2 knocked down
-    \item<2-> Reverse: NUF2 down, TPX2 $+3\%$
-    \item<3-> Common cause: cell-cycle phase
-  \end{itemize}
-\end{column}
-\end{columns}
-\vspace{0.6em}
-\visible<4->{\takeaway{Only the knockdowns could choose: a common cause, no arrow}}
-\source{Data: Replogle et al.\ 2022 via CausalBench; computed in \texttt{data/k562\_knockouts.py}.}
-
-\note{
-  \begin{itemize}
-    \item The twist. Seeing, what the model learned: among unperturbed
-          cells, the 14\% with no TPX2 detected have 45\% less NUF2 than
-          average.
-    \item Doing: in the 212 cells where TPX2 is knocked down (TPX2 $-100\%$),
-          NUF2 changes by only $-2\%$ on normalized counts ($t = -0.7$ on the
-          \texttt{log1p} scale). The reverse also holds:
-          knocking down NUF2 (404 cells) changes TPX2 by $+3\%$ on counts
-          ($t = -1.0$ on log scale), although seeing suggests $-20\%$. That
-          rules out any large causal effect between the two.
-    \item Neither gene drives the other. Both are mitosis genes: in the cells
-          without TPX2, every other G2/M gene is 28--60\% lower, S-phase
-          genes are not lower, and the median gene changes by $-3\%$. These
-          are mostly cells not in G2/M.
-    \item The cell cycle is a known hidden confounder in single-cell data
-          (Buettner et al., Nat.\ Biotechnol.\ 2015; G2/M and S genes from
-          Tirosh et al., Science 2016). Section 2 (``Example 4: A Proxy Cannot
-          Shut the Back Door'') shows why comparing within a stand-in for the
-          phase is not enough.
-  \end{itemize}
-}
-\end{frame}
-
-
-% end of section 1: notebooks/src/01_when_prediction_misleads.py (sections 1-4 = Examples 1-4)
+% end of section 1: notebooks/src/01_when_prediction_misleads.py
 \begin{frame}{Hands-On: When Prediction Misleads}
 \centering
 \handson{01\_when\_prediction\_misleads.ipynb}{
-  \item Now (\S0--1): setup check; smoking and death, add age group
-  \item Later (\S2): birth weight, drop the conditioning on weight
-  \item Later (\S3): test the toss against 50\%
-  \item Later (\S4): test the TPX2 prediction on knockdown cells
+  \item Now (\S0--1): setup check; kidney stones (add stone size)
+  \item Later (\S2): UCB admissions (direct vs.\ total effect)
+  \item Optional: \texttt{appendix/08\_yeast\_knockouts} \& \texttt{09\_pneumonia\_hospital}
 }
 
 \note{
   \begin{itemize}
-    \item Notebook 01 repeats the code of every predictive slide, then asks
-          for a one-line change: add age group (Whickham), drop the
-          conditioning on birth weight, test the toss against 50\%, test the
-          TPX2 prediction on the knockdown cells.
-    \item Do only the smoking exercise live (about 3 minutes): with age
-          group in the regression, the smoker coefficient goes from $-0.075$
-          to $+0.054$. Section 0 checks the environment (pandas,
-          statsmodels, scikit-learn and a recent enough pgmpy), so broken
-          installs show up before the pgmpy notebooks.
-    \item Sections 2--4 are take-home. Silencing TPX2 removes it from every
-          cell but moves NUF2 by $-2\%$ (predicted $-45\%$); silencing NUF2
-          moves TPX2 by $+3\%$ (predicted $-20\%$).
-    \item Each example has a worked case study in \texttt{appendix/}, as do
-          the cut ones (Cage, Berkeley, hormone therapy, yeast, pneumonia).
+    \item Notebook 01 reproduces the code of Examples~1 and~2, then asks for
+          a one-line change on each: add stone size (Kidney stones) and add
+          department (UCB admissions).
+    \item Do only the kidney-stones exercise live (about 3 minutes): adding
+          \texttt{size} flips \texttt{treatment[T.B]} from $+0.046$ to
+          $-0.054$ (open surgery A wins by 5.4 points). Section~0 checks the
+          environment and pre-caches the \texttt{pgmpy} datasets used later.
+    \item Section~2 (UCB admissions) is take-home. Examples~3 and~4 also have
+          full worked notebooks in \texttt{appendix/} (yeast knockouts and
+          chest X-ray pneumonia), and the birth-weight paradox joins us in
+          Notebook~02 when we ask why ``just add features'' can backfire.
   \end{itemize}
 }
 \end{frame}

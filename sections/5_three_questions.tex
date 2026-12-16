@@ -76,6 +76,7 @@ All three ask: \alert{what happens if we intervene?}\\[2pt]
   Treatment    & Email (randomized) & Gene knockdown  & Education \\
   Outcome      & Visit, purchase    & Gene expression & Income $>$ 50K \\
   Ground truth & \textcolor{posgreen}{Experiment} & \textcolor{posgreen}{Knockdowns} & \textcolor{mred}{None} \\
+  Role         & Part 2 benchmark   & Discovery \& Fitting & Parts 1 \& 2 \\
   \bottomrule
 \end{tabular}
 \source{K. Hillstrom, \emph{The MineThatData E-Mail Analytics and Data Mining Challenge}, 2008; Replogle et al., \emph{Cell} 2022 (via CausalBench); Becker and Kohavi, \emph{Adult}, UCI ML Repository, 1996.}
@@ -87,9 +88,9 @@ All three ask: \alert{what happens if we intervene?}\\[2pt]
           men's email, a women's email, or no email; visits, purchases and
           spend over two weeks. We mostly use the website visit as the
           outcome: purchases are rare (about 1\%), so their effect is noisy.
-    \item K562 Perturb-seq, the data of the gene example at the start: single cells with one gene knocked down each, plus 10,691
+    \item K562 Perturb-seq: single cells with one gene knocked down each, plus 10,691
           unperturbed control cells. The notebooks use an extract of 19 genes
-          (15,204 cells).
+          (15,204 cells); it drives our Discovery and Fitting blocks in Part 1.
     \item UCI Adult: 1994 US census extract; education, occupation,
           demographics, and whether income exceeds 50K. No experiment, so no
           ground truth.

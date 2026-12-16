@@ -30,6 +30,7 @@ SLIDE_SECTIONS = ["5_", "6_"]
 
 CELLS = [
     code('''
+        import matplotlib.pyplot as plt
         import numpy as np
         import pandas as pd
 
@@ -200,6 +201,12 @@ CELLS = [
         share = income.groupby("Education").Income.mean()
         print(share.round(3).to_string())
         print(f"high-school graduates (9): {share[9]:.0%}; bachelor (13): {share[13]:.0%}; doctorate (16): {share[16]:.0%}")
+        fig, ax = plt.subplots(figsize=(6.0, 2.6))
+        ax.plot(share.index, share, "o-", color="#2563EB", lw=2)
+        ax.set(xticks=[1, 4, 9, 13, 16], xticklabels=["1", "4", "HS 9", "BA 13", "16"],
+               xlabel="Education level", ylabel="P(Income > $50K)", title="Observed share earning > $50K (not causal)")
+        ax.spines[["top", "right"]].set_visible(False)
+        fig.tight_layout()
         ''',
         """The share rises from 0% (preschool) and 16% for high-school graduates
         (level 9) to 41% with a bachelor's degree (13) and 74% with a doctorate

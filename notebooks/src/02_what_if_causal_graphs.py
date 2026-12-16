@@ -1,34 +1,37 @@
-"""Notebook 02 (sections 3 and 4, Answering "What If?" with Causal Graphs).
+"""Notebook 02 (sections 3_ and 4_, Answering "What If?" with Causal Graphs).
 
-In the order of the slides (reworked 2026-12-11 around what a graph can do): the claims
-of the income graph; the Whickham tables written into pgmpy, the tables as a simulator
-(from the slide), seeing versus doing (from the slide), graph surgery with pgmpy, which
-answers Example 1; why adjusting for age was right (a back door) and restricting to
-small babies wrong (a collider, simulated and in the 1991 births); d-separation on the
-income graph; the TPX2-NUF2 fork measured through a proxy, and Fisher's hidden gene.
+In the order of the slides: the claims of the income graph; the kidney-stone tables
+written into pgmpy, the tables as a simulator (from the slide), seeing versus doing
+(from the slide), graph surgery with pgmpy (answering Example 1); why adjusting for
+stone size was right (a fork / back door) and restricting to small babies wrong (a
+collider, simulated and in 1991 births); d-separation on the income graph; why 8
+recorded proxies could not shut the back door in hormone therapy (NHANES vs. WHI
+RCT); and Fisher's hidden-gene simulation.
 """
 from _cells import code, exercise, md, slide
 
 TITLE = 'Answering "What If?" with Causal Graphs'
 ABOUT = """
 A causal graph is a model of how the data were generated. In the order of the slides,
-this notebook lists the claims of the income graph, gives each arrow of the smoking
-graph (the Whickham survey) its strength with one table per node, runs the tables as a
-program, and intervenes, in the program and with pgmpy's do-operator: that answers
-Example 1. Then it shows why adjusting for age was right and restricting to small
+this notebook lists the claims of the income graph, gives each arrow of the kidney-stone
+graph (Charig et al., *BMJ* 1986) its strength with one table per node, runs the tables
+as a program, and intervenes—in the program and with pgmpy's do-operator—answering
+Example 1. Then it shows why adjusting for stone size was right and restricting to small
 babies wrong (a back door and a collider), reads paths with $d$-separation, and ends
-with common causes measured badly (genes) or not at all (Fisher's gene). Live in the
-session (about 8 minutes): sections 1, 5 and 8; section 5 needs sections 2-4 run first.
-The rest is take-home (about 30 minutes).
+with real-world proxy failure (NHANES hormone therapy vs. the WHI randomized trial) and
+Fisher's hidden gene. Live in the session (about 8 minutes): sections 1, 5 and 8;
+section 5 needs sections 2-3 run first. The rest is take-home (about 25 minutes).
 """
 SLIDE_SECTIONS = ["3_", "4_"]
 
 CELLS = [
     code('''
+        import matplotlib.pyplot as plt
         import numpy as np
         import pandas as pd
+        import statsmodels.api as sm
+        import statsmodels.formula.api as smf
         from pgmpy.base import DAG
-        from pgmpy.ci_tests import Pearsonr
         from pgmpy.factors.discrete import TabularCPD
         from pgmpy.inference import CausalInference, VariableElimination
         from pgmpy.models import DiscreteBayesianNetwork
@@ -55,218 +58,230 @@ CELLS = [
     md("""
         ## 2. Quantifying the arrows: one table per node *(take-home; run sections 2-3 before section 5)*
 
-        Section 1 used only the shape of a graph. Each arrow also has a
-        strength: one table per node, its distribution given its parents. These are
-        the tables of the smoking graph from the slides (Age $\\rightarrow$ Smoking,
-        Age $\\rightarrow$ Death, Smoking $\\rightarrow$ Death), from the 1,314 women of
-        the Whickham survey (Appleton et al., *The American Statistician* 1996): for
-        example 533 of the 1,072 women under 65 smoked, so
-        $P(S{=}1 \\mid \\text{under 65}) = .497$. Here we write them into pgmpy by
-        hand; notebook 05 learns them from the data. A `TabularCPD` has one column per
-        combination of the parents' states.
+        Section 1 used only the shape of a graph. Each arrow also has a strength:
+        one table per node, its distribution given its parents. These are the tables
+        of the kidney-stone graph from the slides (Stone size $\\rightarrow$ Treatment,
+        Stone size $\\rightarrow$ Success, Treatment $\\rightarrow$ Success), from the
+        700 patients of Charig et al. (*BMJ* 1986; Julious and Mullee, *BMJ* 1994):
+        for example 263 of the 343 large-stone patients got open surgery `A`, so
+        $P(T{=}A \\mid \\text{large}) = .767$. Here we write them into pgmpy by hand;
+        notebook 05 learns them from the data.
     """),
     code('''
-        ages = {"age": ["18-64", "65+"]}
-        p_age = TabularCPD("age", 2, [[0.816], [0.184]], state_names=ages)
-        p_smoker = TabularCPD("smoker", 2, [[0.503, 0.798],     # smoker = 0, by age
-                                            [0.497, 0.202]],    # smoker = 1
-                              evidence=["age"], evidence_card=[2],
-                              state_names={"smoker": [0, 1], **ages})
-        p_died = TabularCPD("died", 2, [[0.879, 0.818, 0.145, 0.143],    # died = 0
-                                        [0.121, 0.182, 0.855, 0.857]],   # died = 1
-                            evidence=["age", "smoker"], evidence_card=[2, 2],
-                            state_names={"died": [0, 1], "smoker": [0, 1], **ages})
+        sizes = {"size": ["small", "large"]}
+        p_size = TabularCPD("size", 2, [[0.510], [0.490]], state_names=sizes)
+        p_treat = TabularCPD("treatment", 2, [[0.244, 0.767],    # A (open surgery)
+                                              [0.756, 0.233]],   # B (small puncture)
+                             evidence=["size"], evidence_card=[2],
+                             state_names={"treatment": ["A", "B"], **sizes})
+        p_succ = TabularCPD("success", 2, [[0.069, 0.133, 0.270, 0.312],   # success = 0
+                                           [0.931, 0.867, 0.730, 0.688]],  # success = 1
+                            evidence=["size", "treatment"], evidence_card=[2, 2],
+                            state_names={"success": [0, 1], "treatment": ["A", "B"], **sizes})
 
-        whickham = DiscreteBayesianNetwork(
-            [("age", "smoker"), ("age", "died"), ("smoker", "died")])
-        whickham.add_cpds(p_age, p_smoker, p_died)
-        for node in ["age", "smoker", "died"]:
-            print(whickham.get_cpds(node).to_dataframe(), end="\\n\\n")
+        kidney = DiscreteBayesianNetwork(
+            [("size", "treatment"), ("size", "success"), ("treatment", "success")])
+        kidney.add_cpds(p_size, p_treat, p_succ)
+        for node in ["size", "treatment", "success"]:
+            print(kidney.get_cpds(node).to_dataframe(), end="\\n\\n")
     '''),
     exercise(
-        """Multiply the three tables to get $P(A{=}\\text{18-64}, S{=}1, D{=}1)$
-        (a smoker under 65 who died) and compare it with the share of such women in
-        the data (97 of 1,314). Use `whickham.get_cpds(node).get_value(**state)`.""",
+        """Multiply the three tables to get $P(Z{=}\\text{large}, T{=}A, R{=}1)$
+        (a large-stone patient who got open surgery and recovered) and compare it
+        with the share of such patients in the data (192 of 700). Use
+        `kidney.get_cpds(node).get_value(**state)`.""",
         '''
-        cpd = {node: whickham.get_cpds(node) for node in ["age", "smoker", "died"]}
-        print(f"share in the data: {97 / 1314:.4f}")
-        # Exercise: P(18-64) * P(smoker | 18-64) * P(died | 18-64, smoker)
+        cpd = {node: kidney.get_cpds(node) for node in ["size", "treatment", "success"]}
+        print(f"share in the data: {192 / 700:.4f}")
+        # Exercise: P(large) * P(A | large) * P(success = 1 | large, A)
         ''',
         '''
-        cpd = {node: whickham.get_cpds(node) for node in ["age", "smoker", "died"]}
-        print(f"share in the data: {97 / 1314:.4f}")
-        product = (cpd["age"].get_value(age="18-64")
-                   * cpd["smoker"].get_value(smoker=1, age="18-64")
-                   * cpd["died"].get_value(died=1, age="18-64", smoker=1))
+        cpd = {node: kidney.get_cpds(node) for node in ["size", "treatment", "success"]}
+        print(f"share in the data: {192 / 700:.4f}")
+        product = (cpd["size"].get_value(size="large")
+                   * cpd["treatment"].get_value(treatment="A", size="large")
+                   * cpd["success"].get_value(success=1, size="large", treatment="A"))
         print(f"product of tables: {product:.4f}")
         ''',
-        """Both are 0.0738: the three tables hold everything in the joint
-        distribution, $P(A, S, D) = P(A)\\, P(S \\mid A)\\, P(D \\mid A, S)$ (the causal
-        Markov condition). With all three arrows present on three binary nodes, that
-        saves nothing (7 numbers either way); with many variables and few parents each,
+        """Both are 0.274: the three tables hold everything in the joint distribution,
+        $P(Z, T, R) = P(Z)\\, P(T \\mid Z)\\, P(R \\mid Z, T)$ (the causal Markov
+        condition). With all three arrows present on three binary nodes, that saves
+        nothing (7 numbers either way); with many variables and few parents each,
         the tables are far smaller than the joint table."""),
 
     md("""
         ## 3. A causal graph is a simulator *(take-home; run before section 5)*
 
         The graph with its tables is a recipe: one line per node, parents first, with
-        the probabilities of the tables above. The formula for `died` reproduces the
-        four death rates of the last table. The code is the slide's:
+        the probabilities of the tables above. The formula for `ok` reproduces the
+        four recovery rates of the last table. The code is the slide's:
     """),
     slide("3_", "A Causal Graph Is a Simulator"),
     md("""
-        Simpson's paradox comes back: smokers die less often overall (0.24 vs 0.31),
-        although they die more often under 65 and as often at 65 and over. Nothing in
-        the code is paradoxical: the smokers were mostly the younger women.
+        Simpson's paradox comes back: open surgery (A) succeeds less often overall
+        (0.78 vs 0.83), although it beats puncture (B) for both small and large
+        stones. Nothing in the code is paradoxical: open surgery got mostly large
+        stones.
     """),
 
     md("""
         ## 4. Seeing filters, doing rewrites *(take-home)*
 
-        *Seeing* keeps the rows of the smokers. *Doing* replaces the smoking line, so
-        everyone smokes, and reruns the rest unchanged (the code on the slide):
+        *Seeing* keeps the rows of patients who actually received open surgery.
+        *Doing* replaces the treatment line, so everyone gets open surgery, and
+        reruns the rest unchanged (the code on the slide):
     """),
     slide("3_", "Seeing Filters, Doing Rewrites"),
     exercise(
-        """Intervene the other way: nobody smokes. Does smoking raise or lower the
-        death rate under intervention, and by how much?""",
+        """Intervene the other way: everyone gets small puncture (`open_do = False`).
+        Which procedure has the higher success rate under intervention, and by how much?""",
         '''
-        smoke_do = np.full(n, True)  # <- nobody smokes instead
-        died_do = coin(0.121 + 0.734*old + 0.061*smoke_do - 0.059*old*smoke_do)
-        print(f"doing:  {died_do.mean():.2f}")
+        open_do = np.full(n, True)  # <- everyone gets puncture B (False) instead
+        ok_do = coin(0.867 - 0.179*large + 0.064*open_do - 0.022*large*open_do)
+        print(f"doing:  {ok_do.mean():.2f}")
         ''',
         '''
-        smoke_do = np.full(n, False)  # do(S = no)
-        died_do = coin(0.121 + 0.734*old + 0.061*smoke_do - 0.059*old*smoke_do)
-        print(f"doing:  {died_do.mean():.2f}")
+        open_do = np.full(n, False)  # do(T = B)
+        ok_do = coin(0.867 - 0.179*large + 0.064*open_do - 0.022*large*open_do)
+        print(f"doing:  {ok_do.mean():.2f}")
         ''',
-        """$P(D \\mid do(\\text{no})) \\approx 0.26$ against $P(D \\mid do(\\text{yes}))
-        \\approx 0.31$: smoking adds about 5 points. Seeing said the opposite (smokers
-        0.24, non-smokers 0.31), because the women who *did* smoke were mostly under
-        65, while under the intervention the age mix is the population's."""),
+        """$P(R \\mid do(B)) \\approx 0.78$ against $P(R \\mid do(A)) \\approx 0.83$:
+        open surgery beats puncture by 5.4 points—an exact mirror flip of seeing
+        (A 0.78, B 0.83), because under the intervention both procedures face the
+        same population mix of stone sizes."""),
 
     md("""
         ## 5. An intervention is graph surgery *(live, 3 min)*
 
-        Setting smoking ourselves cuts every arrow into it; the ages and the body's
-        response stay as they were. `DAG.do` performs the surgery on the graph, and
-        `CausalInference` answers do-queries from the tables of section 2 (run
-        sections 2-3 first):
+        Assigning treatment ourselves cuts every arrow into it; stone sizes and
+        clinical response stay as they were. `DAG.do` performs the surgery on the
+        graph, and `CausalInference` answers do-queries from the tables of section 2
+        (run sections 2-3 first):
     """),
     code('''
-        print("observed:  ", sorted(whickham.edges()))
-        print("do(smoker):", sorted(whickham.do(["smoker"]).edges()))
-        doing = CausalInference(whickham).query(
-            ["died"], do={"smoker": 1}, show_progress=False)
-        print(f"P(died = 1 | do(smoker = 1)) = {doing.get_value(died=1):.3f}")
+        print("observed:     ", sorted(kidney.edges()))
+        print("do(treatment):", sorted(kidney.do(["treatment"]).edges()))
+        doing = CausalInference(kidney).query(
+            ["success"], do={"treatment": "A"}, show_progress=False)
+        print(f"P(success = 1 | do(treatment = A)) = {doing.get_value(success=1):.3f}")
     '''),
     exercise(
-        """Example 1's what-if: how much does smoking change the death rate? Ask
-        pgmpy what happens if nobody smokes, and take the difference.""",
+        """Example 1's what-if: how much better is open surgery (A) than puncture (B)?
+        Ask pgmpy what happens under `do(treatment = "B")`, and take the difference.""",
         '''
-        inference = CausalInference(whickham)
-        everyone = inference.query(["died"], do={"smoker": 1}, show_progress=False).get_value(died=1)
-        nobody = 0  # <- the same query with smoker = 0
-        print(f"everyone smokes: {everyone:.3f}, nobody: {nobody:.3f}, difference {everyone - nobody:+.3f}")
+        inference = CausalInference(kidney)
+        all_A = inference.query(["success"], do={"treatment": "A"}, show_progress=False).get_value(success=1)
+        all_B = 0  # <- the same query with treatment = "B"
+        print(f"everyone A: {all_A:.3f}, everyone B: {all_B:.3f}, difference (A - B) {all_A - all_B:+.3f}")
         ''',
         '''
-        inference = CausalInference(whickham)
-        everyone = inference.query(["died"], do={"smoker": 1}, show_progress=False).get_value(died=1)
-        nobody = inference.query(["died"], do={"smoker": 0}, show_progress=False).get_value(died=1)
-        print(f"everyone smokes: {everyone:.3f}, nobody: {nobody:.3f}, difference {everyone - nobody:+.3f}")
+        inference = CausalInference(kidney)
+        all_A = inference.query(["success"], do={"treatment": "A"}, show_progress=False).get_value(success=1)
+        all_B = inference.query(["success"], do={"treatment": "B"}, show_progress=False).get_value(success=1)
+        print(f"everyone A: {all_A:.3f}, everyone B: {all_B:.3f}, difference (A - B) {all_A - all_B:+.3f}")
         ''',
-        """0.306 against 0.256: smoking adds 5.0 points of deaths (notebook 01's
-        additive regression gave +5.4 because it weights the +6.1 under-65 gap more
-        heavily than the population share). The model of notebook 01
-        said smokers die 7.5 points *less* often. That is Example 1 answered: the same
-        tables, but the graph said which one to cut (the habits of each generation,
-        $P(S \\mid A)$) and which to keep."""),
+        """0.833 against 0.779: open surgery beats puncture by +5.3 pp from the
+        3-decimal rounded tables (+5.4 pp from the exact counts in notebook 01). The
+        naive model of notebook 01 said puncture was 4.6 points better. The graph said
+        which table to cut (hospital triage $P(T \\mid Z)$) and which to keep."""),
     exercise(
-        """*(take-home)* Compute the same number by hand with the truncated factorization: drop the
-        table for smoking and average $P(D{=}1 \\mid A, S{=}s)$ over $P(A)$. Do it for
-        $s = 1$ and $s = 0$.""",
+        """*(take-home)* Compute the same numbers by hand with the truncated
+        factorization: drop the table for treatment and average
+        $P(R{=}1 \\mid Z, T{=}t)$ over $P(Z)$ for `t = "A"` and `t = "B"`.""",
         '''
-        for s in [1, 0]:
-            by_hand = 0  # <- sum over a of P(a) * P(died = 1 | a, smoker = s); use p_age, p_died
-            print(f"do(smoker = {s}), by hand: {by_hand:.3f}")
+        for t in ["A", "B"]:
+            by_hand = 0  # <- sum over z of P(z) * P(success = 1 | z, treatment = t); use p_size, p_succ
+            print(f"do(treatment = {t}), by hand: {by_hand:.3f}")
         ''',
         '''
-        for s in [1, 0]:
-            by_hand = sum(p_age.get_value(age=a) * p_died.get_value(died=1, age=a, smoker=s)
-                          for a in ["18-64", "65+"])
-            print(f"do(smoker = {s}), by hand: {by_hand:.3f}")
+        for t in ["A", "B"]:
+            by_hand = sum(p_size.get_value(size=z) * p_succ.get_value(success=1, size=z, treatment=t)
+                          for z in ["small", "large"])
+            print(f"do(treatment = {t}), by hand: {by_hand:.3f}")
         ''',
-        """$0.816 \\times 0.182 + 0.184 \\times 0.857 = 0.306$ and
-        $0.816 \\times 0.121 + 0.184 \\times 0.855 = 0.256$: the simulator's 0.31 and
-        0.26 of section 4, without sampling noise. The intervention keeps the
-        population's mix of ages and the body's response; only the habits of each
-        generation, $P(S \\mid A)$, are gone."""),
+        """$0.510 \\times 0.931 + 0.490 \\times 0.730 = 0.833$ and
+        $0.510 \\times 0.867 + 0.490 \\times 0.688 = 0.779$: the simulator's 0.83 and
+        0.78 of section 4, without Monte Carlo noise."""),
     md("""
         A randomized trial does the same surgery with a coin: the coin becomes the
-        only parent of smoking.
+        only parent of treatment.
     """),
     exercise(
-        """*(take-home)* The paradox comes from age: half of the women under 65 smoked, a fifth of
-        those 65 and over. Make smoking ignore age (a coin decides) and rerun the
-        rest of the simulator. Does smoking still look protective?""",
+        """*(take-home)* Make treatment ignore stone size (a fair coin assigns A vs B)
+        and rerun the simulator. Does open surgery still look worse overall?""",
         '''
-        smoke_rct = coin(np.where(old, 0.202, 0.497))  # <- make smoking ignore age
-        died_rct = coin(0.121 + 0.734*old + 0.061*smoke_rct - 0.059*old*smoke_rct)
-        print(f"smokers:     {died_rct[smoke_rct].mean():.2f}")
-        print(f"non-smokers: {died_rct[~smoke_rct].mean():.2f}")
+        open_rct = coin(np.where(large, 0.767, 0.244))  # <- make treatment ignore stone size
+        ok_rct = coin(0.867 - 0.179*large + 0.064*open_rct - 0.022*large*open_rct)
+        print(f"open (A):     {ok_rct[open_rct].mean():.2f}")
+        print(f"puncture (B): {ok_rct[~open_rct].mean():.2f}")
         ''',
         '''
-        smoke_rct = coin(0.5)  # a coin decides, whatever the age
-        died_rct = coin(0.121 + 0.734*old + 0.061*smoke_rct - 0.059*old*smoke_rct)
-        print(f"smokers:     {died_rct[smoke_rct].mean():.2f}")
-        print(f"non-smokers: {died_rct[~smoke_rct].mean():.2f}")
+        open_rct = coin(0.5)  # a fair coin decides, whatever the stone size
+        ok_rct = coin(0.867 - 0.179*large + 0.064*open_rct - 0.022*large*open_rct)
+        print(f"open (A):     {ok_rct[open_rct].mean():.2f}")
+        print(f"puncture (B): {ok_rct[~open_rct].mean():.2f}")
         ''',
-        """Now the smokers die more often (0.31 vs 0.26), the do-numbers above, as
-        they do under 65 (and, barely, at 65 and over). Changing one line of the
-        program, the mechanism for Smoking, removed the paradox: with a coin, both
-        groups have the same mix of ages. Comparing the two arms of a trial answers
-        the doing question directly."""),
+        """Now open surgery wins (0.83 vs 0.78), matching the do-queries above.
+        Randomization cuts the arrow from stone size to treatment so both arms receive
+        the same case mix."""),
 
     md("""
-        ## 6. Example 1: why adjusting for age was right *(take-home)*
+        ## 6. Example 1 (fork): why adjusting for stone size was right *(take-home)*
 
-        Association flows along paths, and every node in the middle of a path is a
-        valve. In a chain (Smoking $\\rightarrow$ Tar $\\rightarrow$ Cancer) and in a
-        fork, conditioning on the middle shuts the valve.
-
-        Two paths connect smoking and death: the causal path Smoking $\\rightarrow$
-        Death, and Smoking $\\leftarrow$ Age $\\rightarrow$ Death, a fork through age,
-        open. A *back-door path* starts with an arrow into the treatment. Seeing
-        measures everything that flows along both paths; doing cuts the arrow into
-        smoking and keeps only the causal one. pgmpy answers both from the same tables:
-        `VariableElimination` conditions (seeing), `CausalInference` intervenes
-        (doing).
+        Two paths connect treatment and success: the causal path Treatment
+        $\\rightarrow$ Success, and Treatment $\\leftarrow$ Stone size $\\rightarrow$
+        Success, a *fork* (open back-door path). `VariableElimination` conditions
+        (seeing), `CausalInference` intervenes (doing):
     """),
     code('''
-        seeing, doing = VariableElimination(whickham), CausalInference(whickham)
-        see = {s: seeing.query(["died"], evidence={"smoker": s},
-                               show_progress=False).get_value(died=1) for s in [1, 0]}
-        do = {s: doing.query(["died"], do={"smoker": s},
-                             show_progress=False).get_value(died=1) for s in [1, 0]}
+        seeing, doing = VariableElimination(kidney), CausalInference(kidney)
+        see = {t: seeing.query(["success"], evidence={"treatment": t},
+                               show_progress=False).get_value(success=1) for t in ["A", "B"]}
+        do = {t: doing.query(["success"], do={"treatment": t},
+                             show_progress=False).get_value(success=1) for t in ["A", "B"]}
         for label, p in [("seeing:", see), ("doing:", do)]:
-            print(f"{label:<8} smokers {p[1]:.2f}, non-smokers {p[0]:.2f}, "
-                  f"difference {p[1] - p[0]:+.3f}")
+            print(f"{label:<8} A {p['A']:.3f}, B {p['B']:.3f}, difference (A - B) {p['A'] - p['B']:+.3f}")
     '''),
     md("""
-        Seeing makes smoking look protective; doing says it adds 5 points. The back
-        door can also be shut without intervening: compare smokers with non-smokers
-        within each age group (the table for `died` in section 2) and average the two
-        differences with the population's age shares. That is the sum of section 5,
-        so observational data give the doing answer. Which variables shut every back
-        door, in any graph, is the topic of notebook 06. (The whole Whickham analysis:
-        appendix notebook 02.)
+        Seeing makes open surgery look 4.6 points worse; doing says it is 5.4 points
+        better. Conditioning on stone size (the middle of the fork) shuts the back
+        door, so observational data recover the doing answer.
     """),
 
     md("""
-        ## 7. Example 2: why restricting to small babies was wrong *(take-home)*
+        ## 7. Collider: why restricting to small babies was wrong *(take-home)*
 
-        A collider valve works the other way round: shut on its own, opened by
-        conditioning. Build one from scratch: smoking and birth defects are
+        First, the 3.0 million US births of 1991 with the mother's smoking recorded
+        (NCHS linked birth/infant death file), as counts by smoking, low birth weight
+        (< 2500 g) and death in the first year (Hernández-Díaz, Schisterman and
+        Hernán, *AJE* 2006). Conditioning on low birth weight makes smoking look
+        protective:
+    """),
+    slide("4_", "When Adjusting Breaks It: Low Birth Weight"),
+    exercise(
+        """Fit the same regression on *all* babies, without conditioning on birth
+        weight. Does smoking still look protective?""",
+        '''
+        fit_bw = smf.wls("died ~ smoker", data=low, weights=low.n).fit()  # <- use all babies: b, b.n
+        base, diff = fit_bw.params
+        print(f"per 1000: {1000 * base:.1f} vs {1000 * (base + diff):.1f}, "
+              f"RR = {(base + diff) / base:.2f}")
+        ''',
+        '''
+        fit_bw = smf.wls("died ~ smoker", data=b,
+                         weights=b.n).fit()
+        base, diff = fit_bw.params
+        print(f"per 1000: {1000 * base:.1f} vs {1000 * (base + diff):.1f}, "
+              f"RR = {(base + diff) / base:.2f}")
+        ''',
+        """Across all babies, smokers' infants die more often: 11.9 vs 7.7 per 1000,
+        relative risk 1.54 (among low-weight babies it was 0.80). Kidney stones needed
+        stone size in the comparison; here conditioning on birth weight *creates* the
+        bias (though unadjusted RR 1.54 still does not adjust for maternal confounders
+        such as age or income)."""),
+    md("""
+        Why? A collider valve works the opposite way to a fork: shut on its own, opened
+        by conditioning. Build one from scratch: smoking and birth defects are
         independent here, and both make a low birth weight more likely.
     """),
     exercise(
@@ -294,12 +309,12 @@ CELLS = [
         ''',
         """Overall the rates are equal (2%). Among low-weight babies, smokers' babies
         have half the defect rate (about 6% vs 12%): a small baby needs a reason, and
-        if the mother smoked, smoking already explains it. Nothing causal changed;
-        selecting on the collider created the association."""),
+        if the mother smoked, smoking already explains it. Selecting on the collider
+        created the association."""),
     md("""
-        The same pattern in the real births of 1991 (NCHS; counts by smoking, low birth
-        weight and any of 22 recorded congenital anomalies), non-smokers first. The
-        full birth-weight paradox: appendix notebook 04.
+        The same pattern in the real births of 1991 (NCHS; 2.87 million births with
+        all 22 anomaly boxes recorded; non-smokers first). Full case study:
+        `../appendix/04_birth_weight.ipynb`.
     """),
     code('''
         bd = pd.read_csv("../data/birth_defects_1991.csv")
@@ -353,98 +368,122 @@ CELLS = [
         Education $\\rightarrow$ Income opens the path Education $\\rightarrow$
         Occupation $\\leftarrow$ Sex $\\rightarrow$ Income, and shuts the causal path
         through Occupation (both valves flip). Conditioning on Education shuts the
-        chain from Age to Occupation. The two $d$-separations are two of the
-        three claims listed in section 1."""),
+        chain from Age to Occupation."""),
 
     md("""
-        ## 9. Example 4: a proxy cannot shut the back door *(take-home)*
+        ## 9. When proxies cannot shut the back door: hormone therapy vs. WHI *(take-home)*
 
-        TPX2 and NUF2 are correlated in unperturbed K562 cells, yet knocking either one
-        down leaves the other unchanged (notebook 01; the full story in appendix
-        notebook 07). Both are mitosis genes: the cell-cycle phase drives both, a fork
-        like age in section 6.
-        The phase is not measured, but seven other mitosis (G2/M) marker genes in the
-        data track it (Tirosh et al., *Science* 2016). Their average is a cell-cycle
-        score. A partial-correlation test from `pgmpy.ci_tests`, first without
-        conditioning:
+        In the 1990s, large observational cohorts adjusted for age and cardiovascular
+        risk factors and reported that post-menopausal hormone therapy cut heart
+        disease by 40–60% (Nurses' Health Study, *NEJM* 1996: RR 0.39). Then the
+        Women's Health Initiative randomized 16,608 women (Rossouw et al., *JAMA*
+        2002) and found *higher* coronary heart disease (HR 1.29, 95% CI 1.02–1.63)
+        and no mortality benefit (all-cause HR 0.98, 95% CI 0.82–1.18).
+
+        Here are 1,017 women aged 50–79 from NHANES 1999–2002 linked to 15-year
+        mortality (`../data/hormone_therapy.csv`; full study in
+        `../appendix/05_hormone_therapy.ipynb`). Poisson regression with robust SEs
+        estimates the risk ratio (RR) of 15-year all-cause death:
     """),
     code('''
-        cells = pd.read_csv("../data/k562_genes.csv")
-        control = cells[cells.knockdown == "none"]
-        g2m = ["CDK1", "NDC80", "SMC4", "TTK", "RANGAP1", "CKAP5", "CENPE"]
-        genes = pd.DataFrame({"TPX2": control.TPX2, "NUF2": control.NUF2,
-                              "cell_cycle": control[g2m].mean(axis=1)})  # numeric columns only
-        print(f"{len(genes):,} control cells")
-        test = Pearsonr(data=genes)
-        independent = test(X="TPX2", Y="NUF2", Z=[])
-        print(f"independent: {independent}, r = {test.statistic_:.2f}, p = {test.p_value_:.1e}")
+        h = pd.read_csv("../data/hormone_therapy.csv")
+        h["death"] = ((h.months <= 180) & (h.cause != "alive")).astype(int)
+        RISK = ["smoker", "obese", "diabetes", "high_bp", "fair_poor_health"]
+        SOCIAL = ["college", "low_income", "white"]
+
+
+        def rr_ci(adjust=()):
+            formula = "death ~ hormones" + "".join(f" + {c}" for c in adjust)
+            fit = smf.glm(formula, data=h, family=sm.families.Poisson()).fit(cov_type="HC0")
+            return np.exp([fit.params["hormones"], *fit.conf_int().loc["hormones"]])
+
+
+        r0, lo0, hi0 = rr_ci()
+        print(f"crude (no proxies): RR = {r0:.2f} (95% CI {lo0:.2f}-{hi0:.2f})")
     '''),
     exercise(
-        "Condition on the cell-cycle score. What happens to the correlation?",
+        """Now adjust for `age` + `RISK` (5 clinical risk factors), and then add
+        `SOCIAL` (3 socioeconomic proxies: `college`, `low_income`, `white`). Does
+        conditioning on all 8 recorded proxies reach the WHI trial's null (HR 0.98)?""",
         '''
-        independent = test(X="TPX2", Y="NUF2", Z=[])  # <- condition on the cell-cycle score
-        print(f"independent: {independent}, r = {test.statistic_:.2f}, p = {test.p_value_:.1e}")
+        for label, cols in [("crude", []), ("+ age & 5 health risks", ["age"] + RISK)]:
+            # <- also add ("+ 3 SES proxies (8 total)", ["age"] + RISK + SOCIAL)
+            rr, lo, hi = rr_ci(cols)
+            print(f"{label:26s} RR = {rr:.2f} (95% CI {lo:.2f}-{hi:.2f})")
         ''',
         '''
-        independent = test(X="TPX2", Y="NUF2", Z=["cell_cycle"])
-        print(f"independent: {independent}, r = {test.statistic_:.2f}, p = {test.p_value_:.1e}")
+        rows = []
+        for label, cols in [("crude", []),
+                            ("+ age & 5 health risks", ["age"] + RISK),
+                            ("+ 3 SES proxies (8 total)", ["age"] + RISK + SOCIAL)]:
+            rr, lo, hi = rr_ci(cols)
+            rows.append((label, rr, lo, hi))
+            print(f"{label:26s} RR = {rr:.2f} (95% CI {lo:.2f}-{hi:.2f})")
+        rows.append(("WHI randomized trial", 0.98, 0.82, 1.18))
+
+        fig, ax = plt.subplots(figsize=(6.2, 2.5))
+        ax.axvline(1.0, color="#334155", ls="--", lw=1)
+        for i, (lbl, rr, lo, hi) in enumerate(rows):
+            col = "#0F766E" if "WHI" in lbl else "#DC2626" if "8 total" in lbl else "#64748B"
+            ax.plot([lo, hi], [i, i], color=col, lw=2.2)
+            ax.scatter([rr], [i], color=col, s=48, zorder=3)
+        ax.set(yticks=range(len(rows)), yticklabels=[r[0] for r in rows],
+               xlabel="15-year all-cause mortality RR / HR (95% CI)", xlim=(0.35, 1.35))
+        ax.invert_yaxis()
+        ax.spines[["top", "right"]].set_visible(False)
+        fig.tight_layout()
         ''',
-        """Given the score the partial correlation halves, from 0.27 to 0.13:
-        lower, not zero, and with 10,691 cells even 0.13 is far from independent. We
-        conditioned on the score, not on the phase: the score is an effect of the
-        phase, off the path TPX2 ← phase → NUF2, so the back door stays open, only
-        weaker. The part of the phase the score misses (and any other shared cause)
-        still flows. Notebook 03 tests every
-        independence a graph implies in this way."""),
+        """Adjusting for age and 5 health risk factors moves the RR from 0.55 to 0.73;
+        adding 3 socioeconomic proxies leaves it at 0.69 (95% CI 0.54–0.89)—still
+        showing an illusory 31% survival benefit when the WHI randomized trial found
+        none (HR 0.98). Conditioning on noisy proxies of unmeasured health-seeking
+        behavior weakens the back door, but cannot shut it."""),
 
     md("""
         ## 10. Hidden common causes *(take-home)*
 
-        Fisher's objection (1958), as a simulation. Add a variable nobody recorded: a
-        gene that makes smoking more likely and death more likely. In this world
-        smoking itself does **nothing**: there is no arrow Smoking $\\rightarrow$
-        Death. Ages and smoking rates are those of the Whickham women.
+        Fisher's objection (1958), as a simulation. Add an unrecorded common cause
+        (e.g., an unmeasured severity factor or Fisher's gene) that raises both
+        exposure and outcome while the true causal effect of treatment is **zero**.
     """),
     code('''
         rng = np.random.default_rng(3)
-        old = coin(0.18)
-        gene = coin(0.30)                                                # never recorded
-        smoke = coin(np.where(old, 0.21, 0.50) * np.where(gene, 1.6, 0.74))
-        died = coin(0.10 + 0.73*old + 0.15*gene)                         # no smoking term
+        n = 1_000_000
+        coin = lambda p: rng.random(n) < p
+        obs_c = coin(0.49)                                                # recorded confounder
+        hidden = coin(0.30)                                               # never recorded
+        treat = coin(np.where(obs_c, 0.75, 0.25) * np.where(hidden, 1.25, 0.85))
+        outcome = coin(0.85 - 0.18*obs_c + 0.12*hidden)                   # zero causal effect of treat
 
 
-        def death_rate_if(s):
-            """Death rate if we set smoking to `s` for everyone."""
-            return coin(0.10 + 0.73*old + 0.15*gene + 0*s).mean()
+        def outcome_if(t_val):
+            """Outcome rate if we set treatment to `t_val` for everyone."""
+            return coin(0.85 - 0.18*obs_c + 0.12*hidden + 0*t_val).mean()
 
 
-        print(f"smoking: {smoke[~old].mean():.2f} under 65, {smoke[old].mean():.2f} at 65+")
-        print(f"seeing (smoker - non-smoker): {died[smoke].mean() - died[~smoke].mean():+.3f}")
-        print(f"doing  (smoker - non-smoker): "
-              f"{death_rate_if(np.full(n, True)) - death_rate_if(np.full(n, False)):+.3f}")
+        print(f"seeing (treat=1 - treat=0): {outcome[treat].mean() - outcome[~treat].mean():+.3f}")
+        print(f"doing  (treat=1 - treat=0): "
+              f"{outcome_if(np.full(n, True)) - outcome_if(np.full(n, False)):+.3f}")
     '''),
     exercise(
-        """Adjust for age, the variable we do have: compare smokers with non-smokers
-        within each age group, and average the two differences weighted by how common
-        each group is. Does it recover the doing effect?""",
+        """Adjust for the recorded confounder `obs_c`: average the stratum-specific
+        differences weighted by `obs_c`'s population share. Does it recover the true
+        doing effect (0)?""",
         '''
-        strata = {"under 65": ~old, "65+": old}
-        # Exercise: sum over groups of P(group) * (death | smoker, group - death | non-smoker, group)
+        strata = {"0": ~obs_c, "1": obs_c}
+        # Exercise: sum over strata of P(stratum) * (outcome|treat,stratum - outcome|~treat,stratum)
         ''',
         '''
-        strata = {"under 65": ~old, "65+": old}
-        adjusted = sum(g.mean() * (died[smoke & g].mean() - died[~smoke & g].mean())
+        strata = {"0": ~obs_c, "1": obs_c}
+        adjusted = sum(g.mean() * (outcome[treat & g].mean() - outcome[~treat & g].mean())
                        for g in strata.values())
-        print(f"adjusted for age (smoker - non-smoker): {adjusted:+.3f}")
+        print(f"adjusted for recorded confounder: {adjusted:+.3f}")
         ''',
-        """Adjusting for age gives about $+0.05$, the doing difference of the real
-        Whickham tables (section 6), although here smoking does nothing (the doing
-        difference is zero up to simulation noise). Within each age group the smokers
-        carry the gene more often. The back door Smoking $\\leftarrow$ Gene
-        $\\rightarrow$ Death stays open, and no analysis of the recorded variables can
-        shut it: the recorded data cannot tell this world from one where smoking
-        kills. That was Fisher's point. How strong such a hidden cause would have to
-        be is the sensitivity analysis of notebook 06."""),
+        """Adjusting for the recorded confounder still leaves a spurious positive
+        difference (~+0.025) even though the true causal effect is zero! Because
+        `hidden` was never recorded, the back door `treat ← hidden → outcome` stays
+        open. How strong such a hidden cause would have to be to overturn a real
+        estimate is the sensitivity analysis of notebook 06."""),
 
     md("""
         ## Take-home
@@ -454,6 +493,6 @@ CELLS = [
         blocked by conditioning, colliders are opened by it. An intervention replaces
         one mechanism and keeps the rest. Seeing and doing differ when a back door is
         open; comparing within levels of the common cause shuts it, but only if that
-        cause was recorded.
+        cause was measured accurately—proxies alone leave the back door partly open.
     """),
 ]

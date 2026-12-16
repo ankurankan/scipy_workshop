@@ -1,11 +1,14 @@
-.PHONY: all clean check notebooks
+.PHONY: all clean check notebooks figs
 
 all: main.pdf
 
 clean :
 	rm -f main.aux main.bbl main.blg main.fls main.fdb_latexmk main.pdf main.log main.out main.nav main.toc main.snm
 
-main.pdf : main.tex $(wildcard sections/*.tex) $(wildcard data/*) $(wildcard figs/*)
+figs :
+	$(PYTHON) figs/build_figs.py
+
+main.pdf : main.tex $(wildcard sections/*.tex) $(wildcard data/*) $(wildcard figs/*) $(wildcard figs/out/*.pdf)
 	latexmk -pdf -use-make main.tex
 
 # Python with the participants' packages (notebooks/requirements.txt, pgmpy dev),
