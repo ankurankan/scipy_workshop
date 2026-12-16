@@ -8,21 +8,21 @@
 % after the five examples: the question each model answered vs. the one we asked
 \begin{frame}{Predictive vs.\ Causal Questions}
 \centering
-\renewcommand{\arraystretch}{1.3}
+\renewcommand{\arraystretch}{1.5}
 \begin{tabular}{@{}lll@{}}
   \toprule
   & {\color{black!55}\textbf{Prediction}} & \uncover<2->{\textbf{Causal}} \\
   & {\color{black!55}(the model answered)} & \uncover<2->{(we asked)} \\
   \midrule
-  Kidney stones & {\color{black!55}Whose treatment worked?} & \uncover<2->{What if we assign A vs.\ B?} \\
-  Berkeley & {\color{black!55}Are women admitted less?} & \uncover<2->{Direct, or via department?} \\
+  Kidney stones & {\color{black!55}Whose treatment worked?} & \uncover<2->{Should we switch patients to puncture?} \\
+  Berkeley & {\color{black!55}Are women admitted less?} & \uncover<2->{Do the panels discriminate against women?} \\
   Birth weight & {\color{black!55}Which small babies died?} & \uncover<2->{Does smoking harm babies?} \\
-  Hormone therapy & {\color{black!55}Do users die less?} & \uncover<2->{Would prescribing hormones help?} \\
-  Proteins & {\color{black!55}Which protein predicts Erk?} & \uncover<2->{Which protein controls Erk?} \\
+  Hormone therapy & {\color{black!55}Do users die less?} & \uncover<2->{Will prescribing hormones protect women?} \\
+  Proteins & {\color{black!55}Which protein predicts Erk?} & \uncover<2->{Will inhibiting Akt lower Erk?} \\
   \bottomrule
 \end{tabular}
 
-\vspace{1.2em}
+\vspace{2em}
 \visible<3->{\takeaway{Every model got $P(Y \mid X)$ right; every question asked about a changed world}}
 
 \note{
@@ -30,7 +30,8 @@
     \item Overlay 1: the question each model answered---and answered
           correctly. None of the five models has a bug; each estimates
           $P(Y \mid X)$ accurately for the data it was trained on.
-    \item Overlay 2: the question we actually wanted answered. Kidney stones:
+    \item Overlay 2: the question we actually wanted answered, as each
+          example's decision box put it. Kidney stones:
           assigning a treatment overrides how doctors chose it. Berkeley:
           one overall gap mixes the direct path with the path through
           department choice. Birth weight: restricting to small babies
@@ -43,10 +44,18 @@
           Causal inference does not replace prediction; it answers the
           questions where $P(Y \mid X)$ stops being enough. (You do not need
           to cause rain to carry an umbrella.)
+    \item A second thread runs through Examples 1--3: comparing within a
+          third variable removed the bias (stone size, known before the
+          treatment), changed the question (department, on the path from
+          gender), or created the bias (low weight, a consequence of
+          smoking). Whether to compare within a variable depends on where it
+          sits; Section~2's graphs make that precise. Examples 4 and 5 show
+          what data alone cannot settle: a cause nobody recorded, and the
+          direction of an arrow.
     \item Next, a short hands-on; then Section~2 names the
-          difference formally with Pearl's ladder and explains Examples 1--4
-          with one graph each. Example~5 returns at the end of Section~2, as
-          a limit of what observational data can settle.
+          difference formally with Pearl's ladder and makes the graphs of
+          Examples 1--4 precise, one rule each. Example~5 returns at the end
+          of Section~2, as a limit of what observational data can settle.
   \end{itemize}
 }
 \end{frame}

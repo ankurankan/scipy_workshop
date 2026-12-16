@@ -249,24 +249,24 @@
 \newcommand{\examplepipe}[7]{%
   \begin{tikzpicture}[
       eb/.style={var,text width=3.1cm,minimum height=1.75cm,align=center,font=\normalsize},
-      hd/.style={font=\footnotesize\bfseries,anchor=south,inner sep=3pt},
+      hd/.style={font=\footnotesize\bfseries,anchor=south,inner sep=6pt},
       wl/.style={font=\footnotesize,anchor=north,align=center,inner sep=2pt},
-      fl/.style={font=\footnotesize,text=black!60,inner sep=3pt},
+      fl/.style={font=\footnotesize,text=black!60,inner sep=5pt},
       ar/.style={->,very thick,black!45}]
     \node[eb] (d) at (1.69,0) {#1};
     \node[eb] (p) at (7.27,0) {#4};
     \node[hd,black!55] at (d.north) {Past data};
     \node[hd,black!55] at (p.north) {Prediction};
     \draw[ar] (d) -- node[fl,above] {#2} node[fl,below] {#3} (p);
-    \node[wl,black!60] at (4.48,-1.2) {\textbf{Data world}\\#6};
+    \node[wl,black!60] at (4.48,-1.5) {\textbf{Data world}\\#6};
     \begin{scope}[visible on=<2->]
-      \draw[black!35,dashed,thick] (9.76,1.5) -- (9.76,-2.0);
+      \draw[black!35,dashed,thick] (9.76,1.7) -- (9.76,-2.35);
       \node[eb,draw=mred!70,fill=mred!6] (c) at (12.25,0) {#5};
       \node[hd,mred] at (c.north) {Decision};
       \draw[ar,mred!70] (p) -- (c);
       \node[circle,fill=mred,text=white,font=\large\bfseries,inner sep=0pt,
             minimum size=0.65cm] at (9.76,0) {?};
-      \node[wl,mred] at (12.25,-1.2) {\textbf{New world}\\#7};
+      \node[wl,mred] at (12.25,-1.5) {\textbf{New world}\\#7};
     \end{scope}
   \end{tikzpicture}}
 % green "causal evidence" box across the slide, shown from overlay 2
@@ -341,7 +341,8 @@
     \node[draw=mblue!70,thick,rounded corners,fill=mblue!5,text width=11cm,
           align=left,inner sep=8pt] {%
       {\large\bfseries\color{mblue} #1} {\ttfamily\begin{tabular}[t]{@{}l@{}}#2\end{tabular}}
-      \begin{itemize}\setlength{\itemsep}{2pt}
+      \par\vspace{0.4em}
+      \begin{itemize}\setlength{\itemsep}{7pt}
         #3
       \end{itemize}};
   \end{tikzpicture}}
