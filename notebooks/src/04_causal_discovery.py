@@ -162,35 +162,43 @@ CELLS = [
     md("""
         ## 2. What independences alone cannot determine
 
-        **Same data, two graphs** (slide "Same Data, Two Graphs, Two Answers"): the
-        kidney-stone patients of notebook 02, with the arrow between stone size and
-        treatment drawn both ways. Each graph has an arrow between every pair of
-        variables, so each can fit any table. Fit both to the 700 patients and ask a
-        rung-2 question: if everyone got open surgery A, what share would recover?
+        **Same data, two graphs** (slide "Same Data, Two Graphs, Two Answers"): three
+        census variables, education, occupation and income (over \\$50K), with the
+        arrow between education and occupation drawn both ways. Each graph has an
+        arrow between every pair of variables, so each can fit any table. Fit both to
+        the 30,718 people with a recorded occupation and ask a rung-2 question: if
+        everyone had a professional job (or a service job), what share would earn
+        over \\$50K?
     """),
     code('''
-        k = pd.read_csv("../data/kidney_stones.csv")  # counts by treatment, size, success
-        patients = k.loc[k.index.repeat(k.n)].drop(columns="n").reset_index(drop=True)
-        graphs = {"size -> treatment": [("size", "treatment"), ("size", "success"), ("treatment", "success")],
-                  "treatment -> size": [("treatment", "size"), ("size", "success"), ("treatment", "success")]}
+        has_job = a.dropna(subset=["occup"])
+        jobs = pd.DataFrame({"Education": has_job["educ-num"], "Occupation": has_job["occup"].astype(str),
+                             "Income": (has_job["Income"] == ">50K").astype(int)})
+        graphs = {"Education -> Occupation": [("Education", "Occupation"), ("Education", "Income"),
+                                              ("Occupation", "Income")],
+                  "Occupation -> Education": [("Occupation", "Education"), ("Education", "Income"),
+                                              ("Occupation", "Income")]}
         models = {}
         for name, edges in graphs.items():
             models[name] = DiscreteBayesianNetwork(edges)
-            models[name].fit(patients)
-            qA = CausalInference(models[name]).query(["success"], do={"treatment": "A"}, show_progress=False).get_value(success=1)
-            qB = CausalInference(models[name]).query(["success"], do={"treatment": "B"}, show_progress=False).get_value(success=1)
-            print(f"{name}: do(A) = {qA:.3f}, do(B) = {qB:.3f}, diff = {qA - qB:+.3f}")
-        joints = [VariableElimination(m).query(["size", "treatment", "success"], show_progress=False)
+            models[name].fit(jobs)
+            ci = CausalInference(models[name])
+            p = {job: ci.query(["Income"], do={"Occupation": job}, show_progress=False).get_value(Income=1)
+                 for job in ["Prof-specialty", "Other-service"]}
+            print(f"{name}: do(professional) = {p['Prof-specialty']:.3f}, "
+                  f"do(service) = {p['Other-service']:.3f}, diff = {p['Prof-specialty'] - p['Other-service']:+.3f}")
+        joints = [VariableElimination(m).query(["Education", "Occupation", "Income"], show_progress=False)
                   for m in models.values()]
-        print(f"{len(patients):,} patients; largest difference in P(size, treatment, success): "
+        print(f"{len(jobs):,} people; largest difference in P(Education, Occupation, Income): "
               f"{abs(joints[0].values - joints[1].values).max():.3f}")
     '''),
     md("""
-        The same joint distribution, opposite clinical decisions: open surgery A wins
-        (+5.4 pp) if stone size drives treatment choice, whereas puncture B wins
-        (+4.6 pp) if treatment drove stone size. No test on these data can choose
-        between the two graphs, and more patients would not help. Domain knowledge
-        can: surgery cannot change a stone's size before the operation.
+        The same joint distribution, two answers: a professional job raises the
+        share of high earners by 22 points if education drives occupation, and by 41
+        points (the raw gap, since occupation then has no parents) if occupation
+        drove education. No test on these data can choose between the two graphs,
+        and more people would not help. Domain knowledge can: schooling is finished
+        before the job it leads to.
 
         **Which arrows can independences orient?** (slide "What Independences Alone
         Cannot Determine"). Graphs that imply the same independences are *Markov
@@ -210,8 +218,8 @@ CELLS = [
             print(f"{name:15s} implies {g.get_independencies()}; class: directed "
                   f"{sorted(members.directed_edges)}, undirected "
                   f"{sorted(tuple(sorted(e)) for e in members.undirected_edges)}")
-        print("the two kidney-stone graphs are equivalent:",
-              DAG(graphs["size -> treatment"]).is_iequivalent(DAG(graphs["treatment -> size"])))
+        print("the two census graphs are equivalent:",
+              DAG(graphs["Education -> Occupation"]).is_iequivalent(DAG(graphs["Occupation -> Education"])))
     '''),
     md("""
         Only the collider can be told apart, so PC orients the colliders and what

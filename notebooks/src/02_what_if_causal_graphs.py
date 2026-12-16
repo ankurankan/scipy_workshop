@@ -1,26 +1,27 @@
 """Notebook 02 (sections 3_ and 4_, Answering "What If?" with Causal Graphs).
 
-In the order of the slides: the claims of the income graph; the kidney-stone tables
-written into pgmpy, the tables as a simulator (from the slide), seeing versus doing
-(from the slide), graph surgery with pgmpy (answering Example 1); why adjusting for
-stone size was right (a fork / back door) and restricting to small babies wrong (a
-collider, simulated and in 1991 births); d-separation on the income graph; why 8
-recorded proxies could not shut the back door in hormone therapy (NHANES vs. WHI
-RCT); and Fisher's hidden-gene simulation.
+In the order of the slides: the claim of the Berkeley graph (Example 2); the
+kidney-stone tables written into pgmpy, the tables as a simulator (from the slide),
+seeing versus doing (from the slide), graph surgery with pgmpy (answering Example 1);
+why adjusting for stone size was right (a fork / back door) and restricting to small
+babies wrong (Example 3: a collider, simulated and in 1991 births); one rule
+(d-separation) on the three graphs; and why 8 recorded risks could not shut the back
+door in hormone therapy (Example 4: NHANES vs. WHI RCT).
 """
 from _cells import code, exercise, md, slide
 
 TITLE = 'Answering "What If?" with Causal Graphs'
 ABOUT = """
 A causal graph is a model of how the data were generated. In the order of the slides,
-this notebook lists the claims of the income graph, gives each arrow of the kidney-stone
-graph (Charig et al., *BMJ* 1986) its strength with one table per node, runs the tables
-as a program, and intervenes—in the program and with pgmpy's do-operator—answering
-Example 1. Then it shows why adjusting for stone size was right and restricting to small
-babies wrong (a back door and a collider), reads paths with $d$-separation, and ends
-with real-world proxy failure (NHANES hormone therapy vs. the WHI randomized trial) and
-Fisher's hidden gene. Live in the session (about 8 minutes): sections 1, 5 and 8;
-section 5 needs sections 2-3 run first. The rest is take-home (about 25 minutes).
+this notebook lists the claim of the Berkeley graph (Example 2), gives each arrow of the
+kidney-stone graph (Charig et al., *BMJ* 1986) its strength with one table per node, runs
+the tables as a program, and intervenes—in the program and with pgmpy's do-operator—
+answering Example 1. Then it shows why adjusting for stone size was right and restricting
+to small babies wrong (a back door and a collider), applies one rule ($d$-separation) to
+the three graphs, and ends with a hidden cause that recorded proxies cannot remove
+(Example 4: NHANES hormone therapy vs. the WHI randomized trial). Live in the session
+(about 8 minutes): sections 1, 5 and 8; section 5 needs sections 2-3 run first. The rest
+is take-home (about 20 minutes).
 """
 SLIDE_SECTIONS = ["3_", "4_"]
 
@@ -42,18 +43,20 @@ CELLS = [
 
         A causal graph is a DAG: one node per variable, and an arrow wherever a
         variable listens to another. In pgmpy a `DAG` is the list of its edges. The
-        (illustrative) income graph from the slides has 10 pairs of variables and 7
-        arrows. An arrow only says an effect *may* exist; each of the 3 missing arrows
-        claims an independence. pgmpy lists them (section 8 shows how it reads them
-        off the graph; notebook 03 tests them against the census):
+        graph of Example 2 (Berkeley admissions) has 3 pairs of variables and 2
+        arrows. An arrow only says an effect *may* exist; the missing arrow Gender
+        $\\rightarrow$ Admitted claims an independence: the panels are fair. pgmpy
+        lists it (section 8 shows how it reads it off the graph):
     """),
     code('''
-        income = DAG([("Age", "Education"), ("Age", "Income"),
-                      ("Education", "Occupation"), ("Education", "Income"),
-                      ("Sex", "Occupation"), ("Sex", "Income"),
-                      ("Occupation", "Income")])
-        print(income.get_independencies())
+        berkeley = DAG([("Gender", "Department"), ("Department", "Admitted")])
+        print(berkeley.get_independencies())
     '''),
+    md("""
+        Within each department, gender and admission should be independent. In the
+        data women did slightly better (+1.8 pp, notebook 01, section 2): a claim the
+        data can check. Notebook 03 tests every claim of a larger graph at once.
+    """),
 
     md("""
         ## 2. Quantifying the arrows: one table per node *(take-home; run sections 2-3 before section 5)*
@@ -226,7 +229,7 @@ CELLS = [
         the same case mix."""),
 
     md("""
-        ## 6. Example 1 (fork): why adjusting for stone size was right *(take-home)*
+        ## 6. Fork: why adjusting for stone size was right *(take-home)*
 
         Two paths connect treatment and success: the causal path Treatment
         $\\rightarrow$ Success, and Treatment $\\leftarrow$ Stone size $\\rightarrow$
@@ -251,34 +254,11 @@ CELLS = [
     md("""
         ## 7. Collider: why restricting to small babies was wrong *(take-home)*
 
-        First, the 3.0 million US births of 1991 with the mother's smoking recorded
-        (NCHS linked birth/infant death file), as counts by smoking, low birth weight
-        (< 2500 g) and death in the first year (Hernández-Díaz, Schisterman and
-        Hernán, *AJE* 2006). Conditioning on low birth weight makes smoking look
-        protective:
+        Example 3 (notebook 01, section 3): among the low-weight babies of 1991,
+        smokers' infants died less often (RR 0.80); across all 3.0 million babies,
+        more often (RR 1.54). Conditioning on low birth weight made smoking look
+        protective.
     """),
-    slide("4_", "When Adjusting Breaks It: Low Birth Weight"),
-    exercise(
-        """Fit the same regression on *all* babies, without conditioning on birth
-        weight. Does smoking still look protective?""",
-        '''
-        fit_bw = smf.wls("died ~ smoker", data=low, weights=low.n).fit()  # <- use all babies: b, b.n
-        base, diff = fit_bw.params
-        print(f"per 1000: {1000 * base:.1f} vs {1000 * (base + diff):.1f}, "
-              f"RR = {(base + diff) / base:.2f}")
-        ''',
-        '''
-        fit_bw = smf.wls("died ~ smoker", data=b,
-                         weights=b.n).fit()
-        base, diff = fit_bw.params
-        print(f"per 1000: {1000 * base:.1f} vs {1000 * (base + diff):.1f}, "
-              f"RR = {(base + diff) / base:.2f}")
-        ''',
-        """Across all babies, smokers' infants die more often: 11.9 vs 7.7 per 1000,
-        relative risk 1.54 (among low-weight babies it was 0.80). Kidney stones needed
-        stone size in the comparison; here conditioning on birth weight *creates* the
-        bias (though unadjusted RR 1.54 still does not adjust for maternal confounders
-        such as age or income)."""),
     md("""
         Why? A collider valve works the opposite way to a fork: shut on its own, opened
         by conditioning. Build one from scratch: smoking and birth defects are
@@ -332,48 +312,51 @@ CELLS = [
     '''),
 
     md("""
-        ## 8. Reading the income graph *(live, 4 min)*
+        ## 8. One rule, three graphs *(live, 4 min)*
 
         The three valves give one rule, *$d$-separation*. A path is blocked by a set
         $Z$ if it has a chain or fork whose middle is in $Z$, or a collider with
         neither it nor its descendants in $Z$. $X$ and $Y$ are $d$-separated by $Z$ if
         every path between them is blocked; then $X \\perp Y \\mid Z$ in every
         distribution that factorizes over the graph. Reading it needs no data and no
-        numbers. `income.is_dconnected(a, b, observed=z)` asks the opposite: is some
-        path still open?
+        numbers. `graph.is_dconnected(a, b, observed=z)` asks the opposite: is some
+        path still open? The three motifs of Examples 1-3, each as two arrows (for
+        kidney stones, only the back-door path Treatment $\\leftarrow$ Stone size
+        $\\rightarrow$ Success):
     """),
     exercise(
-        """For each pair below, first write down whether association can flow
-        between the two (an open path, given the conditioning set), then check with
-        `income.is_dconnected(a, b, observed=z)`.""",
+        """For each graph, first write down whether association can flow between
+        the two ends, with and without conditioning on the middle node; then check
+        with `graph.is_dconnected(a, b, observed=z)`.""",
         '''
-        queries = [("Age", "Occupation", []),
-                   ("Sex", "Education", []),
-                   ("Sex", "Education", ["Occupation"]),
-                   ("Age", "Occupation", ["Education"])]
-        # Exercise: your guess first, then check each query
+        motifs = {"fork (Example 1)": (DAG([("size", "treatment"), ("size", "success")]),
+                                       "treatment", "success", "size"),
+                  "chain (Example 2)": (berkeley, "Gender", "Admitted", "Department"),
+                  "collider (Example 3)": (DAG([("smoker", "low_weight"), ("defect", "low_weight")]),
+                                           "smoker", "defect", "low_weight")}
+        # Exercise: your guess first, then check each graph without and with its middle node
         ''',
         '''
-        queries = [("Age", "Occupation", []),
-                   ("Sex", "Education", []),
-                   ("Sex", "Education", ["Occupation"]),
-                   ("Age", "Occupation", ["Education"])]
-        for a, b, z in queries:
-            print(f"{a} - {b} | {z}: d-connected = {income.is_dconnected(a, b, observed=z)}")
+        motifs = {"fork (Example 1)": (DAG([("size", "treatment"), ("size", "success")]),
+                                       "treatment", "success", "size"),
+                  "chain (Example 2)": (berkeley, "Gender", "Admitted", "Department"),
+                  "collider (Example 3)": (DAG([("smoker", "low_weight"), ("defect", "low_weight")]),
+                                           "smoker", "defect", "low_weight")}
+        for name, (graph, a, b, middle) in motifs.items():
+            print(f"{name:21s} {a} - {b}: d-connected {graph.is_dconnected(a, b)}, "
+                  f"given {middle}: {graph.is_dconnected(a, b, observed=[middle])}")
         ''',
-        """Age and Occupation: connected through the chain via Education (open
-        valve). Sex and Education: every path runs into a collider (Occupation or
-        Income), so they are $d$-separated. Conditioning on Occupation opens that
-        collider and connects them: "controlling for Occupation" in a study of
-        Education $\\rightarrow$ Income opens the path Education $\\rightarrow$
-        Occupation $\\leftarrow$ Sex $\\rightarrow$ Income, and shuts the causal path
-        through Occupation (both valves flip). Conditioning on Education shuts the
-        chain from Age to Occupation."""),
+        """The fork and the chain are open until you condition on the middle node;
+        the collider is shut until you do. Comparing within stone size shut the back
+        door (right for Example 1); comparing within department shut the path through
+        department (the direct effect, for Example 2); comparing within low weight
+        opened a path that was shut (wrong for Example 3). Part 2 applies the same
+        rule to every path of the income graph (notebook 06)."""),
 
     md("""
-        ## 9. When proxies cannot shut the back door: hormone therapy vs. WHI *(take-home)*
+        ## 9. Hidden cause: why eight recorded risks were not enough *(take-home)*
 
-        In the 1990s, large observational cohorts adjusted for age and cardiovascular
+        Example 4 (notebook 01, section 4). In the 1990s, large observational cohorts adjusted for age and cardiovascular
         risk factors and reported that post-menopausal hormone therapy cut heart
         disease by 40–60% (Nurses' Health Study, *NEJM* 1996: RR 0.39). Then the
         Women's Health Initiative randomized 16,608 women (Rossouw et al., *JAMA*
@@ -437,53 +420,10 @@ CELLS = [
         adding 3 socioeconomic proxies leaves it at 0.69 (95% CI 0.54–0.89)—still
         showing an illusory 31% survival benefit when the WHI randomized trial found
         none (HR 0.98). Conditioning on noisy proxies of unmeasured health-seeking
-        behavior weakens the back door, but cannot shut it."""),
-
-    md("""
-        ## 10. Hidden common causes *(take-home)*
-
-        Fisher's objection (1958), as a simulation. Add an unrecorded common cause
-        (e.g., an unmeasured severity factor or Fisher's gene) that raises both
-        exposure and outcome while the true causal effect of treatment is **zero**.
-    """),
-    code('''
-        rng = np.random.default_rng(3)
-        n = 1_000_000
-        coin = lambda p: rng.random(n) < p
-        obs_c = coin(0.49)                                                # recorded confounder
-        hidden = coin(0.30)                                               # never recorded
-        treat = coin(np.where(obs_c, 0.75, 0.25) * np.where(hidden, 1.25, 0.85))
-        outcome = coin(0.85 - 0.18*obs_c + 0.12*hidden)                   # zero causal effect of treat
-
-
-        def outcome_if(t_val):
-            """Outcome rate if we set treatment to `t_val` for everyone."""
-            return coin(0.85 - 0.18*obs_c + 0.12*hidden + 0*t_val).mean()
-
-
-        print(f"seeing (treat=1 - treat=0): {outcome[treat].mean() - outcome[~treat].mean():+.3f}")
-        print(f"doing  (treat=1 - treat=0): "
-              f"{outcome_if(np.full(n, True)) - outcome_if(np.full(n, False)):+.3f}")
-    '''),
-    exercise(
-        """Adjust for the recorded confounder `obs_c`: average the stratum-specific
-        differences weighted by `obs_c`'s population share. Does it recover the true
-        doing effect (0)?""",
-        '''
-        strata = {"0": ~obs_c, "1": obs_c}
-        # Exercise: sum over strata of P(stratum) * (outcome|treat,stratum - outcome|~treat,stratum)
-        ''',
-        '''
-        strata = {"0": ~obs_c, "1": obs_c}
-        adjusted = sum(g.mean() * (outcome[treat & g].mean() - outcome[~treat & g].mean())
-                       for g in strata.values())
-        print(f"adjusted for recorded confounder: {adjusted:+.3f}")
-        ''',
-        """Adjusting for the recorded confounder still leaves a spurious positive
-        difference (~+0.025) even though the true causal effect is zero! Because
-        `hidden` was never recorded, the back door `treat ← hidden → outcome` stays
-        open. How strong such a hidden cause would have to be to overturn a real
-        estimate is the sensitivity analysis of notebook 06."""),
+        behavior weakens the back door, but cannot shut it. From here on, such a
+        hidden common cause is drawn as a dashed bidirected edge $\\leftrightarrow$;
+        how strong one would have to be to overturn an estimate is the sensitivity
+        analysis of notebook 06."""),
 
     md("""
         ## Take-home
@@ -494,5 +434,7 @@ CELLS = [
         one mechanism and keeps the rest. Seeing and doing differ when a back door is
         open; comparing within levels of the common cause shuts it, but only if that
         cause was measured accurately—proxies alone leave the back door partly open.
+        The same move, comparing within a group, is right for a fork, changes the
+        question for a chain, and creates bias for a collider: the arrows decide.
     """),
 ]

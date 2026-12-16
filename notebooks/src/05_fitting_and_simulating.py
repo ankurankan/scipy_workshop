@@ -13,7 +13,7 @@ TITLE = "Fitting and Simulating the Model"
 SLIDE_SECTIONS = ["8_"]
 ABOUT = """
 A causal graph says which tables exist; the data fill them in. We learn the
-kidney-stone tables by counting, see why sparse census tables need a prior, fit a
+census tables by counting, see why their sparse cells need a prior, fit a
 linear Gaussian network to the K562 genes, and let EM learn a hidden cell-cycle
 phase. Then we run the fitted models as simulators: to check them against the
 data, to simulate an intervention, and to predict knockdowns. About 20 minutes:
@@ -28,6 +28,7 @@ CELLS = [
         import pandas as pd
         from scipy import stats
 
+        from pgmpy.base import DAG
         from pgmpy.datasets import load_dataset
         from pgmpy.inference import CausalInference, VariableElimination
         from pgmpy.models import DiscreteBayesianNetwork
@@ -37,66 +38,53 @@ CELLS = [
     md("""
         ## 1. Counting recovers the tables
 
-        Notebook 02 typed the kidney-stone tables by hand; here pgmpy learns them
-        from the data file. For discrete variables the maximum-likelihood table is
-        counting: each entry is the share of rows with that parent combination that
-        have that value. The file holds 8 rows of counts (column `n`), so
-        `sample_weight` makes each row count `n` times.
+        Notebook 03 drew the income graph by hand, and its tests added the arrow
+        `Age → Occupation`. Here pgmpy learns the graph's tables from the census: the
+        30,718 people with a recorded occupation, age cut into four groups. For
+        discrete variables the maximum-likelihood table is counting: each entry is
+        the share of rows with that parent combination that have that value. The
+        graph of notebook 03:
     """),
-    slide("8_", "Counting Recovers the Tables"),
-    md("The success table, $P(\\text{success} \\mid \\text{size}, \\text{treatment})$, and the stone-size table:"),
     code('''
-        succ = kidney.get_cpds("success")
-        for sz in ["small", "large"]:
-            for t in ["A", "B"]:
-                print(f"P(success | {sz}, treatment={t}) = {succ.get_value(success=1, size=sz, treatment=t):.3f}")
-        print(f"P(size = large) = {kidney.get_cpds('size').get_value(size='large'):.3f}")
+        income_graph = DAG([("Age", "Education"), ("Age", "Income"),
+                            ("Sex", "Occupation"), ("Sex", "Income"),
+                            ("Education", "Occupation"), ("Education", "Income"),
+                            ("Occupation", "Income")])
+    '''),
+    slide("8_", "Counting Recovers the Tables"),
+    md("The education table, $P(\\text{Education} \\mid \\text{Age})$, for three levels:"),
+    code('''
+        edu = census_net.get_cpds("Education")
+        ages = ["17-29", "30-44", "45-59", "60-90"]
+        print(pd.DataFrame({ag: [edu.get_value(Education=e, Age=ag) for e in (9, 13, 16)] for ag in ages},
+                           index=["high school (9)", "bachelor's (13)", "doctorate (16)"]).round(3).to_string())
     '''),
     exercise(
-        """*(live, 3 min)* Fit the same graph again **without** `sample_weight`, as if
-        each of the 8 rows were one patient. What does $P(\\text{treatment}=A \\mid \\text{size})$
-        become, and why?""",
+        """*(live, 3 min)* Count the entry of the slide by hand with pandas: among
+        the people aged 30-44, what share has education level 13?""",
         '''
-        unweighted = DiscreteBayesianNetwork([("size", "treatment"), ("size", "success"),
-                                              ("treatment", "success")])
-        unweighted.fit(k[["size", "treatment", "success"]], estimator=DiscreteMLE(),
-                       sample_weight=k.n)  # <- drop sample_weight
-        for sz in ["small", "large"]:
-            print(f"P(A | {sz}) = {unweighted.get_cpds('treatment').get_value(treatment='A', size=sz):.3f}")
+        mid = census[census.Age == "30-44"]
+        print(f"{len(mid):,} people aged 30-44")  # <- and the share with Education == 13
         ''',
         '''
-        unweighted = DiscreteBayesianNetwork([("size", "treatment"), ("size", "success"),
-                                              ("treatment", "success")])
-        unweighted.fit(k[["size", "treatment", "success"]], estimator=DiscreteMLE())
-        for sz in ["small", "large"]:
-            print(f"P(A | {sz}) = {unweighted.get_cpds('treatment').get_value(treatment='A', size=sz):.3f}")
+        mid = census[census.Age == "30-44"]
+        print(f"{len(mid):,} people aged 30-44; education 13: {(mid.Education == 13).sum():,}, "
+              f"share {(mid.Education == 13).mean():.3f}")
         ''',
-        """Every stone size has 4 rows, 2 of them treatment A, so both probabilities
-        are 0.5. Counting counts rows: when a row stands for many patients, pass its
-        count as `sample_weight` (or expand the rows) or the tables describe the file,
-        not the patients.""",
+        """2,359 of 12,198: 0.193, the table entry. Maximum likelihood for a discrete
+        table is counting. When each row stands for many people (a table of counts),
+        pass the counts as `sample_weight`, or the tables describe the file, not
+        the people.""",
     ),
 
     md("""
         ## 2. Sparse cells need a prior
 
-        The census graph of notebook 03 (age, sex, education, occupation, income,
-        with the `Age → Occupation` arrow its tests added) gives Income four
-        parents. Age is cut into four groups and the people with an unknown
-        occupation are left out. Passing `state_names` fixes every variable's
-        states, so a state that a subset of the data happens to miss is still in
-        the tables.
+        The census graph of section 1 gives Income four parents. Passing
+        `state_names` fixes every variable's states, so a state that a subset of
+        the data happens to miss is still in the tables.
     """),
     code('''
-        a = load_dataset("adult").data
-        a_complete = a.dropna(subset=["occup"])  # drop missing before .astype(str) (pandas 2 & 3 safe)
-        census = pd.DataFrame({
-            "Age": pd.cut(a_complete["age"], [16, 29, 44, 59, 90],
-                          labels=["17-29", "30-44", "45-59", "60-90"]).astype(str),
-            "Sex": a_complete["sex"].astype(str),
-            "Education": a_complete["educ-num"],
-            "Occupation": a_complete["occup"].astype(str),
-            "Income": (a_complete["Income"] == ">50K").astype(int)})
         states = {"Age": ["17-29", "30-44", "45-59", "60-90"], "Sex": ["Female", "Male"],
                   "Education": list(range(1, 17)),
                   "Occupation": sorted(census.Occupation.unique()), "Income": [0, 1]}
@@ -112,7 +100,8 @@ CELLS = [
 
 
         mle = fit_census(DiscreteMLE(state_names=states))
-        print(f"{len(census):,} complete rows; {a['occup'].isna().sum():,} with an unknown occupation")
+        unknown = load_dataset("adult").data["occup"].isna().sum()
+        print(f"{len(census):,} complete rows; {unknown:,} with an unknown occupation")
         print({v: int(mle.get_cardinality(v)) for v in states})
     '''),
     md("How many people sit behind each entry of the Income table?"),
@@ -301,16 +290,16 @@ CELLS = [
     """),
     slide("8_", "The Learned Model Is a Simulator"),
     md("""
-        The match with the real success rates (0.78 and 0.83) proves nothing here:
-        the kidney-stone graph has every possible arrow, so its fitted tables
-        reproduce any data. The check has teeth when the graph leaves arrows out.
+        High-school graduates match (0.163); bachelor's graduates are off by 0.017.
+        The census graph leaves arrows out, so a match is not guaranteed, and a
+        mismatch is a clue. (The kidney-stone graph of notebook 02 had every possible
+        arrow: its fitted tables reproduce any data.)
     """),
 
     md("""
         ## 6. Simulated data should look like real data
 
-        The census graph leaves arrows out. Simulate a million people from its
-        fitted network (many, so that Monte Carlo noise is tiny) and compare the share
+        Now all 16 levels. Simulate a million people from the fitted network (many, so that Monte Carlo noise is tiny) and compare the share
         of high earners by education with the census:
     """),
     code('''
@@ -383,24 +372,25 @@ CELLS = [
     slide("8_", "Simulating an Intervention"),
     exercise(
         """*(live, 3 min)* `simulate(evidence=...)` simulates *given* a value instead of
-        *setting* it. Simulate patients given `treatment = "A"` and given
-        `treatment = "B"`, and compare with the do-simulation above.""",
+        *setting* it. Simulate people given `Education = 9` and given
+        `Education = 13`, and compare with the do-simulation above.""",
         '''
-        for t in ["A", "B"]:
-            seen = kidney.simulate(100_000, do={"treatment": t}, rng=0,  # <- evidence=
-                                   show_progress=False)
-            print(f"given treatment = {t}: {(seen.success == 1).mean():.2f}")
+        for e in [9, 13]:
+            seen = census_net.simulate(200_000, do={"Education": e}, rng=0,  # <- evidence=
+                                       show_progress=False)
+            print(f"given Education = {e}: {(seen.Income == 1).mean():.3f}")
         ''',
         '''
-        for t in ["A", "B"]:
-            seen = kidney.simulate(100_000, evidence={"treatment": t}, rng=0,
-                                   show_progress=False)
-            print(f"given treatment = {t}: {(seen.success == 1).mean():.2f}")
+        for e in [9, 13]:
+            seen = census_net.simulate(200_000, evidence={"Education": e}, rng=0,
+                                       show_progress=False)
+            print(f"given Education = {e}: {(seen.Income == 1).mean():.3f}")
         ''',
-        """Given treatment: 0.78 for A against 0.83 for B, the raw comparison, because
-        open surgery got mostly large stones. Setting treatment: 0.83 for A against
-        0.78 for B, because `do` cuts the arrow from stone size and keeps the overall
-        case mix. Seeing and doing differ by exactly the confounding.""",
+        """Given education, about 0.163 and 0.403: the people with each level, with
+        the ages they happen to have. Setting it, 0.160 and 0.394: `do` cuts the
+        arrow from age into education and keeps everyone's age. Seeing and doing
+        differ by the back door through age, which is weak here. Notebook 06 asks
+        when such a difference can be trusted, and computes it exactly.""",
     ),
 
     md("""

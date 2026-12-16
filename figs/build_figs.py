@@ -1502,6 +1502,59 @@ def fig_19_pneumonia_ood():
         S.save_pdf(fig, f"19_pneumonia_ood_{stage}")
 
 
+# =====================================================================
+# 20. Signalling proteins — drug experiments on Erk (Sachs et al. 2005)
+# =====================================================================
+def fig_20_sachs_drugs():
+    """Shift of Erk (log scale) under the Akt and MEK inhibitors, vs. unperturbed cells.
+
+    Data: load_dataset("sachs_mixed"); unperturbed = anti-CD3/CD28 stimulation only
+    (853 cells), each drug on top of it (911 and 799 cells). Bars: difference of
+    means with a 95% CI (Welch). Stage 1: the Akt inhibitor (the lever the
+    predictive model points to); stage 2 adds the MEK inhibitor U0126.
+    """
+    sachs = load_dataset("sachs_mixed")
+    flags = sachs.interventions.astype(int)
+    drugs = [c for c in flags.columns if c != "cd3_cd28"]
+    base = sachs.data.loc[flags[drugs].sum(axis=1) == 0, "erk"]
+
+    def shift(drug):
+        alone = (flags[drug] == 1) & (flags[[d for d in drugs if d != drug]].sum(axis=1) == 0)
+        x = sachs.data.loc[alone, "erk"]
+        diff = x.mean() - base.mean()
+        se = math.sqrt(x.var() / len(x) + base.var() / len(base))
+        return diff, 1.96 * se
+
+    rows = [  # (y, label, drug, colour, stage)
+        (1.0, "Akt inhibitor\n(the model's lever)", "aktinhib", S.MRED, 1),
+        (0.0, "MEK inhibitor\n(U0126)", "u0126", S.POSGREEN, 2),
+    ]
+    for stage in (1, 2):
+        fig, ax = plt.subplots(figsize=(4.9, 2.9))
+        fig.subplots_adjust(left=0.33, right=0.95, top=0.90, bottom=0.22)
+        ax.set_xlim(-0.85, 0.40)
+        ax.set_ylim(-0.6, 1.6)
+        ax.axvline(0, color=S.SLATE_DK, lw=1.0, zorder=2)
+        ax.grid(axis="x", color=S.GRID, linewidth=0.7)
+        ax.set_axisbelow(True)
+        ax.set_xticks([-0.6, -0.4, -0.2, 0.0, 0.2, 0.4])
+        ax.set_xticklabels(["−0.6", "−0.4", "−0.2", "0", "+0.2", "+0.4"])
+        ax.set_xlabel("Change in Erk vs. unperturbed cells (log scale)")
+        shown = [r for r in rows if r[4] <= stage]
+        for y, _, drug, col, _ in shown:
+            diff, half = shift(drug)
+            ax.barh(y, diff, height=0.46, color=col, alpha=0.85, edgecolor="none", zorder=3)
+            ax.plot([diff - half, diff + half], [y, y], color=S.INK, lw=1.1, zorder=4)
+            ax.text(diff + (0.03 if diff > 0 else -0.03), y + 0.33, f"{diff:+.2f}",
+                    ha="left" if diff > 0 else "right", va="center",
+                    fontsize=10.0, fontweight="bold", color=col)
+        ax.set_yticks([r[0] for r in rows])
+        ax.set_yticklabels([r[1] if r[4] <= stage else "" for r in rows], fontsize=9.0)
+        ax.tick_params(axis="y", length=0, pad=5)
+        S.despine(ax)
+        S.save_pdf(fig, f"20_sachs_drugs_{stage}")
+
+
 BUILDERS = [
     ("01", fig_01_kidney_simpson),
     ("02", fig_02_birthweight_collider),
@@ -1522,6 +1575,7 @@ BUILDERS = [
     ("17", fig_17_sensitivity_contours),
     ("18", fig_18_yeast_ida),
     ("19", fig_19_pneumonia_ood),
+    ("20", fig_20_sachs_drugs),
 ]
 
 

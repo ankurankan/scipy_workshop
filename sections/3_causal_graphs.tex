@@ -3,28 +3,11 @@
 % 4_choosing_the_comparison.tex.
 % Opening: Pearl's ladder of causation and the data-generating mechanism; the
 % workshop's scope is rung 2. Subsection Answering What-If Questions: what a causal
-% graph is (Kidney stones), what its missing arrows claim (income), one table per node,
+% graph is (Kidney stones), what its missing arrows claim (Berkeley), one table per node,
 % the tables as a simulator, seeing versus doing, graph surgery (Example 1 answered).
 % The code of the seeing-versus-doing slide continues the simulator (listing name=sim).
 
 \section{Answering ``What If?'' with Causal Graphs}
-
-% the illustrative income graph (used on two slides); #1 = extra style for Occupation.
-% The curved edges keep clear of Education and Occupation; the highlights on
-% "Reading the Income Graph" repeat their control points.
-\newcommand{\incomegraph}[1][]{%
-  \node[var] (A) at (0,3.0) {Age};
-  \node[var] (S) at (4.3,3.0) {Sex};
-  \node[var] (E) at (0,1.0) {Education};
-  \node[var,#1] (O) at (4.3,1.0) {Occupation};
-  \node[var] (I) at (2.15,-0.6) {Income};
-  \draw[cause] (A) -- (E);
-  \draw[cause] (E) -- (O);
-  \draw[cause] (S) -- (O);
-  \draw[cause] (E) -- (I);
-  \draw[cause] (O) -- (I);
-  \draw[cause] (A.west) .. controls (-1.9,2.6) and (-1.7,-0.6) .. (I.west);
-  \draw[cause] (S.east) .. controls (6.2,2.6) and (6.0,-0.6) .. (I.east);}
 
 % ============================================================ the ladder of causation
 
@@ -76,8 +59,9 @@
           hospital records (83\% vs.\ 78\%).
     \item Rung 2, doing: what happens if we act? If we gave every patient open
           surgery (or everyone small puncture), what would the recovery rate
-          be? Every intervention in section 1 (which surgery to assign, which
-          gene to knock out) was a rung-2 question.
+          be? Every decision in section 1 (which surgery to assign, whether
+          to prescribe hormones, which protein to inhibit) was a rung-2
+          question.
     \item Rung 3, imagining: about one individual we have already seen. She
           got small puncture and it failed; would open surgery have succeeded
           for her? Here $r_{t'}$ is her outcome in a counterfactual world
@@ -130,9 +114,9 @@
           mechanism: the cause-effect relationships between the variables.
           The models of section 1 learned associations (rung 1): puncture
           patients recovered more often overall, women were admitted at a
-          lower aggregate rate, Lasso picked correlated yeast genes, and a CNN
-          scored 0.93 AUC using hospital shortcuts. Associations do not tell
-          us what an action does.
+          lower aggregate rate, smokers' small babies died less often,
+          hormone users died less often, and Akt predicted Erk.
+          Associations do not tell us what an action does.
     \item For the kidney-stone patients, stone size decided which procedure
           doctors chose (surgeons reserved open surgery for large stones),
           and stone size and procedure together shaped recovery.
@@ -209,46 +193,53 @@
 }
 \end{frame}
 
-% income graph (illustrative): drawn arrows vs. claims made by missing arrows
+% Berkeley (Example 2): the graph's one missing arrow is the claim the lawsuit was about.
+% (Replaced the income version on 2026-12-16; that one is in cut_for_length.tex.)
 \begin{frame}{Every Missing Arrow Is a Claim}
 \begin{columns}[c]
-\begin{column}{0.56\textwidth}
+\begin{column}{0.54\textwidth}
   \centering
   \begin{tikzpicture}[ghost/.style={thick,dashed,black!25},
-                      claim/.style={ann,font=\footnotesize,text=mred}]
-    \incomegraph
-    % missing arrows
-    \draw[ghost,visible on=<2->] (A) -- node[claim,above,fill=white,inner sep=1pt]{no link} (S);
-    \draw[ghost,visible on=<3->] (S) -- node[claim,pos=0.78,above,sloped,fill=white,inner sep=1pt]{no effect} (E);
-    \draw[ghost,visible on=<4->] (A) -- node[claim,pos=0.78,above,sloped,fill=white,inner sep=1pt]{only via\\education} (O);
+                      claim/.style={ann,font=\footnotesize,text=mred},
+                      var/.append style={minimum width=1.65cm}]
+    \node[var] (D) at (2.4,2.1) {Department};
+    \node[var] (G) at (0,0) {Gender};
+    \node[var] (A) at (4.8,0) {Admitted};
+    \draw[cause] (G) -- (D); \draw[cause] (D) -- (A);
+    \draw[ghost,visible on=<2->] (G) -- node[claim,below=0.36cm]{no direct effect: fair panels} (A);
   \end{tikzpicture}
-  \par\vspace{0.3em}{\footnotesize\color{black!55} preview of Part 1's census dataset; illustrative}
+  \par\vspace{0.6em}{\footnotesize\color{black!55} Example 2: 3 pairs, 2 arrows, 1 claim}
 \end{column}
-\begin{column}{0.42\textwidth}
+\begin{column}{0.44\textwidth}
   \begin{itemize}
     \item Arrow: \emph{may} have an effect
     \item Missing arrow: \alert{has no} direct effect
-    \item<5-> 10 pairs, 7 arrows, 3 claims
+    \item<3-> Testable: equal rates per department
   \end{itemize}
-  \visible<5->{\takeaway{The missing arrows carry the assumptions}}
 \end{column}
 \end{columns}
+\vspace{1.2em}
+\visible<4->{\takeaway{The missing arrows carry the assumptions}}
 
 \note{
   \begin{itemize}
-    \item What does a graph assume? Look at what it leaves out. A first
-          sketch of a graph for Part 1's census dataset: drawing an arrow is
-          cheap, it only says ``this effect may exist, of any size, including
-          zero'' (though its direction still rules out reverse causation, and
-          leaving out bidirected arcs assumes no hidden common causes).
-    \item Leaving an arrow out is the strong statement. Three claims here:
-          age and sex are unrelated; sex does not affect education; age
-          changes occupation only through education.
-    \item Each is debatable, and that is the point: the graph puts the
-          assumptions on the table where the audience can argue with them.
-    \item Claims can be checked. Once we know how to read a graph, each
-          becomes an independence we can test in data (Part 1, when we
-          build the graph for the census).
+    \item What does a graph assume? Look at what it leaves out. The
+          kidney-stone graph has an arrow between every pair of variables,
+          and drawing an arrow is cheap: it only says ``this effect may
+          exist, of any size, including zero'' (though its direction rules
+          out reverse causation).
+    \item Overlay 2: Example~2's graph leaves one arrow out, Gender
+          $\to$ Admitted. That missing arrow is the very claim the lawsuit
+          was about: within a department, the panels treat men and women
+          alike.
+    \item Overlay 3: a claim can be checked. With no direct arrow, admission
+          rates of men and women must match within every department. In the
+          data women did slightly better ($+1.8$\,pp; department A: 82\% vs.\
+          62\%). Part~1 turns every missing arrow of a graph into a test.
+    \item Leaving out a hidden common cause is a claim too: nothing
+          unrecorded (such as ability) drives both department choice and
+          admission. Example~4, at the end of this section, shows what
+          happens when such a claim fails.
   \end{itemize}
 }
 \end{frame}

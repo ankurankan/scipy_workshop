@@ -58,16 +58,18 @@ the deck directory, e.g. `python3 -I data/k562_knockouts.py <download>`.
   output with the output box on the slide):
   - `kidney_stones.csv`: Charig et al. (BMJ 1986) as split by stone size in
     Julious & Mullee (BMJ 1994); one row per treatment x size x outcome, `n`
-    patients (700 in all). No longer used: replaced by the Whickham survey as
-    the running example (2026-12-08).
+    patients (700 in all). Example 1 of Section 1 (`sections/1_*`, notebook 01).
+    Since 2026-12-16 the kidney stones appear only in Sections 1-2 (Section 2
+    and notebook 02 type the tables in); Parts 1-2 use the full datasets
+    (census, Hillstrom, K562, Sachs).
   - `whickham.csv`: written by `whickham.py` from the table of Appleton, French
     & Vanderpump (Am. Stat. 1996) by smoking, outcome and seven age bands, as
     transcribed in the R packages faraway (`femsmoke`) and SMPracticals
     (`smoking`), which agree cell for cell: 1,314 women, current or never
     smokers, surveyed 1972-74, traced 20 years later. Counts by smoker x age
-    group (18-64, 65+; a band boundary, so exact) x died. The running example
-    for confounding (`sections/` files 1-4 and 8-10; notebooks 01, 04, 05, 06; notebook 02 types its tables in).
-    Died: smokers
+    group (18-64, 65+; a band boundary, so exact) x died. No longer on the
+    slides or in notebooks 01-06 (the kidney stones returned as the running
+    example of Sections 1-2); appendix 02 works through it. Died: smokers
     139/582 (23.9%), non-smokers 230/732 (31.4%); under 65, smokers 97/533
     (18.2%) vs non-smokers 65/539 (12.1%); 65+, 42/49 (85.7%) vs 165/193
     (85.5%). Share smoking: .497 under 65, .202 at 65+; .184 of the women were
@@ -90,7 +92,8 @@ the deck directory, e.g. `python3 -I data/k562_knockouts.py <download>`.
     1991 linked birth/infant death file (NBER copy). Counts of 3,001,621 births
     with smoking and birth weight recorded, by smoker x low_weight (< 2500 g) x
     died. Low-weight babies: 74.9 vs 60.1 deaths per 1000 (RR 0.80); all
-    babies RR 1.54. Hernandez-Diaz et al. (AJE 2006) report 0.79.
+    babies RR 1.54. Hernandez-Diaz et al. (AJE 2006) report 0.79. Example 3 of
+    Section 1 (notebook 01, section 3; since 2026-12-16).
   - `ipl_matches.csv`: written by `ipl_toss.py`; one row per IPL match with an
     outright winner: season (Cricsheet's label, e.g. 2007/08 for 2008), toss
     decision, `won` (did the toss winner win).
@@ -159,7 +162,15 @@ the deck directory, e.g. `python3 -I data/k562_knockouts.py <download>`.
 - Sachs data (notebook 04, discovery with interventions and the pipeline):
   `load_dataset("sachs_mixed")` (log-scale values, drug indicators, consensus
   graph) and `load_dataset("sachs_continuous")` (raw intensities, same 7,466
-  cells in the same order); no file in this folder.
+  cells in the same order); no file in this folder. Also Example 5 of Section 1
+  (since 2026-12-16; notebook 01, section 5; figure `figs/out/20_sachs_drugs`):
+  in the 853 cells without a drug (all `interventions` columns except
+  `cd3_cd28` are 0), a regression of Erk on the other 10 proteins (all
+  standardized) has R^2 0.76, Akt 0.87, Mek 0.04. Erk shift against those
+  cells (difference of means, log scale, Welch 95% CI): Akt inhibitor alone
+  (911 cells) +0.13 (+0.08 to +0.17); U0126 alone (799 cells) -0.56 (-0.60 to
+  -0.52), with measured Mek +2.28. Consensus edges at Erk and Akt: mek->erk,
+  pka->erk, erk->akt, pka->akt, pip3->akt.
 
 ## Appendix notebooks (`appendix/`, case studies of the motivating examples)
 
@@ -186,7 +197,8 @@ Appendix 01-04, 06 and 07 use the files above (Cage, Whickham, Berkeley, the
   vs never: heart disease 13/358 (3.6%) vs 35/659 (5.3%), RR 0.68; other causes
   13.7% vs 26.1%, RR 0.52; any cause 17.3% vs 31.4%, RR 0.55. Users: median 9
   years on hormones, 90.5% >= 2 years, 38.5% with a progestin. Appendix 05
-  (Poisson RR, robust SE), adjusted for age + 8 recorded covariates: heart 1.07
+  (Poisson RR, robust SE), adjusted for age + 8 recorded covariates (also
+  Example 4 of Section 1 and notebooks 01-02, since 2026-12-16): heart 1.07
   (0.57-2.02), other causes 0.63 (0.47-0.86), any cause 0.69 (0.54-0.89). WHI
   (Rossouw et al., JAMA 2002, Tables 2 and 4) and NHS numbers in appendix 05
   are typed in from the papers.

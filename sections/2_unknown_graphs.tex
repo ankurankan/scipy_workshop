@@ -1,27 +1,24 @@
 % 2_unknown_graphs.tex -- Section 1: When Prediction Misleads, part 2 (0:00-0:20)
-% No \section of its own. Closes Section 1 by contrasting, for each of the four
+% No \section of its own. Closes Section 1 by contrasting, for each of the five
 % examples, the predictive question the model answered with the causal question we
 % asked, then launches Notebook 01.
 % Included from main.tex via \input.
 
 
-% after the four examples: the question each model answered vs. the one we asked
+% after the five examples: the question each model answered vs. the one we asked
 \begin{frame}{Predictive vs.\ Causal Questions}
 \centering
-\renewcommand{\arraystretch}{1.35}
-\begin{tabular}{@{}llll@{}}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}lll@{}}
   \toprule
-  & & {\color{black!55}\textbf{Prediction}} & \uncover<2->{\textbf{Causal}} \\
-  & & {\color{black!55}(the model answered)} & \uncover<2->{(we asked)} \\
+  & {\color{black!55}\textbf{Prediction}} & \uncover<2->{\textbf{Causal}} \\
+  & {\color{black!55}(the model answered)} & \uncover<2->{(we asked)} \\
   \midrule
-  \textbf{Intervention} & Kidney stones &
-    {\color{black!55}Who recovered?} & \uncover<2->{What if we assign A vs.\ B?} \\
-  \textbf{Mechanism} & Berkeley &
-    {\color{black!55}Are women admitted less?} & \uncover<2->{Direct, or via department?} \\
-  \textbf{Discovery} & Yeast genes &
-    {\color{black!55}Which genes predict it?} & \uncover<2->{Which deletion changes it?} \\
-  \textbf{Transfer} & Pneumonia &
-    {\color{black!55}Who has pneumonia here?} & \uncover<2->{Will it hold at a new hospital?} \\
+  Kidney stones & {\color{black!55}Who recovered?} & \uncover<2->{What if we assign A vs.\ B?} \\
+  Berkeley & {\color{black!55}Are women admitted less?} & \uncover<2->{Direct, or via department?} \\
+  Birth weight & {\color{black!55}Which small babies died?} & \uncover<2->{Does smoking harm babies?} \\
+  Hormone therapy & {\color{black!55}Do users die less?} & \uncover<2->{Would prescribing hormones help?} \\
+  Proteins & {\color{black!55}Which protein predicts Erk?} & \uncover<2->{Which protein controls Erk?} \\
   \bottomrule
 \end{tabular}
 
@@ -31,25 +28,24 @@
 \note{
   \begin{itemize}
     \item Overlay 1: the question each model answered---and answered
-          correctly. None of the four models has a bug; each estimates
+          correctly. None of the five models has a bug; each estimates
           $P(Y \mid X)$ accurately for the data it was trained on.
     \item Overlay 2: the question we actually wanted answered. Kidney stones:
           assigning a treatment overrides how doctors chose it. Berkeley:
           one overall gap mixes the direct path with the path through
-          department choice. Yeast: the best predictors of a gene are not the
-          genes that move it when deleted. Pneumonia: a new hospital removes
-          the shortcut the model leaned on.
-    \item Overlay 3: the opening recap said predictive ML works when the world stays
-          put. In every example the world changed---we act, we ask about one
-          path, we delete a gene, we move hospitals. Causal inference does not
-          replace prediction; it answers the questions where $P(Y \mid X)$
-          stops being enough. (You do not need to cause rain to carry an
-          umbrella.)
-    \item Scope: transfer is concept only today (full out-of-distribution
-          training is beyond the workshop's code). Interventions and
-          mechanisms run through Section~2 and Part~2, discovery through
-          Part~1. Next, a short hands-on exercise, then Section~2 names the
-          difference formally with Pearl's ladder.
+          department choice. Birth weight: restricting to small babies
+          changed who we compared. Hormone therapy: the women who chose
+          hormones differed in ways no column recorded. Proteins: the best
+          predictor of Erk was its effect, not its cause.
+    \item Overlay 3: the opening recap said predictive ML works when the
+          world stays put. In every example we asked what happens when it
+          does not---we assign, we prescribe, we inhibit a protein.
+          Causal inference does not replace prediction; it answers the
+          questions where $P(Y \mid X)$ stops being enough. (You do not need
+          to cause rain to carry an umbrella.)
+    \item Next, a short hands-on exercise; then Section~2 names the
+          difference formally with Pearl's ladder and explains Examples 1--4
+          with one graph each. Example~5's graph is learned in Part~1.
   \end{itemize}
 }
 \end{frame}
@@ -60,23 +56,26 @@
 \centering
 \handson{01\_when\_prediction\_misleads.ipynb}{
   \item Now (\S0--1): setup check; kidney stones (add stone size)
-  \item Later (\S2): UCB admissions (direct vs.\ total effect)
-  \item Optional: \texttt{appendix/08\_yeast\_knockouts} \& \texttt{09\_pneumonia\_hospital}
+  \item Later (\S2--5): Berkeley, birth weight, hormones, proteins
+  \item Optional: appendix notebooks 08 (yeast), 09 (pneumonia)
 }
 
 \note{
   \begin{itemize}
-    \item Notebook 01 reproduces the code of Examples~1 and~2, then asks for
-          a one-line change on each: add stone size (Kidney stones) and add
-          department (UCB admissions).
+    \item Notebook 01 reproduces the code of all five examples, with a
+          one-line change for each: add stone size (kidney stones), add
+          department (Berkeley), drop the weight filter (birth weight), add
+          the risks one group at a time (hormone therapy), and compare the
+          drug-treated cells (proteins).
     \item Do only the kidney-stones exercise live (about 3 minutes): adding
           \texttt{size} flips \texttt{treatment[T.B]} from $+0.046$ to
           $-0.054$ (open surgery A wins by 5.4 points). Section~0 checks the
           environment and pre-caches the \texttt{pgmpy} datasets used later.
-    \item Section~2 (UCB admissions) is take-home. Examples~3 and~4 also have
-          full worked notebooks in \texttt{appendix/} (yeast knockouts and
-          chest X-ray pneumonia), and the birth-weight paradox joins us in
-          Notebook~02 when we ask why ``just add features'' can backfire.
+    \item Sections 2--5 are take-home. Two more examples, not shown today,
+          have full worked notebooks in \texttt{appendix/}: yeast knockouts
+          (causal discovery beats Lasso at finding the genes that matter)
+          and chest X-ray pneumonia (a hospital shortcut that does not
+          transfer).
   \end{itemize}
 }
 \end{frame}

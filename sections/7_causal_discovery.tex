@@ -223,58 +223,60 @@ NUF2 without TPX2: -45%
 }
 \end{frame}
 
-% Markov equivalence on graphs the audience already knows: two complete graphs fit the
-% kidney-stone table equally well, yet answer the rung-2 question oppositely.
-% Numbers: notebook 04, section 2 (two graphs, one table): 0.833 vs 0.780 for do(A).
+% Markov equivalence on the census: two complete graphs over Education, Occupation and
+% Income fit the 30,718 people equally well, yet answer the rung-2 question differently.
+% Numbers: notebook 04, section 2: P(Income | do(Occupation)), professional vs. service.
+% (The kidney-stone version of 2026-12-09 is in cut_for_length.tex.)
 \begin{frame}{Same Data, Two Graphs, Two Answers}
 \begin{columns}[T]
 \begin{column}{0.48\textwidth}
   \centering
   \begin{tikzpicture}[var/.append style={minimum width=1.5cm}]
-    \node[var] (A) at (1.6,1.2) {Stone size};
-    \node[var] (S) at (0,0) {Treatment};
-    \node[var] (D) at (3.2,0) {Success};
-    \draw[cause] (A) -- (S); \draw[cause] (A) -- (D); \draw[cause] (S) -- (D);
+    \node[var] (E) at (1.6,1.2) {Education};
+    \node[var] (O) at (0,0) {Occupation};
+    \node[var] (I) at (3.2,0) {Income};
+    \draw[cause] (E) -- (O); \draw[cause] (E) -- (I); \draw[cause] (O) -- (I);
   \end{tikzpicture}
 
   \vspace{0.6em}
   {\color{black!55}same fit to the data}\\[3pt]
-  \visible<2->{everyone gets A: \textbf{.83} (A wins $+5.4$\,pp)}
+  \visible<2->{everyone professional: \textbf{.30} ($+22$\,pp)}
 \end{column}
 \begin{column}{0.48\textwidth}
   \centering
   \begin{tikzpicture}[var/.append style={minimum width=1.5cm}]
-    \node[var] (A) at (1.6,1.2) {Stone size};
-    \node[var] (S) at (0,0) {Treatment};
-    \node[var] (D) at (3.2,0) {Success};
-    \draw[->,thick,mred] (S) -- (A); \draw[cause] (A) -- (D); \draw[cause] (S) -- (D);
+    \node[var] (E) at (1.6,1.2) {Education};
+    \node[var] (O) at (0,0) {Occupation};
+    \node[var] (I) at (3.2,0) {Income};
+    \draw[->,thick,mred] (O) -- (E); \draw[cause] (E) -- (I); \draw[cause] (O) -- (I);
   \end{tikzpicture}
 
   \vspace{0.6em}
   {\color{black!55}same fit to the data}\\[3pt]
-  \visible<2->{everyone gets A: \textbf{.78} (B wins $+4.6$\,pp)}\\[3pt]
-  \visible<3->{\textcolor{mred}{but surgery cannot change prior stone size}}
+  \visible<2->{everyone professional: \textbf{.45} ($+41$\,pp)}\\[3pt]
+  \visible<3->{\textcolor{mred}{but a job cannot change finished schooling}}
 \end{column}
 \end{columns}
 \vspace{1.6em}
 \visible<4->{\takeaway{Both graphs fit the data; knowledge picks the right one}}
+\source{Data: UCI Adult census extract, 1994 (30,718 people with an occupation); notebook 04, section 2.}
 
 \note{
   \begin{itemize}
-    \item Back to the kidney-stone patients. Two graphs over the same three
-          variables. Each has an arrow between every pair, so each can fit
-          any table: pgmpy fits both to the 700 patients, and their joint
-          distributions agree to every decimal (largest difference 0.000,
-          notebook~04).
-    \item Ask both a rung-2 question: if everyone got open surgery A, what
-          share would recover? Left, stone size is a common cause, so doing
-          removes triage bias: 0.833 (vs.\ 0.779 for B---open surgery wins by
-          $+5.4$\,pp). Right, treatment has no parents, so doing equals
-          seeing: 0.780 (vs.\ 0.826 for B---puncture wins!).
+    \item Two graphs over three census variables. Each has an arrow between
+          every pair, so each can fit any table: pgmpy fits both to the 30,718
+          people, and their joint distributions agree to every decimal
+          (largest difference 0.000, notebook~04).
+    \item Ask both a rung-2 question: if everyone had a professional job,
+          what share would earn over \$50K? Left, education is a common cause
+          of occupation and income, so doing removes it: 0.298, against 0.076
+          if everyone worked in service jobs ($+22$\,pp). Right, occupation
+          has no parents, so doing equals seeing: 0.449 against 0.042
+          ($+41$\,pp), almost twice the effect.
     \item No test on these data can choose between the two graphs, and more
-          patients would not help. Domain knowledge can: surgery cannot
-          retroactively change the size of the stone diagnosed before it
-          (red arrow).
+          people would not help. Domain knowledge can: schooling is finished
+          before the job it leads to (red arrow). Adult education exists, but
+          the census records the highest degree, mostly settled before work.
     \item The next slide shows which arrows the data can orient and which
           they cannot.
   \end{itemize}
@@ -320,7 +322,7 @@ NUF2 without TPX2: -45%
 \note{
   \begin{itemize}
     \item Why did 9 edges of the gene network stay undirected, and why did
-          both kidney-stone graphs fit equally well?
+          both census graphs fit equally well?
     \item Left: a chain, the reversed chain, and a fork all imply the exact
           same conditional independence ($X \ci Z \mid Y$). Graphs with the
           same skeleton and the same unshielded colliders are \emph{Markov
@@ -855,7 +857,7 @@ NUF2 without TPX2: -45%
           more accurate graph (Constantinou et al.), and causal methods need
           not beat non-causal ones on real data (CausalBench). Interventions
           are the test that counts.
-    \item Recall Example~3: on yeast deletions, a causal method found three times as many true
+    \item In the literature, on yeast deletions, a causal method found three times as many true
           effects as Lasso (Maathuis et al., Nat.\ Methods 2010; a rerun on
           newer yeast data, appendix notebook 08, finds a smaller gap). Here, on 19 human genes
           with a strong hidden cause, plain correlation wins. Which method

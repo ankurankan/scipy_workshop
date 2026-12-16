@@ -98,39 +98,33 @@
 }
 \end{frame}
 
-% route 1 in code: the exact do-query on the kidney-stone network of Part 1
-% output checked by check_snippets.py (namespace route, this file only)
+% route 1 in code: the exact do-query on the census network fitted in Part 1
+% (8_fitting_and_simulating.tex); output checked by check_snippets.py (namespace fit)
 \begin{frame}[fragile]{Querying the Fitted Model}
-\begin{lstlisting}[name=route]
-import pandas as pd
+\begin{lstlisting}[name=fit]
 from pgmpy.inference import CausalInference
-from pgmpy.models import DiscreteBayesianNetwork
-from pgmpy.parameter_estimator import DiscreteMLE
 
-k = pd.read_csv("data/kidney_stones.csv")
-model = DiscreteBayesianNetwork([("size", "treatment"), ("size", "success"), ("treatment", "success")])
-model.fit(k[["size", "treatment", "success"]], estimator=DiscreteMLE(), sample_weight=k.n)
-ci = CausalInference(model)
-for t in ["A", "B"]:
-    q = ci.query(["success"], do={"treatment": t}, show_progress=False)
-    print(f"P(success | do(treatment = {t})) = {q.get_value(success=1):.3f}")
+ci = CausalInference(census_net)  # the census network fitted in Part 1
+for e in [9, 13]:
+    q = ci.query(["Income"], do={"Education": e}, show_progress=False)
+    print(f"P(Income = 1 | do(Education = {e})) = {q.get_value(Income=1):.3f}")
 \end{lstlisting}
 \begin{columns}[c]
-\begin{column}{0.48\textwidth}
+\begin{column}{0.52\textwidth}
 \begin{lstlisting}[style=output]
-P(success | do(treatment = A)) = 0.833
-P(success | do(treatment = B)) = 0.779
+P(Income = 1 | do(Education = 9)) = 0.161
+P(Income = 1 | do(Education = 13)) = 0.394
 \end{lstlisting}
 \end{column}
-\begin{column}{0.48\textwidth}
+\begin{column}{0.44\textwidth}
   \centering
   {\footnotesize
   \begin{tabular}{@{}lcc@{}}
     \toprule
     & simulated & exact \\
     \midrule
-    do(treatment = A) & .83 & .833 \\
-    do(treatment = B) & .78 & .779 \\
+    do(Education = 9) & .160 & .161 \\
+    do(Education = 13) & .394 & .394 \\
     \bottomrule
   \end{tabular}}
 \end{column}
@@ -138,14 +132,15 @@ P(success | do(treatment = B)) = 0.779
 
 \note{
   \begin{itemize}
-    \item Route 1 in code. This is the do-query you ran in notebook 02,
-          section 5, now seen as route 1: \texttt{query} with \texttt{do}
-          evaluates the adjustment formula of ``The Surgery Sum Is an
-          Adjustment Formula'' exactly from the fitted tables (here adjusting
-          for stone size, the parent of treatment): 0.833 and 0.779.
+    \item Route 1 in code. \texttt{query} with \texttt{do} evaluates the
+          adjustment formula exactly from the fitted tables of Part 1's
+          census network: 0.161 for a high-school education, 0.394 for a
+          bachelor's degree.
     \item The simulation of Part 1 approximated the same numbers with a
           million draws. Every term came from a fitted table, so the answer
-          trusts all of them.
+          trusts all of them. (Part 1's network lacks the arrow Sex $\to$
+          Education; adding it changes only education's own table, which
+          this query never uses, so the numbers are the same.)
     \item The same call works for any fitted discrete network: the targeted
           email campaign in the notebook gives 0.057 with past spending in 8
           bins, against the experiment's 0.061.
@@ -314,8 +309,9 @@ P(success | do(treatment = B)) = 0.779
 \note{
   \begin{itemize}
     \item Every estimate so far rests on the graph. What if a common cause
-          is missing from it? Back to Fisher's gene from ``Hidden Common
-          Causes'' in Section 2, and from the front door a few minutes ago: Cornfield and colleagues answered Fisher without measuring
+          is missing from it? Back to the hidden common cause ($\leftrightarrow$)
+          of Example~4 in Section 2, and to Fisher's gene from the front door
+          a few minutes ago: Cornfield and colleagues answered Fisher without measuring
           any gene. Smokers had about nine times the lung-cancer risk of
           non-smokers.
     \item For a hidden factor to explain all of that, it would have to be

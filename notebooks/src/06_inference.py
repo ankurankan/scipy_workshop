@@ -1,7 +1,7 @@
 """Notebook 06 (sections 9 and 10, Part 2: Inference).
 
 Two hands-on blocks. Identification (sections 1-6, about 15 minutes): the
-experiment, the adjustment formula on the kidney-stone records, the parents rule and
+experiment, the adjustment formula on the census records, the parents rule and
 hidden causes, the back-door criterion, adjustment sets for the randomized and
 the targeted email campaign and for education and income, good and bad controls.
 Estimation and sensitivity (sections 8-11 and 13, about 12 minutes): querying a
@@ -51,15 +51,12 @@ CELLS = [
     '''),
     md("""
         The three datasets, prepared as in notebooks 01 and 03: the Hillstrom email
-        experiment, the kidney-stone patients (counts by treatment, stone size and
-        success), and the census extract.
+        experiment and the census extract.
     """),
     code('''
         mkt = pd.read_csv("../data/hillstrom.csv")
         mkt["email"] = (mkt.segment != "No E-Mail").astype(int)
         mkt["log_history"] = np.log(mkt.history)
-
-        k = pd.read_csv("../data/kidney_stones.csv")
 
         a = load_dataset("adult").data
         census = pd.DataFrame({
@@ -70,7 +67,7 @@ CELLS = [
             "Married": (a["mar-stat"] == "Married-civ-spouse").astype(int),
             "Occupation": a["occup"].astype("string").fillna("unknown"), "Hours": a["hrs-wk"],
             "Income": (a["Income"] == ">50K").astype(int)})
-        print(f"{len(mkt):,} customers, {k.n.sum():,} patients, {len(census):,} people")
+        print(f"{len(mkt):,} customers, {len(census):,} people")
     '''),
 
     # ------------------------------------------------------------------ identification
@@ -111,39 +108,45 @@ CELLS = [
     '''),
 
     md("""
-        ## 2. The surgery sum is an adjustment formula
+        ## 2. Identification: from seeing to doing
 
         Most questions cannot be randomized. **Identification** asks whether the
-        doing question, here $P(\\text{success} \\mid do(\\text{treatment}))$, can be
+        doing question, here $P(\\text{Income} \\mid do(\\text{Education}))$, can be
         rewritten as a formula in probabilities of recorded variables only, using
         the graph and no data. Formally (Pearl 2009, Def. 3.2.4), $P(y \\mid do(x))$
         is *identifiable* if it is the same in every causal model with the graph
         that produces the same observed distribution.
 
-        For the kidney-stone patients, stone size is the only back door. Compare
-        open surgery A with puncture B within each stone size, then weight the
-        strata: by A's own stone mix (seeing) or by everyone's mix (doing). This is
-        the **adjustment formula** $P(r \\mid do(t)) = \\sum_z P(r \\mid t, z)\\, P(z)$,
-        computed here from the records alone:
+        In the income graph the back doors from education run through age and sex
+        (section 4 finds them). Compare people with the same education within each
+        age-sex group, then weight the groups: by the age-sex mix of the people
+        with that education (seeing) or by everyone's mix (doing). This is the
+        **adjustment formula** $P(i \\mid do(e)) = \\sum_z P(i \\mid e, z)\\, P(z)$,
+        computed here from the records alone (the 30,718 people with a recorded
+        occupation, age in the four groups of notebook 05):
     """),
     code('''
-        counts = k.groupby(["size", "treatment"]).n.sum()
-        rate = k[k.success == 1].groupby(["size", "treatment"]).n.sum() / counts  # P(success | size, treatment)
-        print(rate.unstack().round(3).to_string(), end="\\n\\n")
-
-        p_size = counts.groupby("size").sum() / counts.sum()                     # everyone's stone mix
-        p_size_A = counts.xs("A", level="treatment") / counts.xs("A", level="treatment").sum()
-        print(f"small stones: {p_size['small']:.3f} of all patients, {p_size_A['small']:.3f} of A patients")
-        print(f"seeing: P(success | treatment = A)     = {(rate.xs('A', level='treatment') * p_size_A).sum():.3f}")
-        for t in ("A", "B"):
-            print(f"doing:  P(success | do(treatment = {t})) = {(rate.xs(t, level='treatment') * p_size).sum():.3f}")
+        people = a.dropna(subset=["occup"]).assign(
+            age_group=lambda d: pd.cut(d.age, [16, 29, 44, 59, 90]), high=lambda d: d.Income == ">50K")
+        groups = ["age_group", "sex"]
+        everyone = people.groupby(groups, observed=True).size() / len(people)          # P(age, sex)
+        for e in (9, 13):
+            level = people[people["educ-num"] == e]
+            rate = level.groupby(groups, observed=True).high.mean()                    # P(I = 1 | e, age, sex)
+            mix = level.groupby(groups, observed=True).size() / len(level)             # P(age, sex | e)
+            print(f"Education {e:2d}: seeing {(rate * mix).sum():.3f}, doing {(rate * everyone).sum():.3f}; "
+                  f"women {(level.sex == 'Female').mean():.0%}, aged 17-29 {(level.age <= 29).mean():.0%}")
+        print(f"everyone: women {(people.sex == 'Female').mean():.0%}, aged 17-29 {(people.age <= 29).mean():.0%}")
     '''),
     md("""
-        Within each stone size, open surgery A beats puncture B (93.1% vs. 86.7%
-        for small stones; 73.0% vs. 68.8% for large). Same rates, different weights:
-        seeing gives 0.780, doing gives 0.833 for A and 0.779 for B—open surgery
-        beats puncture by +5.4 points. These are the numbers of the graph surgery
-        in notebook 02, now from the records alone, with no model fitted.
+        Same rates, different weights. For a high-school education (level 9)
+        seeing and doing agree (0.163 and 0.164). For a bachelor's degree (level 13)
+        seeing gives 0.420 and doing 0.399: the people with a degree have a
+        different age and sex mix from everyone (fewer under 30, slightly fewer
+        women), and both go with higher incomes, so seeing overstates the doing
+        answer by 2 points. No model was fitted: the
+        formula needs only the records, and a graph that says which groups to
+        compare within.
     """),
 
     md("""
@@ -155,13 +158,15 @@ CELLS = [
         $X \\leftarrow P_1 - \\dots - Y$ where its first node $P_1 \\in \\mathrm{Pa}_X$
         is a non-collider, so conditioning on *all* parents blocks every back door at
         its first step (even if another parent is a collider further along a path).
-        Treatment's only parent is stone size (education's parents, age and sex, are
-        the set pgmpy returns in section 4):
+        In last year's targeted email campaign the team chose whom to email from
+        past spending and recency, so those are the parents of `email` (section 5
+        builds that campaign from the experiment). Education's parents, age and sex,
+        are the set pgmpy returns in section 4:
     """),
     code('''
-        kidney_graph = DAG([("size", "treatment"), ("size", "success"), ("treatment", "success")],
-                           roles={"exposures": "treatment", "outcomes": "success"})
-        print("parents of treatment:", kidney_graph.get_parents("treatment"))
+        targeted_graph = rct_graph.copy()  # the targeted campaign: the team chose whom to email
+        targeted_graph.add_edges_from([("log_history", "email"), ("recency", "email")])
+        print("parents of email, targeted campaign:", targeted_graph.get_parents("email"))
     '''),
     md("""
         So with everything recorded there is nothing left to identify; the question
@@ -208,9 +213,9 @@ CELLS = [
 
 
         print("adjust for nothing:")
-        backdoor_paths(kidney_graph, "treatment", "success")
-        print("adjust for size:")
-        backdoor_paths(kidney_graph, "treatment", "success", adjust=["size"])
+        backdoor_paths(targeted_graph, "email", "visit")
+        print("adjust for log_history, recency:")
+        backdoor_paths(targeted_graph, "email", "visit", adjust=["log_history", "recency"])
     '''),
     md("""
         The rule is mechanical, so pgmpy applies it. The income graph as revised in
@@ -285,8 +290,7 @@ CELLS = [
         homogeneous across history and recency.)
     """),
     code('''
-        targeted_graph = rct_graph.copy()
-        targeted_graph.add_edges_from([("log_history", "email"), ("recency", "email")])
+        # targeted_graph: section 3's graph, with history and recency pointing into email
         print("back-door paths from email to visit:")
         backdoor_paths(targeted_graph, "email", "visit")
     '''),
@@ -525,12 +529,32 @@ CELLS = [
         * **estimate one effect** (regression, double ML, ...): it needs only a valid
           adjustment set and learns the rest from the data, one number per fit.
 
-        Route 1 on the kidney-stone network of Part 1. The code from the slide:
+        Route 1 on the census network of Part 1 (notebook 05): age in four groups,
+        sex, education, occupation and income, on the graph `income`, with the
+        arrow Sex → Education that the simulation check found. Fit it again here:
     """),
+    code('''
+        a_complete = a.dropna(subset=["occup"])  # drop missing before .astype(str) (pandas 2 & 3 safe)
+        census_cat = pd.DataFrame({
+            "Age": pd.cut(a_complete["age"], [16, 29, 44, 59, 90],
+                          labels=["17-29", "30-44", "45-59", "60-90"]).astype(str),
+            "Sex": a_complete["sex"].astype(str), "Education": a_complete["educ-num"],
+            "Occupation": a_complete["occup"].astype(str),
+            "Income": (a_complete["Income"] == ">50K").astype(int)})
+        states = {"Age": ["17-29", "30-44", "45-59", "60-90"], "Sex": ["Female", "Male"],
+                  "Education": list(range(1, 17)),
+                  "Occupation": sorted(census_cat.Occupation.unique()), "Income": [0, 1]}
+        census_net = DiscreteBayesianNetwork(income.edges())
+        census_net.fit(census_cat, estimator=DiscreteMLE(state_names=states))
+    '''),
+    md("The code from the slide:"),
     slide("10_", "Querying the Fitted Model"),
     md("""
         `query` with `do` computes the adjustment formula of section 2 from the
-        fitted tables: 0.833 and 0.779 again. The same call works for any fitted
+        fitted tables: 0.161 and 0.394. (Section 2's direct average gave 0.399 for
+        level 13: the network uses $P(\\text{Age})\\,P(\\text{Sex})$ where the records
+        have $P(\\text{Age}, \\text{Sex})$, since the graph has no arrow between age
+        and sex. Route 1 trusts every table, and every missing arrow.) The same call works for any fitted
         discrete network. Fit one on the targeted campaign, on the graph of
         section 5 reduced to the variables we need, and ask it the do-question.
         The network is discrete, so past spending is cut into 8 bins of equal size.
@@ -710,25 +734,11 @@ CELLS = [
     md("""
         ## 11. The fitted model gives the whole curve
 
-        Route 1 for income. Notebook 05 fitted the census network (age in four
-        groups, sex, education, occupation, income) on the graph `income`, with the
-        arrow Sex → Education that its simulation check found. One fit, sixteen
+        Route 1 for income, on the census network of section 8. One fit, sixteen
         queries: $P(\\text{Income} = 1 \\mid do(\\text{Education} = e))$ for every
         level, summarised by a slope weighted by how common each level is.
     """),
     code('''
-        a_complete = a.dropna(subset=["occup"])  # drop missing before .astype(str) (pandas 2 & 3 safe)
-        census_cat = pd.DataFrame({
-            "Age": pd.cut(a_complete["age"], [16, 29, 44, 59, 90],
-                          labels=["17-29", "30-44", "45-59", "60-90"]).astype(str),
-            "Sex": a_complete["sex"].astype(str), "Education": a_complete["educ-num"],
-            "Occupation": a_complete["occup"].astype(str),
-            "Income": (a_complete["Income"] == ">50K").astype(int)})
-        states = {"Age": ["17-29", "30-44", "45-59", "60-90"], "Sex": ["Female", "Male"],
-                  "Education": list(range(1, 17)),
-                  "Occupation": sorted(census_cat.Occupation.unique()), "Income": [0, 1]}
-        census_net = DiscreteBayesianNetwork(income.edges())
-        census_net.fit(census_cat, estimator=DiscreteMLE(state_names=states))
         ci = CausalInference(census_net)
         curve = pd.Series({e: ci.query(["Income"], do={"Education": e}, show_progress=False)
                            .get_value(Income=1) for e in states["Education"]})

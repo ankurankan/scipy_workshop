@@ -2,57 +2,59 @@
 % Part 1, last two steps: the graph gets its parameters (pgmpy.parameter_estimator:
 % counting, priors, EM for a hidden variable, a regression per node), and the fitted
 % model is simulated (simulate, with and without do). Numbers: notebook 05 and
-% docs/superpowers/specs/2026-12-09-spike-results.md.
+% docs/superpowers/specs/2026-12-09-spike-results.md. Since 2026-12-16 the discrete
+% examples use the census network (decision B), no longer the kidney stones.
 
 \subsection{Fitting the Parameters}
 
-% counting: the kidney-stone tables of section 3, learned from the 8 count rows
-% output checked by check_snippets.py (namespace fit, this file only)
+% counting: the census network of Part 1 (the hand-drawn income graph of the
+% "By Hand" slide plus Age -> Occupation from the tests), fitted by maximum likelihood.
+% Output checked by check_snippets.py (namespace fit, which starts in 6_building_the_graph.tex)
 \begin{frame}[fragile]{Counting Recovers the Tables}
 \begin{lstlisting}[name=fit]
 import pandas as pd
+from pgmpy.datasets import load_dataset
 from pgmpy.models import DiscreteBayesianNetwork
-from pgmpy.parameter_estimator import DiscreteMLE
 
-k = pd.read_csv("data/kidney_stones.csv")  # 8 rows of counts
-kidney = DiscreteBayesianNetwork([("size", "treatment"), ("size", "success"),
-                                  ("treatment", "success")])
-kidney.fit(k[["size", "treatment", "success"]], estimator=DiscreteMLE(),
-           sample_weight=k.n)
-for sz in ["small", "large"]:
-    p = kidney.get_cpds("treatment").get_value(treatment="A", size=sz)
-    print(f"P(A | {sz}) = {p:.3f}")
+a = load_dataset("adult").data.dropna(subset=["occup"])
+age = pd.cut(a.age, [16, 29, 44, 59, 90], labels=["17-29", "30-44", "45-59", "60-90"])
+census = pd.DataFrame({"Age": age.astype(str), "Sex": a.sex.astype(str),
+                       "Education": a["educ-num"], "Occupation": a.occup.astype(str),
+                       "Income": (a.Income == ">50K").astype(int)})
+census_net = DiscreteBayesianNetwork([*income_graph.edges(), ("Age", "Occupation")])
+census_net.fit(census)  # maximum likelihood
+p = census_net.get_cpds("Education").get_value(Education=13, Age="30-44")
+print(f"P(Education = 13 | Age = 30-44) = {p:.3f}")
 \end{lstlisting}
 \begin{columns}[c]
 \begin{column}{0.48\textwidth}
 \begin{lstlisting}[style=output]
-P(A | small) = 0.244
-P(A | large) = 0.767
+P(Education = 13 | Age = 30-44) = 0.193
 \end{lstlisting}
 \end{column}
 \begin{column}{0.48\textwidth}
   \centering
-  {\footnotesize
-  \begin{tabular}{@{}l|cc@{}}
-    \multicolumn{3}{c}{$P(T \mid Z)$, as written by hand} \\ \hline
-    $Z$ & A (open) & B (punct.) \\ \hline
-    small & .244 & .756 \\
-    large & .767 & .233
-  \end{tabular}}
+  \begin{tabular}{@{}lr@{}}
+    aged 30--44 & 12,198 \\
+    \quad of them, education 13 & 2,359 \\ \hline
+    share & \alert{.193}
+  \end{tabular}
 \end{column}
 \end{columns}
 
 \note{
   \begin{itemize}
     \item Part 1 so far gave us graphs. A graph says which tables exist; the
-          data fill them in. For discrete variables the maximum-likelihood
-          table is counting: each entry is the share of matching rows.
-    \item The kidney-stone file has 8 rows of counts, not 700 patient rows.
-          \texttt{sample\_weight} lets each row stand for its count, so we
-          never repeat rows.
-    \item The fitted tables are exactly those of ``Quantifying the Arrows: One
-          Table per Node'' (.510/.490; .244/.767; .931/.867/.730/.688). We
-          wrote them down by hand then; pgmpy learns them now.
+          data fill them in. Here the census graph drawn by hand earlier in
+          Part~1, with the arrow Age $\to$ Occupation that its tests added:
+          30,718 people with a recorded occupation, age in four groups.
+    \item For discrete variables the maximum-likelihood table is counting:
+          each entry is the share of rows with that parent combination that
+          have that value. Of the 12,198 people aged 30--44, 2,359 have
+          education level 13 (a bachelor's degree): 0.193, the table entry.
+    \item \texttt{fit} uses maximum likelihood by default
+          (\texttt{DiscreteMLE}). When each row stands for many people (a
+          table of counts), pass the counts as \texttt{sample\_weight}.
   \end{itemize}
 }
 \end{frame}
@@ -193,33 +195,34 @@ P(NUF2 | CDK1, TPX2) = N(0.09*CDK1 + 0.152*TPX2 + 0.122; 0.428)
 
 \subsection{Simulating from the Model}
 
-% the section 3 simulator, now learned; output checked by check_snippets.py (namespace fit)
+% the census network as a simulator; output checked by check_snippets.py (namespace fit)
 \begin{frame}[fragile]{The Learned Model Is a Simulator}
 \begin{lstlisting}[name=fit]
-sim = kidney.simulate(1_000_000, rng=0, show_progress=False)
-ok = sim.success == 1
-print(f"open surgery (A): {ok[sim.treatment == 'A'].mean():.2f}")
-print(f"puncture (B):     {ok[sim.treatment == 'B'].mean():.2f}")
+sim = census_net.simulate(1_000_000, rng=0, show_progress=False)
+for e in [9, 13]:
+    simulated = (sim.Income[sim.Education == e] == 1).mean()
+    real = census.Income[census.Education == e].mean()
+    print(f"Education {e:2d}: simulated {simulated:.3f}, real {real:.3f}")
 \end{lstlisting}
 \begin{columns}[c]
-\begin{column}{0.48\textwidth}
+\begin{column}{0.52\textwidth}
 \begin{lstlisting}[style=output]
-open surgery (A): 0.78
-puncture (B):     0.83
+Education  9: simulated 0.163, real 0.163
+Education 13: simulated 0.403, real 0.420
 \end{lstlisting}
 \end{column}
-\begin{column}{0.48\textwidth}
+\begin{column}{0.44\textwidth}
   \centering
-  {\footnotesize success rate}\\[0.2em]
+  {\footnotesize share earning over \$50K}\\[0.2em]
   \begin{tabular}{@{}lcc@{}}
     \toprule
     & Simulated & Real \\
     \midrule
-    open (A) & .78 & .78 \\
-    puncture (B) & .83 & .83 \\
+    high school (9) & .163 & .163 \\
+    bachelor's (13) & .403 & \alert{.420} \\
     \bottomrule
   \end{tabular}\\[0.3em]
-  {\color{black!55}every arrow drawn: a match is guaranteed}
+  {\color{black!55}arrows left out: a match is not guaranteed}
 \end{column}
 \end{columns}
 
@@ -228,15 +231,15 @@ puncture (B):     0.83
     \item A fitted network is a simulator: \texttt{simulate} runs the
           tables in causal order, parents first, exactly what the hand-written
           program of Section 2 did. The difference: nobody typed the
-          probabilities; pgmpy counted them from the data.
-    \item A million simulated patients reproduce the paradox of the real 700:
-          open surgery 0.78, puncture 0.83.
-    \item Simulation is also a check of the fitted model: if simulated data
-          do not look like the real data, the graph or the tables are wrong.
-          Here the match proves nothing: the kidney-stone graph has every
-          possible arrow, so its fitted tables reproduce any data. The check
-          has teeth when the graph leaves arrows out, as the income graph
-          does (next slide).
+          probabilities; pgmpy counted them from the census.
+    \item A million simulated people: among high-school graduates (level 9)
+          16.3\% earn over \$50K, as in the census. Among bachelor's graduates
+          (level 13), 40.3\% against 42.0\%.
+    \item Simulation is a check of the fitted model: if simulated data do
+          not look like the real data, the graph or the tables are wrong.
+          The kidney-stone graph of Section 2 had every possible arrow, so
+          it reproduced any data; the census graph leaves arrows out, so the
+          check has teeth. Next slide: all 16 levels.
   \end{itemize}
 }
 \end{frame}
@@ -274,28 +277,34 @@ puncture (B):     0.83
 }
 \end{frame}
 
-% graph surgery by simulation; output checked by check_snippets.py (namespace fit)
+% graph surgery by simulation on the census network; output checked by check_snippets.py
+% (namespace fit)
 \begin{frame}[fragile]{Simulating an Intervention}
 \begin{lstlisting}[name=fit]
-for t in ["A", "B"]:
-    sim = kidney.simulate(1_000_000, do={"treatment": t}, rng=0,
-                          show_progress=False)
-    print(f"do(treatment = {t}): {(sim.success == 1).mean():.2f}")
+for e in [9, 13]:
+    sim = census_net.simulate(1_000_000, do={"Education": e}, rng=0,
+                              show_progress=False)
+    print(f"do(Education = {e}): {(sim.Income == 1).mean():.3f}")
 \end{lstlisting}
 \begin{columns}[c]
 \begin{column}{0.48\textwidth}
 \begin{lstlisting}[style=output]
-do(treatment = A): 0.83
-do(treatment = B): 0.78
+do(Education = 9): 0.160
+do(Education = 13): 0.394
 \end{lstlisting}
 \end{column}
 \begin{column}{0.48\textwidth}
   \centering
-  \begin{tikzpicture}
-    \node[var] (A) at (1.2,1.2) {Stone size};
-    \node[intvar] (S) at (0,0) {Treatment};
-    \node[var] (D) at (2.4,-0.9) {Success};
-    \draw[cause] (A) -- (D); \draw[cause] (S) -- (D);
+  \begin{tikzpicture}[scale=0.85,every node/.style={transform shape}]
+    \node[var,minimum width=1.2cm] (A) at (0,1.7) {Age};
+    \node[var,minimum width=1.2cm] (S) at (3.6,1.7) {Sex};
+    \node[intvar,minimum width=1.2cm] (E) at (0,0.6) {Education};
+    \node[var,minimum width=1.2cm] (O) at (3.6,0.6) {Occupation};
+    \node[var,minimum width=1.2cm] (I) at (1.8,-0.45) {Income};
+    \draw[cause] (S) -- (O); \draw[cause] (A) -- (O);
+    \draw[cause] (E) -- (O); \draw[cause] (E) -- (I); \draw[cause] (O) -- (I);
+    \draw[cause] (A.west) .. controls (-1.8,1.4) and (-1.8,-0.45) .. (I.west);
+    \draw[cause] (S.east) .. controls (5.4,1.4) and (5.4,-0.45) .. (I.east);
   \end{tikzpicture}
 \end{column}
 \end{columns}
@@ -305,13 +314,16 @@ do(treatment = B): 0.78
 
 \note{
   \begin{itemize}
-    \item \texttt{simulate(do=...)} performs the graph surgery we did by hand:
-          treatment is set for everyone, the arrow from stone size is cut, and
-          the rest of the learned model runs unchanged.
-    \item Everyone gets open surgery A: 0.83 recover; everyone gets puncture
-          B: 0.78 recover---the exact mirror flip of seeing (0.78 vs.\ 0.83).
-          The exact numbers (0.833 and 0.779) come from ``An Intervention Is
-          Graph Surgery''; Part~2 gets them directly with a do-query.
+    \item \texttt{simulate(do=...)} performs the graph surgery of Section 2 on
+          the learned model: education is set for everyone, the arrow from
+          age into education is cut, and the rest of the model runs
+          unchanged.
+    \item Everyone with a high-school education (level 9): 16.0\% earn over
+          \$50K; everyone with a bachelor's (level 13): 39.4\%. Seeing gave
+          16.3\% and 40.3\% (previous slide): here the back door through age
+          is weak, so seeing and doing nearly agree. Part~2 gets the exact
+          numbers (0.161 and 0.394) with a do-query, and asks when a
+          difference like this can be trusted.
   \end{itemize}
 }
 \end{frame}
@@ -365,7 +377,7 @@ do(treatment = B): 0.78
 \begin{frame}{Hands-On: Fitting and Simulating}
 \centering
 \handson{05\_fitting\_and\_simulating.ipynb}{
-  \item \S1--2: count the kidney-stone tables; priors for sparse cells
+  \item \S1--2: count the census tables; priors for sparse cells
   \item \S3, \S5--7: fit the gene network; simulate, with and without do
   \item \S8: predict knockdowns from the fitted network
   \item Later (\S4, \S8): EM for a hidden phase; all knockdowns
@@ -373,13 +385,13 @@ do(treatment = B): 0.78
 
 \note{
   \begin{itemize}
-    \item Live (about 20 minutes). Without \texttt{sample\_weight} the 8
-          count rows give $P(\text{treatment}=A \mid \text{size}) = 0.5$ for
-          both sizes. A stronger BDeu prior: equivalent sample size 500 gives
+    \item Live (about 20 minutes). Counting by hand with pandas: 2,359 of
+          the 12,198 people aged 30--44 have education 13, 0.193, the table
+          entry. A stronger BDeu prior: equivalent sample size 500 gives
           the one-person cell 0.109 and the effect 0.046; 5,000 gives 0.368
           and 0.035.
-    \item Simulating given treatment: 0.78 vs.\ 0.83 (seeing); setting it:
-          0.83 vs.\ 0.78 (doing).
+    \item Simulating given education: 0.163 vs.\ 0.403 (seeing); setting it:
+          0.160 vs.\ 0.394 (doing).
     \item RPS19 has no children in the learned graph, so the fitted model
           predicts no change; the knockdown cells show every ribosomal gene
           dropping.

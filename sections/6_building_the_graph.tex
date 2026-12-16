@@ -32,8 +32,8 @@
 \note{
   \begin{itemize}
     \item Everything so far started from a model that
-          was simply given: the smoking graph with its tables, the income
-          graph. Part 1 asks where such a model comes from.
+          was simply given: the kidney-stone graph with its tables, and the
+          graphs of Examples 2--4. Part 1 asks where such a model comes from.
     \item The graph first. By hand, from domain knowledge: feasible with a
           handful of variables and a clear time order, as for the marketing
           and the income data. From data, by causal discovery, when nobody
@@ -87,7 +87,7 @@
 \end{column}
 \begin{column}{0.42\textwidth}
 \begin{uncoverenv}<3->
-\begin{lstlisting}
+\begin{lstlisting}[name=fit]
 from pgmpy.base import DAG
 
 income_graph = DAG([
@@ -110,8 +110,8 @@ income_graph = DAG([
 \note{
   \begin{itemize}
     \item Drawing by hand works with a handful of variables and a clear time
-          order---revisiting Section 2's illustrative income graph, now ordered
-          by time. Lay the variables out by when they are settled: age (birth
+          order, as for the income question of Part~1. Lay the variables out
+          by when they are settled: age (birth
           year in this 1994 cross-section) and sex at birth, education at
           school, occupation at work, income last.
     \item An arrow can only point forward in time, so the time order fixes

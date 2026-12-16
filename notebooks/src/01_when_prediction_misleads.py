@@ -1,25 +1,29 @@
-"""Notebook 01 (sections 1_ and 2_, When Prediction Misleads): two predictive models.
+"""Notebook 01 (sections 1_ and 2_, When Prediction Misleads): five predictive models.
 
-Covers the two runnable code examples of Section 1, each testing a different causal
-question type: 1 Kidney stones (intervention / policy), 2 UCB admissions (mechanism &
-fairness: direct vs. total effect). Examples 3 (yeast discovery) and 4 (pneumonia
-transfer/OOD) have full worked notebooks in appendix/08 and appendix/09. The
-birth-weight collider exercise lives in notebook 02 (section 7).
+Covers the five code examples of Section 1, the common examples of Sections 1-2
+(2026-12-16): 1 Kidney stones (intervention), 2 Berkeley admissions (direct vs. total),
+3 Birth weight (conditioning on a collider), 4 Hormone therapy (a hidden common cause),
+5 Signalling proteins (discovery: which way the arrows point). Notebook 02 explains
+Examples 1-4 with causal graphs; notebook 04 learns Example 5's graph. Yeast knockouts
+and pneumonia X-rays have full worked notebooks in appendix/08 and appendix/09.
 """
 from _cells import code, exercise, md, slide
 
 TITLE = "When Prediction Misleads"
 ABOUT = """
-Two peer-reviewed studies from Section 1, each bridging a **predictive question**
-(which the model answers accurately) to a **causal question**:
+The five studies of Section 1. Each predictive model answers a **predictive
+question** accurately; the decision we wanted needs a **causal question**:
 
-1. **Kidney stones** — *intervention* ("what if we assign A vs. B?").
-2. **UCB admissions** — *mechanism & fairness* ("direct committee bias vs. total gap?").
+1. **Kidney stones**: who recovered? vs. what if we assign A or B?
+2. **Berkeley admissions**: are women admitted less? vs. direct, or via department?
+3. **Birth weight**: which small babies died? vs. does smoking harm babies?
+4. **Hormone therapy**: do users die less? vs. would prescribing hormones help?
+5. **Signalling proteins**: which protein predicts Erk? vs. which protein controls it?
 
 In the session (about 3 minutes): the environment check (section 0) and the
-kidney-stones exercise (section 1). Section 2 is take-home (about 5 minutes).
-For Section 1's other two question types, see `../appendix/08_yeast_knockouts.ipynb`
-(discovery) and `../appendix/09_pneumonia_hospital.ipynb` (transfer / OOD).
+kidney-stones exercise (section 1). Sections 2-5 are take-home (about 15 minutes).
+Two more examples have full worked notebooks: `../appendix/08_yeast_knockouts.ipynb`
+(discovery) and `../appendix/09_pneumonia_hospital.ipynb` (transfer to a new hospital).
 """
 SLIDE_SECTIONS = ["1_", "2_"]
 
@@ -117,9 +121,9 @@ CELLS = [
         `+0.046` to `-0.054`—open surgery A beats puncture B by 5.4 percentage
         points (matching notebook 02's exact adjustment formula to three decimals).
         Stone size drives both treatment choice and recovery (a *fork*), creating
-        Simpson's paradox. Here adding a feature fixed the answer; in notebook 02
-        (section 7) we will see a 3-million-birth case where conditioning on a
-        variable *creates* the wrong sign instead."""),
+        Simpson's paradox. Here adding a feature fixed the answer; in section 3
+        we will see a 3-million-birth case where conditioning on a variable
+        *creates* the wrong sign instead."""),
 
     md("""
         ## 2. Was Berkeley biased against women? *(take-home)*
@@ -159,18 +163,113 @@ CELLS = [
         admission gap (`-14.2 pp`). Worked analysis: `../appendix/03_berkeley_admissions.ipynb`."""),
 
     md("""
+        ## 3. Does smoking protect low-weight babies? *(take-home)*
+
+        The 3.0 million US births of 1991 with the mother's smoking recorded (NCHS
+        linked birth/infant death file), as counts by smoking, low birth weight
+        (< 2500 g) and death in the first year (Hernández-Díaz, Schisterman and
+        Hernán, *AJE* 2006). Babies of smokers are more often small, so compare like
+        with like: low-weight babies only.
+    """),
+    slide("1_", "Example 3: Does Smoking Protect Low-Weight Babies?"),
+    exercise(
+        """Fit the same regression on *all* babies, without the weight filter. Does
+        smoking still look protective?""",
+        '''
+        fit_bw = smf.wls("died ~ smoker", data=low, weights=low.n).fit()  # <- use all babies: b, b.n
+        base, diff = fit_bw.params
+        print(f"per 1000: {1000 * base:.1f} vs {1000 * (base + diff):.1f}, "
+              f"RR = {(base + diff) / base:.2f}")
+        ''',
+        '''
+        fit_bw = smf.wls("died ~ smoker", data=b, weights=b.n).fit()
+        base, diff = fit_bw.params
+        print(f"per 1000: {1000 * base:.1f} vs {1000 * (base + diff):.1f}, "
+              f"RR = {(base + diff) / base:.2f}")
+        ''',
+        """Across all babies, smokers' infants die more often: 11.9 vs 7.7 per 1000,
+        relative risk 1.54 (among low-weight babies it was 0.80). Kidney stones needed
+        stone size in the comparison; here conditioning on birth weight *creates* the
+        bias. (The unadjusted 1.54 does not adjust for maternal confounders such as
+        age or income either.) Notebook 02, section 7, shows why: low weight is a
+        *collider*."""),
+
+    md("""
+        ## 4. Does hormone therapy protect women? *(take-home)*
+
+        1,017 post-menopausal women from NHANES 1999–2002, linked to 15-year
+        mortality (`../data/hormone_therapy.csv`). The model adjusts for age and 8
+        recorded risks: smoking, obesity, diabetes, high blood pressure, fair or poor
+        self-rated health, college, low income, race. A Poisson regression on a 0/1
+        outcome estimates the risk ratio.
+    """),
+    slide("1_", "Example 4: Does Hormone Therapy Protect Women?"),
+    exercise(
+        """Drop the risks: what is the crude risk ratio? How far did adjusting for
+        age and 8 risks move it towards the randomized WHI trial (HR 0.98)?""",
+        '''
+        crude = smf.poisson(f, data=h).fit(disp=0)  # <- the formula without age and risks
+        print(f"crude risk ratio = {np.exp(crude.params['hormones']):.2f}")
+        ''',
+        '''
+        crude = smf.poisson("died ~ hormones", data=h).fit(disp=0)
+        print(f"crude risk ratio = {np.exp(crude.params['hormones']):.2f}")
+        ''',
+        """Crude: 0.55. Adjusting for age and 8 risks moved it to 0.69, towards the
+        trial but nowhere near it: the WHI trial (16,608 women, randomized) found no
+        fewer deaths (HR 0.98) and more heart disease (HR 1.29). Notebook 02, section
+        9, draws the graph: the risks are proxies of a hidden cause, and adjusting
+        for proxies cannot shut its back door. Full study:
+        `../appendix/05_hormone_therapy.ipynb`."""),
+
+    md("""
+        ## 5. Which protein controls Erk? *(take-home)*
+
+        Sachs et al. (*Science* 2005) measured 11 signalling proteins in single human
+        T cells; some cells were treated with a drug that acts on one molecule
+        (`sachs.interventions`, one 0/1 column per condition; `cd3_cd28` is the
+        standard stimulation all other conditions are compared with). The slide's
+        regression uses the 853 cells without a drug.
+    """),
+    slide("1_", "Example 5: Which Protein Controls Erk?"),
+    exercise(
+        """The regression points at Akt. Compare Erk in the cells treated with the
+        Akt inhibitor (`aktinhib`), and with the MEK inhibitor U0126 (`u0126`),
+        against the cells without a drug (`cells`). Which drug lowers Erk?""",
+        '''
+        for drug in ["aktinhib"]:  # <- add "u0126"
+            alone = (drugs[drug].astype(int) == 1) & (drugs.astype(int).sum(axis=1) == 1)
+            shift = sachs.data.loc[alone, "erk"].mean() - cells.erk.mean()
+            print(f"{drug}: {alone.sum()} cells, Erk shift {shift:+.2f} (log scale)")
+        ''',
+        '''
+        for drug in ["aktinhib", "u0126"]:
+            alone = (drugs[drug].astype(int) == 1) & (drugs.astype(int).sum(axis=1) == 1)
+            shift = sachs.data.loc[alone, "erk"].mean() - cells.erk.mean()
+            print(f"{drug}: {alone.sum()} cells, Erk shift {shift:+.2f} (log scale)")
+        print("reference arrows at Erk and Akt:",
+              sorted(e for e in sachs.ground_truth.edges() if "erk" in e or "akt" in e))
+        ''',
+        """Inhibiting Akt does not lower Erk (+0.13); inhibiting MEK does (-0.56). In
+        the reference graph Mek → Erk → Akt: Akt is Erk's *child*. A child carries its
+        parent's signal, so it predicts it well, but changing the child does not move
+        the parent. The regression fit the cells; it did not say which way the arrows
+        point. Notebook 04 (section 4) learns this graph from the cells, with the
+        drugs as interventions."""),
+
+    md("""
         ## Take-home
 
-        Each predictive model in Section 1 estimates $P(Y \\mid X)$ accurately—the
+        Each predictive model in Section 1 estimates $P(Y \\mid X)$ accurately; the
         mistake is reading that answer as a **causal** answer:
 
-        1. **Intervention (kidney stones):** adjusting for stone size flips `+4.6` → `-5.4 pp`.
-        2. **Mechanism & fairness (UCB admissions):** adjusting for department shifts from *total* gap (`-14.2 pp`) to *direct* committee effect (`+1.8 pp`).
-        3. **Discovery (yeast knockouts):** top predictors (Lasso/Elastic-net) need not be causal levers (`../appendix/08_yeast_knockouts.ipynb`).
-        4. **Transfer / OOD (pneumonia X-rays):** high pooled AUC can hide a hospital shortcut that fails at a new site (`../appendix/09_pneumonia_hospital.ipynb`).
+        1. **Kidney stones:** adjusting for stone size flips `+4.6` → `-5.4 pp`.
+        2. **Berkeley admissions:** adjusting for department shifts from the *total* gap (`-14.2 pp`) to the *direct* effect (`+1.8 pp`).
+        3. **Birth weight:** conditioning on low weight flips the risk ratio from 1.54 to 0.80.
+        4. **Hormone therapy:** age and 8 recorded risks leave a benefit (RR 0.69) the randomized trial did not find.
+        5. **Signalling proteins:** the best predictor of Erk (Akt) is its effect, not its cause.
 
-        Notebook 02 introduces causal graphs, turns these intuitions into one rule
-        ($d$-separation), and adds the birth-weight paradox (where adding a feature
-        *breaks* the answer).
+        Notebook 02 explains Examples 1–4 with causal graphs and one rule
+        ($d$-separation); notebook 04 learns Example 5's graph from data.
     """),
 ]

@@ -1,7 +1,7 @@
 % 9_identification.tex -- Part 2: Inference, identification (block 2:00-2:30)
 % Included from main.tex via \input.
 % Why identification is needed (seeing data, doing question), what it is, the
-% adjustment idea on the kidney-stone data; with everything observed it is easy,
+% adjustment idea on the census (seeing vs. doing for education); with everything observed it is easy,
 % hidden variables make it a question; then the rules, the two datasets, and
 % the hands-on; after it, what to do when no adjustment set exists (front
 % door, ID), which leads into estimation and sensitivity. Identification from
@@ -35,7 +35,8 @@
 \note{
   \begin{itemize}
     \item Welcome back. Part 1 ended with a fitted model that answers
-          what-if questions: simulating do(treatment) gave 0.83 and 0.78. Because
+          what-if questions: simulating do(Education) on the census network
+          gave 0.160 for level 9 and 0.394 for level 13. Because
           the learned Biology gene graph failed the knockdown check, Part 2
           carries Marketing and Income forward.
     \item The strip: answering a what-if question takes three steps. Part 1
@@ -119,10 +120,10 @@
 \centering
 \begin{tikzpicture}[st/.style={stage,text width=2.7cm},
                     lab/.style={font=\footnotesize\bfseries,text=mblue,above}]
-  \node[st] (q) at (0,0.95) {Causal question\\$P(R \mid \cdo(T))$};
+  \node[st] (q) at (0,0.95) {Causal question\\$P(I \mid \cdo(E))$};
   \node[st] (g) at (0,-0.95) {Causal graph\\(assumptions)};
   \node[st,draw=mred!70,fill=mred!6,visible on=<2->] (f) at (4.9,0) {Formula in observed\\probabilities only};
-  \node[st,visible on=<3->] (n) at (9.8,0) {A number\\$0.833$};
+  \node[st,visible on=<3->] (n) at (9.8,0) {A number\\$0.394$};
   \draw[->,very thick,mblue!60,visible on=<2->] (q.east) -- (f.west);
   \draw[->,very thick,mblue!60,visible on=<2->] (g.east) -- (f.west);
   \node[lab,visible on=<2->] at (2.55,0.95) {identification};
@@ -138,74 +139,29 @@
 
 \note{
   \begin{itemize}
-    \item The kidney-stone patients again. The records show seeing: 78\% of
-          patients who received open surgery A recovered. Before the break we
-          got doing, 0.833, on ``An Intervention Is Graph Surgery'' (and in
-          notebook~02, section~5): every table from the 700 records, and the
-          arrow into treatment cut. That works only when every variable in the
-          graph was recorded. When a cause in the graph was never measured,
-          like Fisher's gene or healthy-user bias, its table cannot be fitted.
-          Can the doing answer still be written with the recorded variables
-          alone?
+    \item The census again, with $E$ for education and $I$ for income over
+          \$50K. The records show seeing: 42.0\% of the people with a
+          bachelor's degree (level 13) earn over \$50K. Before the break we
+          got doing, 0.394, by simulating the fitted network with the arrow
+          into education cut: every table from the census. That works only
+          when every variable in the graph was recorded. When a cause in the
+          graph was never measured, like ability or healthy-user bias, its
+          table cannot be fitted. Can the doing answer still be written with
+          the recorded variables alone?
     \item That is identification, step 2 of the workflow. It takes the causal
           question and the graph and asks: can I rewrite the question as a
           formula that uses only probabilities of observed variables?
     \item No data are involved yet: this is reasoning about the graph. If the
-          answer is yes, estimation (step 3) plugs in the data. For open
-          surgery A the formula (next slide) gives 0.833 again.
+          answer is yes, estimation (step 3) plugs in the data. For education
+          the formula adjusts for age and sex (next slides); the fitted network
+          evaluates it as 0.394. (Averaging the census strata directly gives
+          0.399: the network also assumes age and sex independent.)
     \item The definition says why it works: if two different worlds with the
           same graph produce exactly the same data but different answers, no
           amount of data can decide between them. Identifiable means that
           cannot happen.
     \item If the answer is no, collecting more of the same data will not help;
           we need more assumptions, an experiment, or a sensitivity analysis.
-  \end{itemize}
-}
-\end{frame}
-
-% the adjustment formula on the kidney-stone numbers: same strata, different weights
-% figure: figs/out/12_kidney_surgery_weights_{1,2}.pdf
-\begin{frame}{The Surgery Sum Is an Adjustment Formula}
-\begin{columns}[c]
-\begin{column}{0.52\textwidth}
-  \centering
-  \only<1>{\includegraphics[width=\linewidth,height=6.20cm,keepaspectratio]{figs/out/12_kidney_surgery_weights_1.pdf}}%
-  \only<2->{\includegraphics[width=\linewidth,height=6.20cm,keepaspectratio]{figs/out/12_kidney_surgery_weights_2.pdf}}
-\end{column}
-\begin{column}{0.46\textwidth}
-  \begin{itemize}
-    \item Same stone size: A beats B in both
-    \item<2-> Reweight by population size mix
-  \end{itemize}
-  \vspace{0.3em}
-  \visible<2->{%
-  {\footnotesize
-  \begin{tabular}{@{}lll@{}}
-    seeing: & $.249 \times .931 + .751 \times .730$ & $= .780$ \\
-    \alert{doing}: & $.510 \times .931 + .490 \times .730$ & $= \alert{.833}$
-  \end{tabular}}}
-  \begin{block}<3->{Adjustment formula}
-    \[ P(r \mid \cdo(t)) = \sum_{z} P(r \mid t, z)\, P(z) \]
-  \end{block}
-\end{column}
-\end{columns}
-
-\note{
-  \begin{itemize}
-    \item A recap with a new name: compare like with like, then reweight.
-          For small stones, open surgery succeeds 93.1\% of the time; for
-          large stones, 73.0\%.
-    \item Look at the bar widths on the left: seeing weights those two rates
-          by the stone mix of patients who actually got A (only 25\% small,
-          75\% large), yielding 0.780. Doing weights them by everyone's mix
-          (51\% small, 49\% large), doubling the small-stone slice and
-          lifting the average to 0.833! Doing the same for puncture B gives
-          0.779: open surgery wins by $+5.4$ points.
-    \item That is the adjustment formula: average the stratum-specific
-          outcomes over the population distribution of the adjustment
-          variable. Same data, different weights.
-    \item It worked because stone size was the only back door. Which
-          variables make it work in general is the next question.
   \end{itemize}
 }
 \end{frame}
@@ -218,10 +174,12 @@
 \begin{column}{0.5\textwidth}
   \centering
   \begin{tikzpicture}
-    \node[var,minimum width=1.3cm,alt=<2->{obsvar}{}] (St) at (1.8,4.5) {Stone size};
-    \node[var,minimum width=1.3cm] (T) at (0.2,3.4) {Treatment};
-    \node[var,minimum width=1.3cm] (R) at (3.4,3.4) {Success};
-    \draw[cause] (St) -- (T); \draw[cause] (St) -- (R); \draw[cause] (T) -- (R);
+    \node[var,minimum width=1.3cm,alt=<2->{obsvar}{}] (Hs) at (0,4.6) {Past spending};
+    \node[var,minimum width=1.3cm,alt=<2->{obsvar}{}] (Rc) at (3.6,4.6) {Recency};
+    \node[var,minimum width=1.3cm] (Em) at (0,3.4) {Email};
+    \node[var,minimum width=1.3cm] (Vi) at (3.6,3.4) {Visit};
+    \draw[cause] (Hs) -- (Em); \draw[cause] (Rc) -- (Em); \draw[cause] (Hs) -- (Vi);
+    \draw[cause] (Rc) -- (Vi); \draw[cause] (Em) -- (Vi);
     \incomegraphsmall
     \draw[cause] (A) -- (O); \draw[cause] (S) -- (E);
     \node[obsvar,minimum width=1.2cm,visible on=<3->] at (A) {Age};
@@ -230,7 +188,7 @@
 \end{column}
 \begin{column}{0.48\textwidth}
   \begin{itemize}
-    \item<2-> Treatment's parent: stone size
+    \item<2-> Email's parents: spending, recency
     \item<3-> Education's parents: age, sex
   \end{itemize}
   \begin{block}<4->{Adjustment for the parents}
@@ -246,8 +204,9 @@
     \item The easy case first. If every variable in the graph is recorded,
           identification is always possible: adjust for the parents of the
           treatment.
-    \item Kidney stones: Treatment has one parent, stone size; that is
-          exactly what we adjusted for. Income: education's parents are age
+    \item Marketing, last year's targeted campaign: the team emailed recent,
+          high-spending customers, so Email has two parents, past spending
+          and recency; adjust for both. Income: education's parents are age
           and sex (sex through the arrow Sex $\to$ Education that Part~1's
           simulation check found), and \{Age, Sex\} is the set pgmpy returns.
     \item Why it works: parents come before $X$ (so they cannot be mediators
@@ -320,7 +279,7 @@
 
 \begin{frame}{The Back-Door Criterion}
 \begin{columns}[c]
-\begin{column}{0.54\textwidth}
+\begin{column}{0.50\textwidth}
   \begin{block}{Back-door adjustment}
     If $Z$ blocks every back-door path from $X$ to $Y$ and contains no
     descendant of $X$, then
@@ -331,19 +290,32 @@
     \item<3-> Touch nothing downstream of $X$
   \end{itemize}
 \end{column}
-\begin{column}{0.42\textwidth}
+\begin{column}{0.48\textwidth}
   \centering
-  \begin{tikzpicture}[hl/.style={line width=4pt,line cap=round,opacity=0.35}]
-    \node[var,alt=<2->{obsvar}{}] (S) at (0,1.5) {Stone size};
-    \node[var] (T) at (-1.8,0) {Treatment};
-    \node[var] (R) at (1.8,0) {Success};
+  \begin{tikzpicture}[scale=0.82,every node/.style={transform shape},
+                      hl/.style={line width=4pt,line cap=round,opacity=0.35}]
+    \node[var,minimum width=1.2cm,alt=<2->{obsvar}{}] (A) at (0,1.7) {Age};
+    \node[var,minimum width=1.2cm,alt=<2->{obsvar}{}] (S) at (3.6,1.7) {Sex};
+    \node[var,minimum width=1.2cm] (E) at (0,0.6) {Education};
+    \node[var,minimum width=1.2cm] (O) at (3.6,0.6) {Occupation};
+    \node[var,minimum width=1.2cm] (I) at (1.8,-0.45) {Income};
     \begin{scope}[on background layer]
-      \draw[hl,posgreen] (T.center) -- (R.center);
-      \draw[hl,mred] (T.center) -- (S.center) -- (R.center);
+      \draw[hl,posgreen] (E.center) -- (I.center);
+      \draw[hl,posgreen] (E.center) -- (O.center) -- (I.center);
+      \draw[hl,mred] (E.center) -- (A.center);
+      \draw[hl,mred] (A.west) .. controls (-1.8,1.4) and (-1.8,-0.45) .. (I.west);
+      \draw[hl,mred] (E.center) -- (S.center);
+      \draw[hl,mred] (S.east) .. controls (5.4,1.4) and (5.4,-0.45) .. (I.east);
     \end{scope}
-    \draw[cause] (S) -- (T); \draw[cause] (S) -- (R); \draw[cause] (T) -- (R);
-    \pic[visible on=<1>] at ([yshift=0.45cm]S.north) {valve=open};
-    \pic[visible on=<2->] at ([yshift=0.45cm]S.north) {valve=shut};
+    \draw[cause] (A) -- (E); \draw[cause] (S) -- (E); \draw[cause] (A) -- (O);
+    \draw[cause] (S) -- (O); \draw[cause] (E) -- (O); \draw[cause] (E) -- (I);
+    \draw[cause] (O) -- (I);
+    \draw[cause] (A.west) .. controls (-1.8,1.4) and (-1.8,-0.45) .. (I.west);
+    \draw[cause] (S.east) .. controls (5.4,1.4) and (5.4,-0.45) .. (I.east);
+    \foreach \v in {A,S} {
+      \pic[visible on=<1>] at ([yshift=0.42cm]\v.north) {valve=open};
+      \pic[visible on=<2->] at ([yshift=0.42cm]\v.north) {valve=shut};
+    }
   \end{tikzpicture}
 \end{column}
 \end{columns}
@@ -357,10 +329,13 @@
           is not effect.
     \item A set $Z$ is valid if it blocks every back-door path (shuts every
           red valve) and contains no descendant of the treatment (no
-          mediators, no colliders downstream). Then the adjustment formula from
-          the kidney-stone data gives the doing quantity.
-    \item In the kidney-stone graph the only back door runs through stone
-          size; conditioning on it shuts the valve, so $Z = \{\text{Stone size}\}$.
+          mediators, no colliders downstream). Then the adjustment formula
+          gives the doing quantity.
+    \item In the income graph the back doors from education run through age
+          and through sex (red: the direct ones; others continue via
+          occupation). Conditioning on both shuts every one, so
+          $Z = \{\text{Age}, \text{Sex}\}$. Occupation is a descendant of
+          education: never in $Z$. The causal paths (green) stay open.
     \item Adjustment covers most practical cases, so we stay with it for
           the two datasets and the exercise. What to do when no such set
           exists (the front door, the general ID algorithm) comes after the
