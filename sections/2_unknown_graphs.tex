@@ -14,7 +14,7 @@
   & {\color{black!55}\textbf{Prediction}} & \uncover<2->{\textbf{Causal}} \\
   & {\color{black!55}(the model answered)} & \uncover<2->{(we asked)} \\
   \midrule
-  Kidney stones & {\color{black!55}Who recovered?} & \uncover<2->{What if we assign A vs.\ B?} \\
+  Kidney stones & {\color{black!55}Whose treatment worked?} & \uncover<2->{What if we assign A vs.\ B?} \\
   Berkeley & {\color{black!55}Are women admitted less?} & \uncover<2->{Direct, or via department?} \\
   Birth weight & {\color{black!55}Which small babies died?} & \uncover<2->{Does smoking harm babies?} \\
   Hormone therapy & {\color{black!55}Do users die less?} & \uncover<2->{Would prescribing hormones help?} \\
@@ -23,7 +23,7 @@
 \end{tabular}
 
 \vspace{1.2em}
-\visible<3->{\takeaway{Every model predicted well; every question asked about a changed world}}
+\visible<3->{\takeaway{Every model got $P(Y \mid X)$ right; every question asked about a changed world}}
 
 \note{
   \begin{itemize}
@@ -36,7 +36,7 @@
           department choice. Birth weight: restricting to small babies
           changed who we compared. Hormone therapy: the women who chose
           hormones differed in ways no column recorded. Proteins: the best
-          predictor of Erk was its effect, not its cause.
+          predictor of Erk sits downstream of it and is no lever.
     \item Overlay 3: the opening recap said predictive ML works when the
           world stays put. In every example we asked what happens when it
           does not---we assign, we prescribe, we inhibit a protein.
@@ -45,7 +45,8 @@
           to cause rain to carry an umbrella.)
     \item Next, a short hands-on exercise; then Section~2 names the
           difference formally with Pearl's ladder and explains Examples 1--4
-          with one graph each. Example~5's graph is learned in Part~1.
+          with one graph each. Example~5 returns at the end of Section~2, as
+          a limit of what observational data can settle.
   \end{itemize}
 }
 \end{frame}
@@ -57,7 +58,7 @@
 \handson{01\_when\_prediction\_misleads.ipynb}{
   \item Now (\S0--1): setup check; kidney stones (add stone size)
   \item Later (\S2--5): Berkeley, birth weight, hormones, proteins
-  \item Optional: appendix notebooks 08 (yeast), 09 (pneumonia)
+  \item Optional: more worked examples in \texttt{appendix/}
 }
 
 \note{

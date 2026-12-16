@@ -85,76 +85,75 @@ def fig_01_kidney_simpson():
     p_lg_A = k[(k.treatment == "A") & (k["size"] == "large")]["n"].sum() / ov_A[4]
     p_lg_B = k[(k.treatment == "B") & (k["size"] == "large")]["n"].sum() / ov_B[4]
 
-    for stage in (1, 2):
+    # 2026-12-16: drawn near the size it is shown (labels about 8 pt on the slide);
+    # stage 1 overall, stage 2 adds the stone-size strata, stage 3 adds the case mix
+    for stage in (1, 2, 3):
         fig, (ax1, ax2) = plt.subplots(
-            2, 1, figsize=(4.9, 3.85), gridspec_kw={"height_ratios": [2.45, 1.0]}
+            2, 1, figsize=(3.35, 2.75), gridspec_kw={"height_ratios": [2.3, 1.0]}
         )
-        fig.subplots_adjust(left=0.19, right=0.77, top=0.95, bottom=0.10, hspace=0.38)
+        fig.subplots_adjust(left=0.13, right=0.66, top=0.91, bottom=0.04, hspace=0.62)
 
         # Top panel: success rate
         ax1.set_xlim(-0.32, 1.32)
-        ax1.set_ylim(0.55, 1.01)
+        ax1.set_ylim(0.62, 0.98)
         ax1.set_xticks([0, 1])
-        ax1.set_xticklabels(["A: Open surgery\n(n = 350)", "B: Small puncture\n(n = 350)"])
-        ax1.set_yticks([0.6, 0.7, 0.8, 0.9, 1.0])
-        ax1.set_yticklabels(["60%", "70%", "80%", "90%", "100%"])
-        ax1.set_ylabel("Success rate")
-        ax1.grid(axis="y", color=S.GRID, linewidth=0.7)
-        ax1.set_axisbelow(True)
+        ax1.set_xticklabels(["A: open", "B: puncture"])
+        ax1.set_yticks([])  # every point carries its value
+        ax1.set_title("Success rate", fontsize=9.5, fontweight="bold", loc="left",
+                      pad=4, color=S.INK)
 
         # Overall (naive)
         alpha_ov = 1.0 if stage == 1 else 0.55
-        lw_ov = 2.6 if stage == 1 else 1.8
+        lw_ov = 2.4 if stage == 1 else 1.6
         ls_ov = "-" if stage == 1 else "--"
         ax1.plot([0, 1], [ov_A[0], ov_B[0]], color=S.SLATE_DK, lw=lw_ov, ls=ls_ov,
-                 marker="o", ms=6.5, alpha=alpha_ov, zorder=4)
-        ax1.text(-0.07, ov_A[0], f"{ov_A[0]:.0%}", ha="right", va="center",
+                 marker="o", ms=5.5, alpha=alpha_ov, zorder=4)
+        ax1.text(-0.09, ov_A[0], f"{ov_A[0]:.0%}", ha="right", va="center",
                  fontsize=9.5, fontweight="bold", color=S.SLATE_DK, alpha=alpha_ov)
-        ax1.text(1.07, ov_B[0], f"{ov_B[0]:.0%}", ha="left", va="center",
+        ax1.text(1.09, ov_B[0], f"{ov_B[0]:.0%}", ha="left", va="center",
                  fontsize=9.5, fontweight="bold", color=S.SLATE_DK, alpha=alpha_ov)
-        ax1.text(1.30, ov_B[0], "all patients", ha="left", va="center",
-                 fontsize=8.6, color=S.SLATE, alpha=alpha_ov)
         if stage == 1:
-            ax1.annotate("naive: B +4.6 pp", xy=(0.5, 0.805), xytext=(0.5, 0.885),
-                         ha="center", fontsize=9.2, fontweight="bold", color=S.CORAL,
+            ax1.text(1.62, ov_B[0], "all", ha="left", va="center",
+                     fontsize=9.5, color=S.SLATE, clip_on=False)
+        if stage == 1:
+            ax1.annotate("B +4.6 pp", xy=(0.5, 0.805), xytext=(0.5, 0.90),
+                         ha="center", fontsize=9.5, fontweight="bold", color=S.CORAL,
                          arrowprops=dict(arrowstyle="->", color=S.CORAL, lw=1.2))
 
-        if stage == 2:
-            # Small & Large strata — A wins in BOTH (grey vs. mblue; no green misuse)
+        if stage >= 2:
+            # Small & Large strata: A wins in both (grey vs. mblue)
             for rA, rB, lbl, col, dy_lbl in [
-                (sm_A, sm_B, "small stones\n(A +6.4 pp)", S.SLATE_DK, 0.01),
-                (lg_A, lg_B, "large stones\n(A +4.3 pp)", S.MBLUE, -0.015),
+                (sm_A, sm_B, "small:\nA +6.4 pp", S.SLATE_DK, 0.0),
+                (lg_A, lg_B, "large:\nA +4.3 pp", S.MBLUE, -0.012),
             ]:
-                ax1.plot([0, 1], [rA[0], rB[0]], color=col, lw=2.5, marker="o", ms=6.5, zorder=5)
+                ax1.plot([0, 1], [rA[0], rB[0]], color=col, lw=2.3, marker="o", ms=5.5, zorder=5)
                 for x, r in [(0, rA), (1, rB)]:
-                    ax1.plot([x, x], [r[1], r[2]], color=col, lw=1.3, alpha=0.65, zorder=4)
-                ax1.text(-0.07, rA[0], f"{rA[0]:.0%}", ha="right", va="center",
-                         fontsize=9.3, fontweight="bold", color=col)
-                ax1.text(1.07, rB[0] + dy_lbl, f"{rB[0]:.0%}", ha="left", va="center",
-                         fontsize=9.3, fontweight="bold", color=col)
-                ax1.text(1.30, rB[0] + dy_lbl, lbl, ha="left", va="center",
-                         fontsize=8.2, fontweight="bold", color=col)
+                    ax1.plot([x, x], [r[1], r[2]], color=col, lw=1.2, alpha=0.6, zorder=4)
+                ax1.text(-0.09, rA[0], f"{rA[0]:.0%}", ha="right", va="center",
+                         fontsize=9.5, fontweight="bold", color=col)
+                ax1.text(1.09, rB[0] + dy_lbl, f"{rB[0]:.0%}", ha="left", va="center",
+                         fontsize=9.5, fontweight="bold", color=col)
+                ax1.text(1.62, rB[0] + dy_lbl, lbl, ha="left", va="center",
+                         fontsize=9.5, fontweight="bold", color=col, clip_on=False)
 
-        # Bottom panel: Case mix (% large vs small stones)
+        # Bottom panel: case mix (share of large stones), stage 3 only
         ax2.set_xlim(0, 1)
-        ax2.set_ylim(-0.6, 1.55)
+        ax2.set_ylim(-0.6, 1.6)
         S.despine(ax2, left=True, bottom=True)
         ax2.set_xticks([])
-        if stage == 1:
+        if stage < 3:
             ax2.set_yticks([])
         else:
             ax2.set_yticks([1, 0])
-            ax2.set_yticklabels(["A: open", "B: puncture"], fontsize=9.1)
+            ax2.set_yticklabels(["A", "B"], fontsize=9.5)
             ax2.tick_params(axis="y", length=0)
-            ax2.set_title("Case mix: share of large (harder) stones", fontsize=9.6,
-                          fontweight="bold", loc="left", pad=3, color=S.INK)
+            ax2.set_title("Share of large stones", fontsize=9.5,
+                          fontweight="bold", loc="left", pad=2, color=S.INK)
             for y, pl in [(1, p_lg_A), (0, p_lg_B)]:
-                ax2.barh(y, pl, height=0.58, color=S.MBLUE, alpha=0.82)
-                ax2.barh(y, 1 - pl, left=pl, height=0.58, color=S.SLATE_LT, edgecolor=S.SLATE_DK, lw=0.7)
-                ax2.text(pl / 2, y, f"{pl:.0%} large", ha="center", va="center",
-                         fontsize=7.9 if pl < 0.3 else 8.7, fontweight="bold", color="white")
-                ax2.text(pl + (1 - pl) / 2, y, f"{1 - pl:.0%} small", ha="center", va="center",
-                         fontsize=8.6, color=S.INK)
+                ax2.barh(y, pl, height=0.62, color=S.MBLUE, alpha=0.82)
+                ax2.barh(y, 1 - pl, left=pl, height=0.62, color=S.SLATE_LT, edgecolor=S.SLATE_DK, lw=0.6)
+                ax2.text(pl / 2, y, f"{pl:.0%}", ha="center", va="center",
+                         fontsize=9.5, fontweight="bold", color="white")
 
         S.save_pdf(fig, f"01_kidney_simpson_{stage}")
 
@@ -187,7 +186,8 @@ def fig_02_birthweight_collider():
         ax.grid(axis="y", color=S.GRID, linewidth=0.7)
         ax.set_axisbelow(True)
         ax.set_xticks([1, 2])
-        ax.set_xticklabels(["All births\n(2.87M)", "Low weight (<2.5 kg)\n(190k)" if stage == 2 else ""])
+        n_low = int(bd.loc[bd.low_weight == 1, "n"].sum())
+        ax.set_xticklabels(["All births\n(2.87M)", f"Low weight (<2.5 kg)\n({n_low / 1000:.0f}k)" if stage == 2 else ""])
 
         def draw_pair(xc, ns, sm, rr_color, rr_text):
             dx = 0.19
@@ -241,49 +241,50 @@ def fig_03_ucb_mediator():
 
     for stage in (1, 2):
         fig, (ax1, ax2) = plt.subplots(
-            1, 2, figsize=(5.2, 3.85), gridspec_kw={"width_ratios": [2.25, 1.0]}
+            1, 2, figsize=(3.45, 2.85), gridspec_kw={"width_ratios": [2.0, 1.0]}
         )
-        fig.subplots_adjust(left=0.22, right=0.97, top=0.86, bottom=0.14, wspace=0.14)
+        # 2026-12-16: drawn near the size it is shown (labels about 8 pt on the slide);
+        # gap lines neutral (red/green mean wrong/right elsewhere in the deck)
+        fig.subplots_adjust(left=0.20, right=0.97, top=0.87, bottom=0.15, wspace=0.12)
 
         ys = [7.2, 5.6, 4.6, 3.6, 2.6, 1.6, 0.6]
-        ylabels = ["All 6 depts", "Dept A", "Dept B", "Dept C", "Dept D", "Dept E", "Dept F"]
+        ylabels = ["All", "A", "B", "C", "D", "E", "F"]
 
         ax1.set_xlim(0, 0.96)
         ax1.set_ylim(-0.1, 8.0)
-        ax1.set_xticks([0, 0.25, 0.5, 0.75])
-        ax1.set_xticklabels(["0%", "25%", "50%", "75%"])
+        ax1.set_xticks([0, 0.4, 0.8])
+        ax1.set_xticklabels(["0%", "40%", "80%"])
         ax1.set_xlabel("Admission rate")
         ax1.set_yticks(ys if stage == 2 else [ys[0]])
         ax1.set_yticklabels(ylabels if stage == 2 else [ylabels[0]])
         ax1.grid(axis="x", color=S.GRID, linewidth=0.7)
         ax1.set_axisbelow(True)
 
-        # Overall row (grey = Men, mblue = Women; mred highlights the aggregate gap)
-        ax1.plot([ov_f, ov_m], [ys[0], ys[0]], color=S.MRED, lw=2.8, zorder=3)
+        # Overall row (grey = Men, mblue = Women; the gap line is neutral)
+        ax1.plot([ov_f, ov_m], [ys[0], ys[0]], color=S.SLATE, lw=2.8, zorder=3)
         ax1.scatter([ov_m], [ys[0]], color=S.SLATE_DK, s=62, zorder=5, label="Men")
         ax1.scatter([ov_f], [ys[0]], color=S.MBLUE, s=62, zorder=5, label="Women")
         ax1.text(ov_m + 0.03, ys[0], f"{ov_m:.0%}", va="center", ha="left",
                  fontsize=9.2, fontweight="bold", color=S.SLATE_DK)
         ax1.text(ov_f - 0.03, ys[0], f"{ov_f:.0%}", va="center", ha="right",
                  fontsize=9.2, fontweight="bold", color=S.MBLUE)
-        ax1.text(0.68, ys[0], "−14.2 pp", va="center", ha="left",
-                 fontsize=9.0, fontweight="bold", color=S.MRED)
+        ax1.text((ov_f + ov_m) / 2, ys[0] + 0.45, "−14.2 pp", va="bottom", ha="center",
+                 fontsize=9.5, fontweight="bold", color=S.INK)
 
         if stage == 2:
             ax1.axhline(6.4, color=S.SLATE_LT, lw=0.9, ls="--")
             for y, (d, rm, rf, _, _) in zip(ys[1:], rows):
-                col = S.POSGREEN if rf >= rm else S.SLATE
-                ax1.plot([rm, rf], [y, y], color=col, lw=2.2, zorder=3)
+                ax1.plot([rm, rf], [y, y], color=S.SLATE_LT, lw=2.2, zorder=3)
                 ax1.scatter([rm], [y], color=S.SLATE_DK, s=46, zorder=5)
                 ax1.scatter([rf], [y], color=S.MBLUE, s=46, zorder=5)
                 if d == "A":
                     ax1.text(rf + 0.03, y, f"{rf:.0%}", va="center", ha="left",
-                             fontsize=8.3, color=S.MBLUE, fontweight="bold")
+                             fontsize=9.5, color=S.MBLUE, fontweight="bold")
                     ax1.text(rm - 0.03, y, f"{rm:.0%}", va="center", ha="right",
-                             fontsize=8.3, color=S.SLATE_DK)
+                             fontsize=9.5, color=S.SLATE_DK)
 
-        ax1.legend(loc="upper left", ncol=2, bbox_to_anchor=(0.0, 1.15),
-                   handletextpad=0.3, columnspacing=1.0)
+        ax1.legend(loc="upper left", ncol=2, bbox_to_anchor=(-0.02, 1.19),
+                   handletextpad=0.2, columnspacing=0.8)
 
         # Right panel: share of each gender's applications going to each department
         ax2.set_xlim(0, 0.42)
@@ -294,17 +295,17 @@ def fig_03_ucb_mediator():
             ax2.set_xticks([])
             ax2.spines["bottom"].set_visible(False)
         else:
-            ax2.set_xticks([0, 0.2, 0.4])
-            ax2.set_xticklabels(["0%", "20%", "40%"])
-            ax2.set_xlabel("Applicant share")
+            ax2.set_xticks([0, 0.4])
+            ax2.set_xticklabels(["0%", "40%"])
+            ax2.set_xlabel("Applied")
             ax2.grid(axis="x", color=S.GRID, linewidth=0.7)
             ax2.set_axisbelow(True)
             ax2.axhline(6.4, color=S.SLATE_LT, lw=0.9, ls="--")
             for y, (d, _, _, sm, sf) in zip(ys[1:], rows):
                 ax2.barh(y + 0.16, sm, height=0.28, color=S.SLATE, alpha=0.80)
                 ax2.barh(y - 0.16, sf, height=0.28, color=S.MBLUE, alpha=0.85)
-            ax2.text(0.21, 7.2, "93% of women\n→ Depts C–F", ha="center", va="center",
-                     fontsize=8.2, fontweight="bold", color=S.MBLUE)
+            ax2.text(0.21, 7.2, "93% of\nwomen:\nC–F", ha="center", va="center",
+                     fontsize=9.5, fontweight="bold", color=S.MBLUE)
 
         S.save_pdf(fig, f"03_ucb_mediator_{stage}")
 
@@ -336,7 +337,7 @@ def fig_04_hormone_proxy():
         # (y, label, (est, lo, hi), color, min_stage)
         (6.0, "NHANES crude", nh_crude, S.SLATE, 1),
         (5.1, "+ age & 5 health risks", nh_risk, S.SLATE_DK, 1),
-        (4.2, "+ 3 SES proxies (8 total)", nh_full, S.CORAL, 1),
+        (4.2, "+ 3 social proxies (8 total)", nh_full, S.CORAL, 1),
         (3.2, "WHI randomized trial", whi_death, S.TEAL, 2),
         (1.6, "Nurses' Health (adj.)", nhs_chd, S.CORAL, 1),
         (0.6, "WHI randomized trial", whi_chd, S.TEAL, 2),
@@ -1506,7 +1507,7 @@ def fig_19_pneumonia_ood():
 # 20. Signalling proteins — drug experiments on Erk (Sachs et al. 2005)
 # =====================================================================
 def fig_20_sachs_drugs():
-    """Shift of Erk (log scale) under the Akt and MEK inhibitors, vs. unperturbed cells.
+    """Shift of Erk (ln(x + 10) scale) under the Akt and Mek inhibitors, vs. cells without a drug.
 
     Data: load_dataset("sachs_mixed"); unperturbed = anti-CD3/CD28 stimulation only
     (853 cells), each drug on top of it (911 and 799 cells). Bars: difference of
@@ -1527,7 +1528,7 @@ def fig_20_sachs_drugs():
 
     rows = [  # (y, label, drug, colour, stage)
         (1.0, "Akt inhibitor\n(the model's lever)", "aktinhib", S.MRED, 1),
-        (0.0, "MEK inhibitor\n(U0126)", "u0126", S.POSGREEN, 2),
+        (0.0, "Mek inhibitor\n(U0126)", "u0126", S.POSGREEN, 2),
     ]
     for stage in (1, 2):
         fig, ax = plt.subplots(figsize=(4.9, 2.9))
@@ -1539,7 +1540,7 @@ def fig_20_sachs_drugs():
         ax.set_axisbelow(True)
         ax.set_xticks([-0.6, -0.4, -0.2, 0.0, 0.2, 0.4])
         ax.set_xticklabels(["−0.6", "−0.4", "−0.2", "0", "+0.2", "+0.4"])
-        ax.set_xlabel("Change in Erk vs. unperturbed cells (log scale)")
+        ax.set_xlabel("Change in Erk vs. cells without a drug\n(ln(x + 10) scale)")
         shown = [r for r in rows if r[4] <= stage]
         for y, _, drug, col, _ in shown:
             diff, half = shift(drug)

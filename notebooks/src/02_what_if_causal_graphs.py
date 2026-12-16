@@ -14,7 +14,7 @@ TITLE = 'Answering "What If?" with Causal Graphs'
 ABOUT = """
 A causal graph is a model of how the data were generated. In the order of the slides,
 this notebook lists the claim of the Berkeley graph (Example 2), gives each arrow of the
-kidney-stone graph (Charig et al., *BMJ* 1986) its strength with one table per node, runs
+kidney-stone graph (data: Charig et al., *BMJ* 1986) its strength with one table per node, runs
 the tables as a program, and intervenes—in the program and with pgmpy's do-operator—
 answering Example 1. Then it shows why adjusting for stone size was right and restricting
 to small babies wrong (a back door and a collider), applies one rule ($d$-separation) to
@@ -53,9 +53,26 @@ CELLS = [
         print(berkeley.get_independencies())
     '''),
     md("""
-        Within each department, gender and admission should be independent. In the
-        data women did slightly better (+1.8 pp, notebook 01, section 2): a claim the
-        data can check. Notebook 03 tests every claim of a larger graph at once.
+        Within each department, gender and admission should be independent: a claim
+        the data can check. A chi-square test of conditional independence on the
+        4,526 applicants (one row each):
+    """),
+    code('''
+        from pgmpy.estimators.CITests import chi_square
+
+        u = pd.read_csv("../data/ucb_admissions.csv")
+        applicants = u.loc[u.index.repeat(u.n)].rename(
+            columns={"female": "Gender", "department": "Department", "admitted": "Admitted"})
+        chi2, p, dof = chi_square(X="Gender", Y="Admitted", Z=["Department"],
+                                  data=applicants, boolean=False)
+        print(f"chi2 = {chi2:.1f}, df = {dof}, p = {p:.3f}")
+    '''),
+    md("""
+        The test rejects exact independence, entirely because department A admitted
+        women *more* often than men (82% vs. 62%); without department A, p = 0.85. So
+        there is no sign of bias against women (within departments women did 1.8 points
+        better on average, notebook 01, section 2), but "no direct effect at all" is not
+        exactly true. Notebook 03 tests every claim of a larger graph at once.
     """),
 
     md("""
@@ -65,10 +82,11 @@ CELLS = [
         one table per node, its distribution given its parents. These are the tables
         of the kidney-stone graph from the slides (Stone size $\\rightarrow$ Treatment,
         Stone size $\\rightarrow$ Success, Treatment $\\rightarrow$ Success), from the
-        700 patients of Charig et al. (*BMJ* 1986; Julious and Mullee, *BMJ* 1994):
+        700 patients of Charig et al. (*BMJ* 1986, Tables I–II; reused by Julious and
+        Mullee, *BMJ* 1994):
         for example 263 of the 343 large-stone patients got open surgery `A`, so
         $P(T{=}A \\mid \\text{large}) = .767$. Here we write them into pgmpy by hand;
-        notebook 05 learns them from the data.
+        notebook 05 learns tables like these from data (the census network).
     """),
     code('''
         sizes = {"size": ["small", "large"]}
@@ -90,7 +108,7 @@ CELLS = [
     '''),
     exercise(
         """Multiply the three tables to get $P(Z{=}\\text{large}, T{=}A, R{=}1)$
-        (a large-stone patient who got open surgery and recovered) and compare it
+        (a large-stone patient who got open surgery and was stone-free at 3 months) and compare it
         with the share of such patients in the data (192 of 700). Use
         `kidney.get_cpds(node).get_value(**state)`.""",
         '''
@@ -117,7 +135,7 @@ CELLS = [
 
         The graph with its tables is a recipe: one line per node, parents first, with
         the probabilities of the tables above. The formula for `ok` reproduces the
-        four recovery rates of the last table. The code is the slide's:
+        four success rates of the last table. The code is the slide's:
     """),
     slide("3_", "A Causal Graph Is a Simulator"),
     md("""
@@ -140,16 +158,16 @@ CELLS = [
         Which procedure has the higher success rate under intervention, and by how much?""",
         '''
         open_do = np.full(n, True)  # <- everyone gets puncture B (False) instead
-        ok_do = coin(0.867 - 0.179*large + 0.064*open_do - 0.022*large*open_do)
+        ok_do = coin(p_ok[large*1, open_do*1])
         print(f"doing:  {ok_do.mean():.2f}")
         ''',
         '''
         open_do = np.full(n, False)  # do(T = B)
-        ok_do = coin(0.867 - 0.179*large + 0.064*open_do - 0.022*large*open_do)
+        ok_do = coin(p_ok[large*1, open_do*1])
         print(f"doing:  {ok_do.mean():.2f}")
         ''',
         """$P(R \\mid do(B)) \\approx 0.78$ against $P(R \\mid do(A)) \\approx 0.83$:
-        open surgery beats puncture by 5.4 points—an exact mirror flip of seeing
+        open surgery beats puncture by 5.4 points—roughly a mirror flip of seeing
         (A 0.78, B 0.83), because under the intervention both procedures face the
         same population mix of stone sizes."""),
 
@@ -186,7 +204,8 @@ CELLS = [
         """0.833 against 0.779: open surgery beats puncture by +5.3 pp from the
         3-decimal rounded tables (+5.4 pp from the exact counts in notebook 01). The
         naive model of notebook 01 said puncture was 4.6 points better. The graph said
-        which table to cut (hospital triage $P(T \\mid Z)$) and which to keep."""),
+        which table to cut (how patients came to each procedure, $P(T \\mid Z)$) and
+        which to keep."""),
     exercise(
         """*(take-home)* Compute the same numbers by hand with the truncated
         factorization: drop the table for treatment and average
@@ -214,13 +233,13 @@ CELLS = [
         and rerun the simulator. Does open surgery still look worse overall?""",
         '''
         open_rct = coin(np.where(large, 0.767, 0.244))  # <- make treatment ignore stone size
-        ok_rct = coin(0.867 - 0.179*large + 0.064*open_rct - 0.022*large*open_rct)
+        ok_rct = coin(p_ok[large*1, open_rct*1])
         print(f"open (A):     {ok_rct[open_rct].mean():.2f}")
         print(f"puncture (B): {ok_rct[~open_rct].mean():.2f}")
         ''',
         '''
         open_rct = coin(0.5)  # a fair coin decides, whatever the stone size
-        ok_rct = coin(0.867 - 0.179*large + 0.064*open_rct - 0.022*large*open_rct)
+        ok_rct = coin(p_ok[large*1, open_rct*1])
         print(f"open (A):     {ok_rct[open_rct].mean():.2f}")
         print(f"puncture (B): {ok_rct[~open_rct].mean():.2f}")
         ''',
@@ -246,8 +265,8 @@ CELLS = [
             print(f"{label:<8} A {p['A']:.3f}, B {p['B']:.3f}, difference (A - B) {p['A'] - p['B']:+.3f}")
     '''),
     md("""
-        Seeing makes open surgery look 4.6 points worse; doing says it is 5.4 points
-        better. Conditioning on stone size (the middle of the fork) shuts the back
+        Seeing makes open surgery look 4.6 points worse; doing says it is 5.3 points
+        better (5.4 from the exact counts). Conditioning on stone size (the middle of the fork) shuts the back
         door, so observational data recover the doing answer.
     """),
 
@@ -288,7 +307,7 @@ CELLS = [
         print(f"low weight:  {defect[smoker & low].mean():.3f} vs {defect[~smoker & low].mean():.3f}")
         ''',
         """Overall the rates are equal (2%). Among low-weight babies, smokers' babies
-        have half the defect rate (about 6% vs 12%): a small baby needs a reason, and
+        have half the defect rate (about 6% vs 13%): a small baby needs a reason, and
         if the mother smoked, smoking already explains it. Selecting on the collider
         created the association."""),
     md("""
@@ -356,12 +375,17 @@ CELLS = [
     md("""
         ## 9. Hidden cause: why eight recorded risks were not enough *(take-home)*
 
-        Example 4 (notebook 01, section 4). In the 1990s, large observational cohorts adjusted for age and cardiovascular
-        risk factors and reported that post-menopausal hormone therapy cut heart
-        disease by 40–60% (Nurses' Health Study, *NEJM* 1996: RR 0.39). Then the
-        Women's Health Initiative randomized 16,608 women (Rossouw et al., *JAMA*
-        2002) and found *higher* coronary heart disease (HR 1.29, 95% CI 1.02–1.63)
-        and no mortality benefit (all-cause HR 0.98, 95% CI 0.82–1.18).
+        Example 4 (notebook 01, section 4). In the 1990s, large observational cohorts
+        adjusted for confounders and reported about half as much major coronary heart
+        disease among hormone users (Nurses' Health Study, *NEJM* 1996: RR 0.60 with
+        estrogen alone, 0.39 with estrogen plus progestin). Then the
+        Women's Health Initiative randomized 16,608 women to estrogen plus progestin
+        or placebo (Rossouw et al., *JAMA* 2002) and found *higher* coronary heart disease (HR 1.29, 95% CI 1.02–1.63)
+        and no mortality benefit (all-cause HR 0.98, 95% CI 0.82–1.18); its
+        estrogen-alone trial found none either (HR 1.04; Anderson et al., *JAMA* 2004).
+        (For the Nurses' Health Study itself, Hernán et al., *Epidemiology* 2008,
+        traced most of the gap to timing: analysed as a trial of new users, it agrees
+        with the WHI.)
 
         Here are 1,017 women aged 50–79 from NHANES 1999–2002 linked to 15-year
         mortality (`../data/hormone_therapy.csv`; full study in
@@ -386,11 +410,12 @@ CELLS = [
     '''),
     exercise(
         """Now adjust for `age` + `RISK` (5 clinical risk factors), and then add
-        `SOCIAL` (3 socioeconomic proxies: `college`, `low_income`, `white`). Does
+        `SOCIAL` (3 social proxies: `college` (some college or more), `low_income`,
+        `white`). Does
         conditioning on all 8 recorded proxies reach the WHI trial's null (HR 0.98)?""",
         '''
         for label, cols in [("crude", []), ("+ age & 5 health risks", ["age"] + RISK)]:
-            # <- also add ("+ 3 SES proxies (8 total)", ["age"] + RISK + SOCIAL)
+            # <- also add ("+ 3 social proxies (8 total)", ["age"] + RISK + SOCIAL)
             rr, lo, hi = rr_ci(cols)
             print(f"{label:26s} RR = {rr:.2f} (95% CI {lo:.2f}-{hi:.2f})")
         ''',
@@ -398,7 +423,7 @@ CELLS = [
         rows = []
         for label, cols in [("crude", []),
                             ("+ age & 5 health risks", ["age"] + RISK),
-                            ("+ 3 SES proxies (8 total)", ["age"] + RISK + SOCIAL)]:
+                            ("+ 3 social proxies (8 total)", ["age"] + RISK + SOCIAL)]:
             rr, lo, hi = rr_ci(cols)
             rows.append((label, rr, lo, hi))
             print(f"{label:26s} RR = {rr:.2f} (95% CI {lo:.2f}-{hi:.2f})")
@@ -411,19 +436,49 @@ CELLS = [
             ax.plot([lo, hi], [i, i], color=col, lw=2.2)
             ax.scatter([rr], [i], color=col, s=48, zorder=3)
         ax.set(yticks=range(len(rows)), yticklabels=[r[0] for r in rows],
-               xlabel="15-year all-cause mortality RR / HR (95% CI)", xlim=(0.35, 1.35))
+               xlabel="All-cause mortality: NHANES 15-y RR, WHI HR (mean 5.2 y), 95% CI", xlim=(0.35, 1.35))
         ax.invert_yaxis()
         ax.spines[["top", "right"]].set_visible(False)
         fig.tight_layout()
         ''',
         """Adjusting for age and 5 health risk factors moves the RR from 0.55 to 0.73;
-        adding 3 socioeconomic proxies leaves it at 0.69 (95% CI 0.54–0.89)—still
+        adding 3 social proxies leaves it at 0.69 (95% CI 0.54–0.89)—still
         showing an illusory 31% survival benefit when the WHI randomized trial found
         none (HR 0.98). Conditioning on noisy proxies of unmeasured health-seeking
         behavior weakens the back door, but cannot shut it. From here on, such a
         hidden common cause is drawn as a dashed bidirected edge $\\leftrightarrow$;
         how strong one would have to be to overturn an estimate is the sensitivity
         analysis of notebook 06."""),
+
+    md("""
+        ## 10. What data alone cannot settle *(take-home)*
+
+        Two limits of observational data, on the common examples. A hidden common
+        cause (section 9) leaves a back door that no recorded column shuts. And the
+        data may not say which way an arrow points. Example 5 (notebook 01, section
+        5): in the T cells without a drug, fit Erk → Akt and Akt → Erk as linear
+        Gaussian models and compare how well each explains the cells:
+    """),
+    code('''
+        from pgmpy.datasets import load_dataset
+
+        sachs = load_dataset("sachs_mixed")
+        no_drug = sachs.interventions.drop(columns="cd3_cd28").astype(int).sum(axis=1) == 0
+        cells = sachs.data[no_drug]
+        for cause, effect in [("erk", "akt"), ("akt", "erk")]:
+            loglik = (smf.ols(f"{cause} ~ 1", data=cells).fit().llf
+                      + smf.ols(f"{effect} ~ {cause}", data=cells).fit().llf)
+            print(f"{cause} -> {effect}: log-likelihood {loglik:.1f}")
+        print(f"{len(cells)} cells; correlation {cells.erk.corr(cells.akt):.2f}, the same either way")
+    '''),
+    md("""
+        The same fit, to the last digit: for two variables, both directions describe
+        every joint distribution equally well. With more variables, some directions
+        can be read off colliders (notebook 04), but not all of them. An experiment
+        settles it: the Akt inhibitor did not lower Erk (it rose slightly, +0.13;
+        notebook 01, section 5), so the data give no support for Akt → Erk, just as
+        the WHI trial settled section 9.
+    """),
 
     md("""
         ## Take-home
@@ -434,6 +489,8 @@ CELLS = [
         one mechanism and keeps the rest. Seeing and doing differ when a back door is
         open; comparing within levels of the common cause shuts it, but only if that
         cause was measured accurately—proxies alone leave the back door partly open.
+        Where the data cannot decide (a hidden cause, the direction of an arrow), an
+        experiment or domain knowledge must.
         The same move, comparing within a group, is right for a fork, changes the
         question for a chain, and creates bias for a collider: the arrows decide.
     """),

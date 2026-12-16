@@ -142,12 +142,13 @@
 }
 
 % valve icons for d-separation (P&ID convention): \pic at (x,y) {valve=open};
-% hollow green = open (association flows), filled red = shut (blocked),
-% light red = partly shut (conditioning on a noisy proxy of the middle node)
+% black and white, so red and green keep their meanings (wrong / right): hollow = open
+% (association flows), filled = shut (blocked), light grey = partly shut (conditioning on
+% a noisy proxy of the middle node)
 \tikzset{
-  valve open/.style={draw=posgreen,fill=white},
-  valve shut/.style={draw=mred,fill=mred},
-  valve partly/.style={draw=mred,fill=mred!25},
+  valve open/.style={draw=black!70,fill=white},
+  valve shut/.style={draw=black!70,fill=black!70},
+  valve partly/.style={draw=black!70,fill=black!25},
   pics/valve/.style={code={%
     \path[valve #1,line width=1pt,line join=round]
       (-0.2,0.13) -- (0.2,-0.13) -- (0.2,0.13) -- (-0.2,-0.13) -- cycle;}},
@@ -300,7 +301,8 @@
       \pgfmathsetmacro{\mm}{int(mod(\a,60))}
       \node[anchor=east,text=black!55] at (-166,-\i) {\hh:\ifnum\mm<10 0\fi\mm};
       \node[anchor=west,text=\tc] at (-160,-\i) {\l};
-      \draw[line width=6pt,\bc] (\a,-\i) -- (\b,-\i);
+      % bars start 6 units right and run at 0.95 scale: a gap after the longest label
+      \draw[line width=6pt,\bc] ({0.95*\a+6},-\i) -- ({0.95*\b+6},-\i);
     }
   \end{tikzpicture}}
 

@@ -14,7 +14,7 @@ ABOUT = """
 The five studies of Section 1. Each predictive model answers a **predictive
 question** accurately; the decision we wanted needs a **causal question**:
 
-1. **Kidney stones**: who recovered? vs. what if we assign A or B?
+1. **Kidney stones**: whose treatment worked? vs. what if we assign A or B?
 2. **Berkeley admissions**: are women admitted less? vs. direct, or via department?
 3. **Birth weight**: which small babies died? vs. does smoking harm babies?
 4. **Hormone therapy**: do users die less? vs. would prescribing hormones help?
@@ -63,9 +63,12 @@ CELLS = [
 
         700 kidney-stone patients treated with either open surgery (`treatment = A`,
         350 patients) or percutaneous nephrolithotomy, a small-puncture procedure
-        (`treatment = B`, 350 patients; Charig et al., *BMJ* 1986; split by stone
-        size in Julious and Mullee, *BMJ* 1994). The data are counts by treatment,
-        stone size (`small` < 2 cm, `large` >= 2 cm), and clinical success. A linear
+        (`treatment = B`, 350 patients; Charig et al., *BMJ* 1986, Tables I–II, by
+        stone size; reused as a Simpson's paradox by Julious and Mullee, *BMJ* 1994).
+        Open surgery (1972–80) and puncture (1980–85) were consecutive series from
+        different years. The data are counts by treatment, stone size (`small`: mean
+        diameter < 2 cm; `large`: >= 2 cm or multiple stones), and success (stone-free
+        at 3 months; open surgery includes 43 small ureteric stones). A linear
         probability model (weighted least squares on the counts) compares overall
         success rates. (Note: `smf.wls` on 8 count rows gives exact point estimates
         in `fit.params`, but its SEs treat 8 rows as 8 observations rather than 700
@@ -119,8 +122,9 @@ CELLS = [
         ''',
         """The sign flips: adjusting for stone size, `treatment[T.B]` drops from
         `+0.046` to `-0.054`—open surgery A beats puncture B by 5.4 percentage
-        points (matching notebook 02's exact adjustment formula to three decimals).
-        Stone size drives both treatment choice and recovery (a *fork*), creating
+        points (matching the exact adjustment formula on the counts, 0.054, to three
+        decimals; notebook 02's rounded tables give 0.053). Under our graph, stone
+        size drives both which treatment a patient got and success (a *fork*), creating
         Simpson's paradox. Here adding a feature fixed the answer; in section 3
         we will see a 3-million-birth case where conditioning on a variable
         *creates* the wrong sign instead."""),
@@ -129,7 +133,8 @@ CELLS = [
         ## 2. Was Berkeley biased against women? *(take-home)*
 
         UC Berkeley graduate admissions, fall 1973, six largest departments: 4,526
-        applicants (Bickel, Hammel and O'Connell, *Science* 1975).
+        applicants (Bickel, Hammel and O'Connell, *Science* 1975; table as in
+        Freedman, Pisani and Purves, *Statistics*).
     """),
     slide("1_", "Example 2: Was Berkeley Biased Against Women?"),
     exercise(
@@ -159,16 +164,18 @@ CELLS = [
         of women applied to competitive departments C–F (vs. 49% of men). Unlike
         kidney stones (where stone size preceded treatment), department choice lies
         *between* gender and admission (a *mediator* / chain): adjusting isolates
-        direct committee bias (`+1.8 pp`), while unadjusted captures the total
+        direct committee bias (`+1.8 pp`), if men and women applying to the same
+        department are equally qualified (Bickel et al.'s assumption), while
+        unadjusted captures the total
         admission gap (`-14.2 pp`). Worked analysis: `../appendix/03_berkeley_admissions.ipynb`."""),
 
     md("""
         ## 3. Does smoking protect low-weight babies? *(take-home)*
 
         The 3.0 million US births of 1991 with the mother's smoking recorded (NCHS
-        linked birth/infant death file), as counts by smoking, low birth weight
-        (< 2500 g) and death in the first year (Hernández-Díaz, Schisterman and
-        Hernán, *AJE* 2006). Babies of smokers are more often small, so compare like
+        linked birth/infant death file, via NBER), as counts by smoking, low birth
+        weight (< 2500 g) and death in the first year. The paradox: Hernández-Díaz,
+        Schisterman and Hernán, *AJE* 2006. Babies of smokers are more often small, so compare like
         with like: low-weight babies only.
     """),
     slide("1_", "Example 3: Does Smoking Protect Low-Weight Babies?"),
@@ -197,7 +204,7 @@ CELLS = [
     md("""
         ## 4. Does hormone therapy protect women? *(take-home)*
 
-        1,017 post-menopausal women from NHANES 1999–2002, linked to 15-year
+        1,017 women aged 50–79 from NHANES 1999–2002, linked to 15-year
         mortality (`../data/hormone_therapy.csv`). The model adjusts for age and 8
         recorded risks: smoking, obesity, diabetes, high blood pressure, fair or poor
         self-rated health, college, low income, race. A Poisson regression on a 0/1
@@ -225,37 +232,42 @@ CELLS = [
     md("""
         ## 5. Which protein controls Erk? *(take-home)*
 
-        Sachs et al. (*Science* 2005) measured 11 signalling proteins in single human
-        T cells; some cells were treated with a drug that acts on one molecule
-        (`sachs.interventions`, one 0/1 column per condition; `cd3_cd28` is the
-        standard stimulation all other conditions are compared with). The slide's
+        Sachs et al. (*Science* 2005) measured 11 signalling molecules (9 proteins,
+        plus the lipids PIP2 and PIP3) in single human T cells; some cells also got
+        one of eight reagents, most aimed at a single molecule (e.g. U0126 at Mek)
+        (`sachs.interventions`, one 0/1 column per reagent; `cd3_cd28`, the standard
+        stimulation, is on in every condition except PMA and b2cAMP). Values are
+        ln(x + 10) of the measured intensities. The slide's
         regression uses the 853 cells without a drug.
     """),
     slide("1_", "Example 5: Which Protein Controls Erk?"),
     exercise(
         """The regression points at Akt. Compare Erk in the cells treated with the
-        Akt inhibitor (`aktinhib`), and with the MEK inhibitor U0126 (`u0126`),
+        Akt inhibitor (`aktinhib`), and with the Mek inhibitor U0126 (`u0126`),
         against the cells without a drug (`cells`). Which drug lowers Erk?""",
         '''
         for drug in ["aktinhib"]:  # <- add "u0126"
             alone = (drugs[drug].astype(int) == 1) & (drugs.astype(int).sum(axis=1) == 1)
             shift = sachs.data.loc[alone, "erk"].mean() - cells.erk.mean()
-            print(f"{drug}: {alone.sum()} cells, Erk shift {shift:+.2f} (log scale)")
+            print(f"{drug}: {alone.sum()} cells, Erk shift {shift:+.2f} (ln(x+10) scale)")
         ''',
         '''
         for drug in ["aktinhib", "u0126"]:
             alone = (drugs[drug].astype(int) == 1) & (drugs.astype(int).sum(axis=1) == 1)
             shift = sachs.data.loc[alone, "erk"].mean() - cells.erk.mean()
-            print(f"{drug}: {alone.sum()} cells, Erk shift {shift:+.2f} (log scale)")
+            print(f"{drug}: {alone.sum()} cells, Erk shift {shift:+.2f} (ln(x+10) scale)")
         print("reference arrows at Erk and Akt:",
               sorted(e for e in sachs.ground_truth.edges() if "erk" in e or "akt" in e))
         ''',
-        """Inhibiting Akt does not lower Erk (+0.13); inhibiting MEK does (-0.56). In
-        the reference graph Mek → Erk → Akt: Akt is Erk's *child*. A child carries its
-        parent's signal, so it predicts it well, but changing the child does not move
-        the parent. The regression fit the cells; it did not say which way the arrows
-        point. Notebook 04 (section 4) learns this graph from the cells, with the
-        drugs as interventions."""),
+        """Inhibiting Akt does not lower Erk (+0.13); inhibiting Mek does (-0.56). So
+        the data give no support for Akt → Erk, and Mek does drive Erk. (Caveat: the
+        drug blocks Akt's activity; measured Akt did not fall, +0.15.) The reference
+        graph has Mek → Erk → Akt (Sachs et al. confirmed Erk → Akt by siRNA knockdown
+        of Erk1; Erk2 knockdown left Akt unchanged) and PKA as a parent of
+        both Erk and Akt: Akt sits downstream of Erk, so it predicts Erk well, but
+        changing it does not move Erk. (Under U0126, Akt *rises*: the drug is not a
+        clean Erk intervention.) The regression fit the cells; it did not say which way
+        the arrows point. Notebook 04 runs causal discovery on these cells."""),
 
     md("""
         ## Take-home
@@ -267,9 +279,9 @@ CELLS = [
         2. **Berkeley admissions:** adjusting for department shifts from the *total* gap (`-14.2 pp`) to the *direct* effect (`+1.8 pp`).
         3. **Birth weight:** conditioning on low weight flips the risk ratio from 1.54 to 0.80.
         4. **Hormone therapy:** age and 8 recorded risks leave a benefit (RR 0.69) the randomized trial did not find.
-        5. **Signalling proteins:** the best predictor of Erk (Akt) is its effect, not its cause.
+        5. **Signalling proteins:** the best predictor of Erk (Akt) sits downstream of it and is no lever.
 
         Notebook 02 explains Examples 1–4 with causal graphs and one rule
-        ($d$-separation); notebook 04 learns Example 5's graph from data.
+        ($d$-separation), and comes back to Example 5 as a limit of observational data.
     """),
 ]

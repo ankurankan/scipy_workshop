@@ -56,9 +56,13 @@ the deck directory, e.g. `python3 -I data/k562_knockouts.py <download>`.
   (below).
 - Regression slides (`make check` runs every listing and compares its printed
   output with the output box on the slide):
-  - `kidney_stones.csv`: Charig et al. (BMJ 1986) as split by stone size in
-    Julious & Mullee (BMJ 1994); one row per treatment x size x outcome, `n`
-    patients (700 in all). Example 1 of Section 1 (`sections/1_*`, notebook 01).
+  - `kidney_stones.csv`: Charig et al. (BMJ 1986), Tables I-II, by stone size
+    (small: mean diameter < 2 cm; large: >= 2 cm or multiple stones); reused by
+    Julious & Mullee (BMJ 1994). Success = stone-free at 3 months. Open surgery
+    (1972-80) and puncture (1980-85) are consecutive series from different
+    years; open surgery includes 43 small ureteric stones, all cleared (without
+    them the adjusted gap falls from 5.4 to about 2 points). One row per
+    treatment x size x outcome, `n` patients (700 in all). Example 1 of Section 1 (`sections/1_*`, notebook 01).
     Since 2026-12-16 the kidney stones appear only in Sections 1-2 (Section 2
     and notebook 02 type the tables in); Parts 1-2 use the full datasets
     (census, Hillstrom, K562, Sachs).
@@ -160,17 +164,20 @@ the deck directory, e.g. `python3 -I data/k562_knockouts.py <download>`.
   (UCI Machine Learning Repository, Becker and Kohavi 1996, CC BY 4.0); no
   file in this folder.
 - Sachs data (notebook 04, discovery with interventions and the pipeline):
-  `load_dataset("sachs_mixed")` (log-scale values, drug indicators, consensus
-  graph) and `load_dataset("sachs_continuous")` (raw intensities, same 7,466
+  `load_dataset("sachs_mixed")` (ln(x + 10) values, reagent indicators, and a
+  reference graph: the 17 arcs Sachs et al. inferred plus the 3 expected arcs
+  they missed, 20 edges; notebook 04 calls it `consensus`) and `load_dataset("sachs_continuous")` (raw intensities, same 7,466
   cells in the same order); no file in this folder. Also Example 5 of Section 1
   (since 2026-12-16; notebook 01, section 5; figure `figs/out/20_sachs_drugs`):
   in the 853 cells without a drug (all `interventions` columns except
-  `cd3_cd28` are 0), a regression of Erk on the other 10 proteins (all
+  `cd3_cd28` are 0), a regression of Erk on the other 10 variables (all
   standardized) has R^2 0.76, Akt 0.87, Mek 0.04. Erk shift against those
-  cells (difference of means, log scale, Welch 95% CI): Akt inhibitor alone
+  cells (difference of means, ln(x + 10) scale, Welch 95% CI): Akt inhibitor alone
   (911 cells) +0.13 (+0.08 to +0.17); U0126 alone (799 cells) -0.56 (-0.60 to
-  -0.52), with measured Mek +2.28. Consensus edges at Erk and Akt: mek->erk,
-  pka->erk, erk->akt, pka->akt, pip3->akt.
+  -0.52), with measured Mek +2.28. Reference edges at Erk and Akt: mek->erk,
+  pka->erk, erk->akt, pka->akt, pip3->akt. Section 2 ("What Data Alone Cannot Settle";
+  notebook 02, section 10): in the same 853 cells, linear Gaussian fits of
+  erk->akt and akt->erk both give log-likelihood -634.2; correlation 0.87.
 
 ## Appendix notebooks (`appendix/`, case studies of the motivating examples)
 
@@ -180,7 +187,9 @@ Appendix 01-04, 06 and 07 use the files above (Cage, Whickham, Berkeley, the
 - `hormone_therapy.csv`: written by `hormone_therapy.py` from NHANES 1999-2000
   and 2001-2002 public-use files (DEMO, RHQ, MCQ, BPQ, DIQ, HUQ, SMQ, BMX, SAS
   transport, https://wwwn.cdc.gov/nchs/nhanes/) and the NCHS public-use Linked
-  Mortality Files, deaths to 31 Dec 2019
+  Mortality Files, deaths to 31 Dec 2019 (public-use version: for some
+  decedents NCHS replaced follow-up time or cause of death with synthetic
+  values; vital status is unchanged)
   (`NHANES_1999_2000_MORT_2019_PUBLIC.dat`, `NHANES_2001_2002_MORT_2019_PUBLIC.dat`,
   https://ftp.cdc.gov/pub/Health_Statistics/NCHS/datalinkage/linked_mortality/);
   18 files, 64 MB, downloaded 2026-12-11, no login. Terms: NCHS Data User

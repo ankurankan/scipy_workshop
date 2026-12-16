@@ -5,7 +5,8 @@ file as distributed by NBER: https://data.nber.org/lbid/1991/linkco1991us_den.cs
 (4,115,494 births; linked infant deaths carry an age at death, `aged`).
 Codes: tobacco 1 = smoked during pregnancy, 2 = did not, 9 = not stated (several
 states did not record it); dbirwt in grams, 9999 = not stated.
-Hernandez-Diaz, Schisterman and Hernan (AJE 2006) analysed the same file.
+Hernandez-Diaz, Schisterman and Hernan (AJE 2006) describe the paradox in 1991 US
+births (LBW relative rate 0.79; this extract gives 0.80).
 
 Usage: python3 birthweight_1991.py <linkco1991us_den.csv.zip>
 Writes birthweight_1991.csv (counts by smoker x low_weight x died) next to this script.

@@ -2,7 +2,7 @@
 % (0:20-0:45 with part 2). Included from main.tex via \input. Continues in
 % 4_choosing_the_comparison.tex.
 % Opening: Pearl's ladder of causation and the data-generating mechanism; the
-% workshop's scope is rung 2. Subsection Answering What-If Questions: what a causal
+% workshop's scope is rung 2. Subsection Causal Graphs: what a causal
 % graph is (Kidney stones), what its missing arrows claim (Berkeley), one table per node,
 % the tables as a simulator, seeing versus doing, graph surgery (Example 1 answered).
 % The code of the seeing-versus-doing slide continues the simulator (listing name=sim).
@@ -25,14 +25,14 @@
   \foreach \y in {0.8,2.2,3.6} \draw[rung] (0,\y) -- (1.1,\y);
   % rung 1: seeing
   \node[name] at (1.6,0.8) {1~~Seeing};
-  \node[q] at (4.3,0.8) {Do puncture patients recover more often?};
+  \node[q] at (4.3,0.8) {Does puncture succeed more often?};
   \node[nt] at (11.6,0.8) {$P(r \mid t)$};
   \node[anchor=north west,font=\footnotesize,text=black!50] at (4.3,0.45)
     {the predictive models so far stood here};
   % rung 2: doing
   \begin{scope}[visible on=<2->]
     \node[name] at (1.6,2.2) {2~~Doing};
-    \node[q] at (4.3,2.2) {If everyone got open surgery, would more recover?};
+    \node[q] at (4.3,2.2) {What if everyone got open surgery?};
     \node[nt] at (11.6,2.2) {$P(r \mid \cdo(t))$};
   \end{scope}
   % rung 3: imagining
@@ -42,7 +42,7 @@
     \node[nt] at (11.6,3.6) {$P(r_{t'} \mid t, \neg r)$};
   \end{scope}
 \end{tikzpicture}
-\par\vspace{0.2em}{\footnotesize\color{black!55} $t$: procedure (open surgery / puncture),\quad $t'$: alternative procedure,\quad $r$: recovered}
+\par\vspace{0.2em}{\footnotesize\color{black!55} $t$: procedure (open surgery / puncture),\quad $t'$: alternative procedure,\quad $r$: success}
 
 \vspace{0.5em}
 \visible<4->{\takeaway{A causal model lets us climb the ladder}}
@@ -55,13 +55,14 @@
           is what helps us answer the higher ones from data.
     \item Rung 1, seeing: how does observing one thing change what we
           expect of another? The predictive models of section 1 answered this
-          kind of question: puncture patients did recover more often in the
-          hospital records (83\% vs.\ 78\%).
+          kind of question: puncture did succeed more often in the hospital
+          records (83\% vs.\ 78\%; success = stone-free at 3 months).
     \item Rung 2, doing: what happens if we act? If we gave every patient open
-          surgery (or everyone small puncture), what would the recovery rate
-          be? Every decision in section 1 (which surgery to assign, whether
-          to prescribe hormones, which protein to inhibit) was a rung-2
-          question.
+          surgery (or everyone small puncture), what would the success rate
+          be? $\cdo(t)$ means we set the procedure ourselves instead of
+          observing who got it. Every decision in section 1 (which surgery to
+          assign, whether to prescribe hormones, which protein to inhibit) was
+          a rung-2 question.
     \item Rung 3, imagining: about one individual we have already seen. She
           got small puncture and it failed; would open surgery have succeeded
           for her? Here $r_{t'}$ is her outcome in a counterfactual world
@@ -83,8 +84,8 @@
   \node[align=left] (Q) {%
     \textbf{What if we \dots}\\[6pt]
     assign open surgery?\\[3pt]
-    email every customer?\\[3pt]
-    silence a gene?};
+    prescribe hormones?\\[3pt]
+    inhibit Akt?};
   \node[align=center,right=1.0cm of Q,visible on=<2->] (M) {%
     \textbf{Data-generating}\\\textbf{mechanism}\\[3pt]
     cause-effect relationship\\between variables};
@@ -101,8 +102,8 @@
 
 \vspace{1.2em}
 \begin{tabular}{@{}l@{\hspace{1.2em}}l@{}}
-  \visible<3->{\textbf{Rung 2}} & \visible<3->{the causal graph, plus data (when identified)} \\[3pt]
-  \visible<4->{\color{black!50}\textbf{Rung 3}} & \visible<4->{\color{black!50}the full mechanism, noise terms included}
+  \visible<3->{\textbf{Rung 2}} & \visible<3->{the causal graph, plus data on its variables} \\[3pt]
+  \visible<4->{\color{black!50}\textbf{Rung 3}} & \visible<4->{\color{black!50}the full mechanism, down to each individual}
 \end{tabular}
 
 \vspace{1.2em}
@@ -113,17 +114,19 @@
     \item To climb the ladder we need to know the data-generating
           mechanism: the cause-effect relationships between the variables.
           The models of section 1 learned associations (rung 1): puncture
-          patients recovered more often overall, women were admitted at a
+          succeeded more often overall, women were admitted at a
           lower aggregate rate, smokers' small babies died less often,
           hormone users died less often, and Akt predicted Erk.
           Associations do not tell us what an action does.
-    \item For the kidney-stone patients, stone size decided which procedure
-          doctors chose (surgeons reserved open surgery for large stones),
-          and stone size and procedure together shaped recovery.
+    \item For the kidney-stone patients: in Charig et al.\ open surgery
+          came first (1972--80); puncture (1980--85) was tried mostly on
+          smaller stones. So stone size shaped who got which procedure, and
+          size and procedure together shaped success. Our graph assumes
+          nothing else, such as the era, affected both.
     \item Rung 2 does not need every detail of the mechanism. Its shape, the
           causal graph, says which variables cause which; the data supply the
           strengths (one table per node, later in this section). That answers
-          ``if everyone got open surgery, would more recover?'' when every
+          ``if everyone got open surgery, would more succeed?'' when every
           variable of the graph is observed. The end of this section and
           Part~2 ask what happens when some causes are hidden.
     \item Rung 3 needs the full structural functions and unobserved noise
@@ -135,16 +138,16 @@
 \end{frame}
 
 % ============================================================ subsection 1
-\subsection{Answering What-If Questions}
+\subsection{Causal Graphs}
 
 \begin{frame}{What Is a Causal Graph?}
 \begin{columns}[c]
 \begin{column}{0.54\textwidth}
   \centering
   \begin{tikzpicture}
-    \node[var] (S) at (2.4,2.4) {Stone size};
-    \node[var] (T) at (0,0) {Treatment};
-    \node[var] (R) at (4.8,0) {Success};
+    \node[var] (S) at (2.4,2.4) {Stone size $Z$};
+    \node[var] (T) at (0,0) {Treatment $T$};
+    \node[var] (R) at (4.8,0) {Success $R$};
     \draw[cause] (S) -- (T);
     \draw[cause] (S) -- (R);
     \draw[cause] (T) -- (R);
@@ -153,18 +156,19 @@
   \vspace{0.8em}
   \visible<2->{%
   $\begin{aligned}
-    \text{Size}      &:= f_Z(U_Z)\\
-    \text{Treatment} &:= f_T(\text{Size}, U_T)\\
-    \text{Success}   &:= f_R(\text{Size}, \text{Treatment}, U_R)
+    Z &:= f_Z(U_Z)\\
+    T &:= f_T(Z, U_T)\\
+    R &:= f_R(Z, T, U_R)
   \end{aligned}$}
 \end{column}
 \begin{column}{0.44\textwidth}
   \begin{itemize}
     \item Node: a variable
-    \item Arrow: who \alert{listens} to whom
+    \item Arrow $X \to Y$: $Y$ \alert{listens} to $X$
   \end{itemize}
-  \begin{block}<3->{Structural causal model (causal graph)}
-    A directed acyclic graph (DAG) $\mathcal{G}$ where each variable is set by
+  \begin{block}<3->{Structural causal model}
+    Each variable is set by its parents $\mathrm{Pa}(V_i)$ in a directed
+    acyclic graph (DAG) $\mathcal{G}$, the causal graph:
     \[ V_i := f_i\big(\mathrm{Pa}(V_i),\, U_i\big), \]
     with independent noise terms $U_i$.
   \end{block}
@@ -183,8 +187,9 @@
           size has no parents here, so only $U_Z$.
     \item The graph fixes which variables enter each $f$, not what $f$ is.
           From data we estimate what each equation implies, one table per
-          node, such as $P(\text{Treatment} \mid \text{Size})$ (two slides
-          on).
+          node, such as $P(T \mid Z)$ (two slides on). The model is the
+          equations and the noise; the causal graph is only which variables
+          enter each equation, which is all rung~2 needs.
     \item In general: a Markovian structural causal model with independent
           noise terms $U_i$ (meaning no unmeasured common causes are omitted---we
           relax that later with bidirected arcs $\leftrightarrow$). Directed
@@ -193,7 +198,7 @@
 }
 \end{frame}
 
-% Berkeley (Example 2): the graph's one missing arrow is the claim the lawsuit was about.
+% Berkeley (Example 2): the graph's one missing arrow is the claim the university feared being sued over.
 % (Replaced the income version on 2026-12-16; that one is in cut_for_length.tex.)
 \begin{frame}{Every Missing Arrow Is a Claim}
 \begin{columns}[c]
@@ -213,7 +218,7 @@
 \begin{column}{0.44\textwidth}
   \begin{itemize}
     \item Arrow: \emph{may} have an effect
-    \item Missing arrow: \alert{has no} direct effect
+    \item<2-> Missing arrow: \alert{has no} direct effect
     \item<3-> Testable: equal rates per department
   \end{itemize}
 \end{column}
@@ -229,13 +234,16 @@
           exist, of any size, including zero'' (though its direction rules
           out reverse causation).
     \item Overlay 2: Example~2's graph leaves one arrow out, Gender
-          $\to$ Admitted. That missing arrow is the very claim the lawsuit
-          was about: within a department, the panels treat men and women
-          alike.
+          $\to$ Admitted. That missing arrow is the very claim the university
+          feared being sued over: within a department, the panels treat men
+          and women alike.
     \item Overlay 3: a claim can be checked. With no direct arrow, admission
-          rates of men and women must match within every department. In the
-          data women did slightly better ($+1.8$\,pp; department A: 82\% vs.\
-          62\%). Part~1 turns every missing arrow of a graph into a test.
+          rates of men and women must match within every department. The test
+          rejects exact equality ($\chi^2 = 18.3$, 6 df, $p = 0.005$), entirely
+          because of department A, which admitted women \emph{more} often (82\%
+          vs.\ 62\%); without A, $p = 0.85$. So: no sign of bias against
+          women, but ``no direct effect at all'' is not exactly true. Part~1
+          turns every missing arrow of a graph into a test like this one.
     \item Leaving out a hidden common cause is a claim too: nothing
           unrecorded (such as ability) drives both department choice and
           admission. Example~4, at the end of this section, shows what
@@ -282,6 +290,7 @@ $P(Z, T, R) = P(Z)\, P(T \mid Z)\, P(R \mid Z, T)$
   \centering
   $P(V_1, \dots, V_n) = \prod_{i} P\big(V_i \mid \mathrm{Pa}(V_i)\big)$
 \end{block}
+\source{Data: C.\,R. Charig et al., \emph{BMJ} 1986, Tables I--II; as a Simpson's paradox in S.\,A. Julious and M.\,A. Mullee, \emph{BMJ} 1994 ($n = 700$).}
 
 \note{
   \begin{itemize}
@@ -290,7 +299,7 @@ $P(Z, T, R) = P(Z)\, P(T \mid Z)\, P(R \mid Z, T)$
           also need how strong each arrow is.
     \item The strength sits in one table per node: its distribution given its
           parents. Stone size drives treatment (24\% of small stones got open
-          surgery A, against 77\% of large stones) and drives recovery
+          surgery A, against 77\% of large stones) and drives success
           (87--93\% for small vs.\ 69--73\% for large); within each size,
           open surgery A outperforms puncture B by 4--6 points.
     \item All numbers come from the 700 kidney-stone patients (e.g.\ 263 of
@@ -299,8 +308,9 @@ $P(Z, T, R) = P(Z)\, P(T \mid Z)\, P(R \mid Z, T)$
     \item Multiplying the tables gives back the whole joint distribution
           (the causal Markov condition): given its parents $\mathrm{Pa}(V_i)$,
           each variable is independent of everything that is not its
-          descendant. Next: the same tables as a program we can run. (In Part~1,
-          pgmpy learns these tables from the 700 records.)
+          descendant. Next: the same tables as a program we can run. (In
+          notebook~02 these tables go into pgmpy by hand; in Part~1, pgmpy
+          learns tables like these from the census data.)
   \end{itemize}
 }
 \end{frame}
@@ -318,9 +328,9 @@ coin = lambda p: rng.random(n) < p  # True w.p. p
 
 # one line per node, parents first
 large = coin(0.490)                          # Z
-open_s = coin(np.where(large, 0.767, 0.244)) # T | Z (A)
-ok = coin(0.867 - 0.179*large + 0.064*open_s
-          - 0.022*large*open_s)              # R | Z, T
+open_s = coin(np.where(large, 0.767, 0.244)) # T | Z
+p_ok = np.array([[.867, .931], [.688, .730]])  # B, A
+ok = coin(p_ok[large*1, open_s*1])           # R | Z, T
 
 print(f"open surgery (A): {ok[open_s].mean():.2f}")
 print(f"puncture (B):     {ok[~open_s].mean():.2f}")
@@ -333,9 +343,9 @@ puncture (B):     0.83
 \begin{column}{0.38\textwidth}
   \centering
   \begin{tikzpicture}
-    \node[var] (S) at (1.2,1.3) {Stone size};
-    \node[var] (T) at (0,0) {Treatment};
-    \node[var] (R) at (2.4,-1.0) {Success};
+    \node[var] (S) at (0,1.1) {Stone size};
+    \node[var] (T) at (-1.35,0) {Treatment};
+    \node[var] (R) at (1.35,0) {Success};
     \draw[cause] (S) -- (T); \draw[cause] (S) -- (R); \draw[cause] (T) -- (R);
   \end{tikzpicture}\\[0.5em]
   \visible<2->{%
@@ -351,6 +361,7 @@ puncture (B):     0.83
   {\footnotesize\color{mred} Simpson's paradox again}}
 \end{column}
 \end{columns}
+\source{Data: C.\,R. Charig et al., \emph{BMJ} 1986, Tables I--II; as a Simpson's paradox in S.\,A. Julious and M.\,A. Mullee, \emph{BMJ} 1994 ($n = 700$).}
 
 \note{
   \begin{itemize}
@@ -360,15 +371,15 @@ puncture (B):     0.83
     \item The probabilities are the kidney-stone tables: 49.0\% large stones;
           76.7\% of large vs.\ 24.4\% of small stones received open surgery A;
           success .867/.931 (B/A) for small stones and .688/.730 (B/A) for
-          large stones. The formula for \texttt{ok} reproduces those four
-          numbers exactly.
+          large stones. \texttt{p\_ok} is that success table: rows small and
+          large stones, columns puncture B and open surgery A.
     \item Run it and Simpson's paradox comes back: open surgery succeeds less
           often overall (78\% vs.\ 83\%) even though it beats puncture for
           both small and large stones. Nothing in the code is paradoxical: A
           got mostly large stones.
     \item We come back to this simulator when we intervene: an intervention
-          is a change to one line. In Part~1, pgmpy learns this simulator
-          from the data and runs it.
+          is a change to one line. In Part~1, pgmpy fits a model like this
+          one from data (the census) and simulates from it.
   \end{itemize}
 }
 \end{frame}
@@ -383,8 +394,7 @@ print(f"seeing: {ok[open_s].mean():.2f}")
 
 # doing: replace the line for T, rerun the rest
 open_do = np.full(n, True)                    # do(T=A)
-ok_do = coin(0.867 - 0.179*large + 0.064*open_do
-             - 0.022*large*open_do)           # unchanged
+ok_do = coin(p_ok[large*1, open_do*1])
 print(f"doing:  {ok_do.mean():.2f}")
 \end{lstlisting}
 \begin{lstlisting}[style=output]
@@ -399,20 +409,21 @@ doing:  0.83
     \node[font=\footnotesize\bfseries] at (0.5,1.75) {Stone sizes under open surgery};
     % seeing
     \node[lab,align=right] at (0,1.1) {seeing\\{\color{black!45}rung 1}};
-    \fill[mblue!55] (0,0.9) rectangle (0.751,1.3);
-    \fill[posgreen!25] (0.751,0.9) rectangle (1,1.3);
+    \fill[mblue!75] (0,0.9) rectangle (0.751,1.3);
+    \fill[black!15] (0.751,0.9) rectangle (1,1.3);
     \node[font=\footnotesize,white] at (0.375,1.1) {75\% large};
-    \node[font=\scriptsize] at (0.875,1.1) {25\%};
+    \node[font=\footnotesize] at (0.875,1.1) {25\%};
     % doing
     \node[lab,align=right] at (0,0.3) {doing\\{\color{black!45}rung 2}};
-    \fill[mblue!55] (0,0.1) rectangle (0.490,0.5);
-    \fill[posgreen!25] (0.490,0.1) rectangle (1,0.5);
+    \fill[mblue!75] (0,0.1) rectangle (0.490,0.5);
+    \fill[black!15] (0.490,0.1) rectangle (1,0.5);
     \node[font=\footnotesize,white] at (0.245,0.3) {49\% large};
-    \node[font=\footnotesize] at (0.745,0.3) {51\% small};
-  \end{tikzpicture}}\\[1.2em]
-  \visible<3->{\takeaway{Seeing picks a group; doing keeps everyone}}
+    \node[font=\footnotesize] at (0.745,0.3) {51\%};
+  \end{tikzpicture}}
 \end{column}
 \end{columns}
+\vspace{0.6em}
+\visible<3->{\takeaway{Seeing picks a group; doing keeps everyone}}
 
 \note{
   \begin{itemize}
@@ -422,16 +433,17 @@ doing:  0.83
           puncture.
     \item Back to the simulator. Two different questions about open surgery A.
     \item Seeing: ``how did the patients who \emph{got} open surgery do?'' We
-          filter the rows. 78\% recovered.
+          filter the rows. 78\% succeeded.
     \item Doing: ``how would patients do if \emph{everyone} got open
           surgery?'' We do not filter anything: we rewrite the treatment line
-          and rerun the rest of the program unchanged. 83\% recover.
+          and rerun the rest of the program unchanged. 83\% succeed.
     \item Why they differ: the filter picks a biased case mix. 75\% of the
           patients who actually received open surgery had large stones,
           against 49\% of all patients. Under the intervention the stone-size
           mix is the whole population's.
     \item (Doing ``everyone gets puncture B'' gives 78\%: open surgery beats
-          puncture by 5.4 points, the exact mirror of seeing!)
+          puncture by 5.4 points, roughly the mirror image of seeing: .78
+          vs.\ .83 becomes .83 vs.\ .78.)
   \end{itemize}
 }
 \end{frame}
@@ -452,14 +464,14 @@ doing:  0.83
 \begin{column}{0.48\textwidth}
 \begin{uncoverenv}<2->
   \centering
-  \alt<5->{\textbf{Randomized trial}}{\textbf{After} $\cdo(T{=}A)$}\\[0.6em]
+  \alt<5->{\textbf{Randomized trial: same surgery}}{\textbf{After} $\cdo(T{=}A)$}\vphantom{$\cdo(T{=}A)$}\\[0.6em]
   \begin{tikzpicture}
     \node[var] (S) at (0,1.2) {Stone size};
-    \node[intvar] (T) at (-1.7,0) {\alt<5->{Treatment}{Treatment = A}};
+    \node[intvar,minimum width=2.3cm] (T) at (-1.7,0) {\alt<5->{Treatment}{Treatment = A}};
     \node[var] (R) at (1.7,0) {Success};
     \draw[->,thick,dashed,black!30] (S) -- node[mred,font=\Large\bfseries]{$\times$} (T);
     \draw[cause] (S) -- (R); \draw[cause] (T) -- (R);
-    \node[visible on=<5->,var,draw=posgreen,fill=posgreen!8,text=posgreen] (C) at (-1.7,1.2) {Coin};
+    \node[visible on=<5->,var,minimum width=1.2cm,draw=posgreen,fill=posgreen!8,text=posgreen] (C) at (-2.4,1.2) {Coin};
     \draw[visible on=<5->,->,thick,posgreen] (C) -- (T);
   \end{tikzpicture}
 \end{uncoverenv}
@@ -475,19 +487,21 @@ doing:  0.83
 \end{block}
 \vspace{0.4em}
 \visible<4->{\takeaway{Example 1, answered (under this graph): open surgery beats puncture by 5.4 points}}
+\source{Data: C.\,R. Charig et al., \emph{BMJ} 1986, Tables I--II; as a Simpson's paradox in S.\,A. Julious and M.\,A. Mullee, \emph{BMJ} 1994 ($n = 700$).}
 
 \note{
   \begin{itemize}
     \item An intervention is surgery on the graph: assigning the procedure
-          ourselves cuts every arrow into Treatment. The hospital's triage
-          rule $P(T \mid Z)$ drops out; stone sizes and clinical response stay
+          ourselves cuts every arrow into Treatment. How patients came to each
+          procedure, $P(T \mid Z)$, drops out; stone sizes and clinical response stay
           as they were.
     \item In the factorization, the factor for treatment drops out; all other
           tables are reused. Average open surgery's success rates over the
           population's stone sizes: $.510 \times .931 + .490 \times .730 =
           .833$. Doing the same for puncture B gives $.779$: open surgery
-          beats puncture by $+5.4$ percentage points (matching notebook~01's
-          adjusted WLS $+0.054$ to three decimals!).
+          beats puncture by $+5.4$ percentage points (close to the adjusted
+          regression's $0.054$ in Section~1; the two coincide here, not in
+          general).
     \item Overlay 4: Example~1 answered. The naive model said puncture was
           4.6 points better; under intervention open surgery is 5.4 points
           better.

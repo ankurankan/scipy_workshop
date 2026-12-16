@@ -315,9 +315,11 @@ CELLS = [
         ## 4. Interventions are knowledge too: drugs on the Sachs proteins
 
         The second row of the slide "Expert Knowledge Narrows the Search". Sachs et
-        al. (*Science* 2005) measured 11 signalling proteins in single T cells, some
-        of them treated with a drug that acts on one signalling molecule. A consensus
-        network assembled from the literature (20 edges) is the answer key. This
+        al. (*Science* 2005) measured 11 signalling molecules (9 proteins, plus the
+        lipids PIP2 and PIP3) in single T cells, some of them treated with a reagent
+        aimed at one signalling molecule. The answer key is a reference network of 20
+        edges: the 17 arcs Sachs et al. inferred plus 3 expected arcs they missed (the
+        code calls it `consensus`). This
         version of the data has 7,466 cells from nine conditions: the standard
         stimulation (anti-CD3/CD28) alone or with a drug that inhibits or activates
         one signalling molecule, ICAM-2 co-stimulation, and PMA or β2cAMP given
@@ -331,7 +333,7 @@ CELLS = [
         flags = sachs.interventions.astype(int)  # one indicator column per condition
         drugs = [c for c in flags.columns if c != "cd3_cd28"]  # cd3_cd28 = 1 - pma - b2camp: redundant
         unperturbed = flags[drugs].sum(axis=1) == 0
-        consensus = sachs.ground_truth  # 20 edges assembled from the literature
+        consensus = sachs.ground_truth  # reference graph: Sachs et al.'s 17 arcs + 3 they missed
 
         seen = PC(ci_test="pearsonr", significance_level=0.01, show_progress=False).fit(
             sachs.data.loc[unperturbed, proteins]).causal_graph_

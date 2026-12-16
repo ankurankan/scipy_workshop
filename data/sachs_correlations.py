@@ -5,7 +5,7 @@ Data: real/sachs/data/sachs.2005.continuous.discrete.experimental.mixed.maximum.
 and real/sachs/ground.truth/sachs.2005.ground.truth.graph.txt from the pgmpy
 example datasets (https://huggingface.co/datasets/pgmpy/example_datasets),
 also available as pgmpy.datasets.load_dataset("sachs_mixed").
-Values are on a log scale; the last nine columns flag the interventions.
+Values are ln(x + 10) of the measured intensities; the last nine columns flag the reagents.
 
 Usage: python3 sachs_correlations.py <data.txt> <ground.truth.graph.txt>
 """
