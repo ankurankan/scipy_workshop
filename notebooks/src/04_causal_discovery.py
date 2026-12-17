@@ -1,16 +1,17 @@
 """Notebook 04 (section 7, Causal Discovery: from data, and validating the graph).
 
-About 30 minutes of hands-on (sections 8-10 are for after the session). Follows the slides
-of sections/7_causal_discovery.tex in order: the TPX2/NUF2 knockdown hook,
-PC on unperturbed cells, what independences alone cannot determine (two
+Follows the slides of sections/7_causal_discovery.tex in order: the TPX2/NUF2 knockdown
+hook, PC on unperturbed cells, what independences alone cannot determine (two
 kidney-stone graphs, Markov equivalence), knowledge in discovery (time tiers on
 the census, drug indicators on the Sachs proteins, an expert or a language model
 in the loop), a hidden common cause (TPX2 and NUF2), and validation of the
 learned gene network against held-out cells and knockdowns.
-After the session: the Sachs graphs against a reference graph (a note of "The Same Checks
+Sections 8-10: the Sachs graphs against a reference graph (a note of "The Same Checks
 for Any Graph"), discovery in a scikit-learn pipeline and faithfulness (slides in appendix/backup_slides.tex).
+2026-12-17: paper details, session markers and the take-home removed; plotting code in
+plot(...) cells; the notebook ends with a summary.
 """
-from _cells import code, md, slide, worked
+from _cells import code, md, plot, slide, worked
 
 SLIDE_SECTIONS = ["7_"]
 
@@ -22,8 +23,9 @@ data alone cannot decide (two graphs of the kidney-stone patients), and add
 knowledge: time order on the census, drug indicators on the Sachs proteins, and an
 expert (or a language model) in the loop. Two knockdowns then reveal a hidden
 common cause that PC cannot represent, and we check the learned gene network
-against held-out cells and against knockdowns. About 30 minutes in the session; the
-steps marked *after the session*, and sections 8-10, are for later.
+against held-out cells and against knockdowns. Sections 8-10 compare the protein
+graphs with a reference graph, tune discovery in a scikit-learn pipeline, and show
+how a real arrow can hide in the data.
 """
 
 CELLS = [
@@ -52,18 +54,18 @@ CELLS = [
         from pgmpy.models import DiscreteBayesianNetwork
     '''),
     md("""
-        ## 0. Biology hook: will knocking down TPX2 lower NUF2? *(run before section 1)*
+        ## 0. Biology hook: will knocking down TPX2 lower NUF2?
 
         Unlike the 5-variable income graph, nobody can draw a 622-gene network by
-        hand (193,131 pairs). Take one correlated pair from K562 Perturb-seq
-        (Replogle et al., *Cell* 2022, via CausalBench): `TPX2` and `NUF2`. What
-        does a predictive model on unperturbed cells say? (Code from the slide.)
+        hand (193,131 pairs). Take one correlated pair from a Perturb-seq screen of
+        K562 cells, in which CRISPR silenced one gene in each cell (`knockdown`;
+        `"none"` in the control cells): `TPX2` and `NUF2`. What does a predictive
+        model on unperturbed cells say? (Code from the slide.)
     """),
     slide("7_", "Will Knocking Down TPX2 Lower NUF2?"),
     worked(
-        """*(after the session)* Test the prediction on the 212 cells where CRISPR silenced
-        `TPX2`, and check the reverse direction on the 404 cells where `NUF2` was
-        silenced.""",
+        """Test the prediction on the 212 cells where CRISPR silenced `TPX2`, and
+        check the reverse direction on the 404 cells where `NUF2` was silenced.""",
         '''
         kd_tpx2 = g[g.knockdown == "TPX2"]
         kd_nuf2 = g[g.knockdown == "NUF2"]
@@ -72,7 +74,14 @@ CELLS = [
         chg_tpx2 = kd_nuf2.TPX2.mean() / ctrl.TPX2.mean() - 1
         print(f"TPX2 silenced -> NUF2: {chg_nuf2:+.0%} (Welch t = {t_nuf2:.1f}, log scale)")
         print(f"NUF2 silenced -> TPX2: {chg_tpx2:+.0%} ({len(kd_nuf2)} cells)")
-
+        ''',
+        """Seeing predicted $-45\\%$, yet silencing TPX2 moves NUF2 by only $-2\\%$
+        ($t = -0.7$) and silencing NUF2 moves TPX2 by $+3\\%$ (plot below). Neither
+        gene causes the other: both are mitotic genes driven by an unrecorded
+        cell-cycle phase (section 6 revisits this with FCI; full analysis in
+        `../appendix/07_gene_knockdowns.ipynb`)."""),
+    plot('''
+        # Plot: change in the partner gene, seeing vs. doing
         fig, ax = plt.subplots(figsize=(5.4, 2.5))
         bars = [100 * drop, 100 * chg_nuf2, 100 * chg_tpx2]
         labels = ["No TPX2 detected\\n(seeing)", "TPX2 silenced\\n(doing)", "NUF2 silenced\\n(reverse)"]
@@ -81,11 +90,7 @@ CELLS = [
         ax.set(ylabel="Change in partner gene (%)", ylim=(-55, 12))
         ax.spines[["top", "right"]].set_visible(False)
         fig.tight_layout()
-        ''',
-        """Seeing predicted $-45\\%$, yet silencing TPX2 moves NUF2 by only $-2\\%$
-        ($t = -0.7$) and silencing NUF2 moves TPX2 by $+3\\%$. Neither gene causes
-        the other: both are mitotic genes driven by an unrecorded cell-cycle phase
-        (section 6 revisits this with FCI; full study in `../appendix/07_gene_knockdowns.ipynb`)."""),
+    '''),
     md("""
         Now load the full 19-gene extract and the numeric census data used in the
         discovery sections below.
@@ -275,10 +280,10 @@ CELLS = [
         the set of edges changes, not only their directions. Discovery proposes, the
         expert decides."""),
     worked(
-        """*(after the session)* Does the learned graph agree with the hand-drawn income
-        graph about what to adjust for (slide "Identification From a Learned Graph" in
-        `appendix/backup_slides.tex`)? Find the adjustment sets for the effect of Education on Income in
-        `combined`.""",
+        """Does the learned graph agree with the hand-drawn income graph about what to
+        adjust for (slide "Identification From a Learned Graph" in
+        `appendix/backup_slides.tex`)? Find the adjustment sets for the effect of
+        Education on Income in `combined`.""",
         '''
         census_graph = DAG(list(combined.edges()), roles={"exposures": "Education", "outcomes": "Income"})
         print("parents of Education: ", sorted(census_graph.get_parents("Education")))
@@ -297,17 +302,14 @@ CELLS = [
     md("""
         ## 4. Interventions are knowledge too: drugs on the Sachs proteins
 
-        The second row of the slide "Expert Knowledge Narrows the Search". Sachs et
-        al. (*Science* 2005) measured 11 signalling molecules (9 proteins, plus the
-        lipids PIP2 and PIP3) in single T cells, some of them treated with a reagent
-        aimed at one signalling molecule. The answer key is a reference network of 20
-        edges: the 17 arcs Sachs et al. inferred plus 3 expected arcs they missed (the
-        code calls it `consensus`). This
-        version of the data has 7,466 cells from nine conditions: the standard
-        stimulation (anti-CD3/CD28) alone or with a drug that inhibits or activates
-        one signalling molecule, ICAM-2 co-stimulation, and PMA or β2cAMP given
-        instead of the standard stimulation. (The full study has five more ICAM-2
-        combinations.) pgmpy downloads the data the first time. First, PC on the
+        The second row of the slide "Expert Knowledge Narrows the Search". 11
+        signalling molecules (9 proteins, plus the lipids PIP2 and PIP3) measured in
+        7,466 single T cells from nine conditions, one 0/1 column each in
+        `sachs.interventions`: the standard stimulation (`cd3_cd28`) and eight
+        treatments, most of them a drug that inhibits or activates one molecule. The
+        code calls the eight treatments `drugs`; cells that got none of them are
+        unperturbed. The answer key, `consensus`, is a reference network of 20 edges
+        from the literature. pgmpy downloads the data the first time. First, PC on the
         unperturbed cells alone:
     """),
     code('''
@@ -316,7 +318,7 @@ CELLS = [
         flags = sachs.interventions.astype(int)  # one indicator column per condition
         drugs = [c for c in flags.columns if c != "cd3_cd28"]  # cd3_cd28 = 1 - pma - b2camp: redundant
         unperturbed = flags[drugs].sum(axis=1) == 0
-        consensus = sachs.ground_truth  # reference graph: Sachs et al.'s 17 arcs + 3 they missed
+        consensus = sachs.ground_truth  # reference graph, 20 edges
 
         seen = PC(ci_test="pearsonr", significance_level=0.01, show_progress=False).fit(
             sachs.data.loc[unperturbed, proteins]).causal_graph_
@@ -326,8 +328,7 @@ CELLS = [
         print("undirected:", sorted(seen.undirected_edges))
     '''),
     md("""
-        **Joint Causal Inference** (Mooij, Magliacane and Claassen, *JMLR* 2020)
-        pools all conditions and adds one indicator column per drug as a *context
+        **Joint Causal Inference** (JCI) pools all conditions and adds one indicator column per drug as a *context
         variable*. Nothing measured in a cell decides which drug it received, so the
         indicators have no parents; tiers (drugs first) enforce this. Every edge
         drug → protein is then causal, and the indicators help orient protein edges:
@@ -356,11 +357,10 @@ CELLS = [
         literature; with the drug indicators PC orients 8, again 4 as in the
         literature. The indicators remove wrong arrows more than they add right ones.
         (From the 853 unperturbed cells alone: 4 directed edges, none as in the
-        literature.) The other 4 of the 8 are still wrong: JCI assumes that the
-        context variables capture the interventions faithfully, and drugs that hit
-        several proteins, nonlinear responses tested with a linear test, and a
-        consensus graph that is itself debated all weaken the result. Interventions
-        help discovery as far as their assumptions hold.
+        literature.) The other 4 of the 8 are still wrong: drugs that hit several
+        proteins, nonlinear responses tested with a linear test, and a reference
+        graph that is itself debated all weaken the result. Interventions help
+        discovery as far as their assumptions hold.
     """),
     worked(
         """Which proteins does each drug move (edges drug → protein in
@@ -381,15 +381,14 @@ CELLS = [
         Raf and PKA, both children of PKC; the PKA activator β2cAMP moves Mek and Jnk,
         two of PKA's six children in the consensus graph (and PKC). The Akt inhibitor
         moves PIP3, not Akt. And Gö6976 (column `g0076`) moves 7 of the 11 molecules:
-        real drugs are rarely surgical. Mooij et al. (JMLR 2020) use U0126's rise in
-        Raf as evidence against the consensus graph itself."""),
+        real drugs are rarely surgical."""),
 
     md("""
         ## 5. Expert in the loop
 
         PC took the knowledge up front, as tiers. `ExpertInLoop` asks for it only
         where the data need it, one pair at a time (slide "Expert in the Loop: Data
-        Propose, an Expert Orients"; Ankan and Textor, UAI 2025). In each round it
+        Propose, an Expert Orients"). In each round it
         tests every pair of variables given the current graph, takes the strongest
         association the graph does not explain, and asks an expert which way the
         arrow points. It stops when the graph explains every association. The expert
@@ -481,11 +480,10 @@ CELLS = [
     md("""
         ## 6. A hidden common cause: TPX2 and NUF2
 
-        Notebook 01 found TPX2 and NUF2 correlated in the control cells, yet
+        Section 0 found TPX2 and NUF2 correlated in the control cells, yet
         silencing either one leaves the other unchanged (slide "Two Knockdowns
-        Disagree About One Arrow"). Both are G2/M cell-cycle genes (Tirosh et al.,
-        *Science* 2016): they rise and fall with the phase of the cell cycle, which
-        nobody measured. Treat each knockdown as a context variable, as in JCI, and
+        Disagree About One Arrow"). Both are mitotic genes: they rise and fall with
+        the phase of the cell cycle, which nobody measured. Treat each knockdown as a context variable, as in JCI, and
         look at four independences. (`../appendix/07_gene_knockdowns.ipynb` works
         through this pair with the knockdowns in more detail.)
     """),
@@ -505,12 +503,11 @@ CELLS = [
     md("""
         Silencing TPX2 leaves NUF2 alone, but given TPX2 the two are dependent:
         the pattern of a collider, silence_TPX2 → TPX2 ← NUF2. The NUF2 knockdown
-        shows the mirror image, silence_NUF2 → NUF2 ← TPX2. (Strictly, because the two
-        knockdown flags are mutually exclusive and weakly dependent, $r = -0.027,
-        p = 0.005$, the marginal test `silence_TPX2 ⟂ NUF2` passes here only because
-        the knockdown arms are a small share of the pooled cells; conditioning on
-        `silence_NUF2` closes that design path.) The two conclusions point the
-        TPX2-NUF2 edge in opposite directions.
+        shows the mirror image, silence_NUF2 → NUF2 ← TPX2. (The two knockdown flags
+        are themselves weakly dependent, $r = -0.027$, since a cell has at most one
+        knockdown; the marginal tests pass because the knockdown cells are a small
+        share of the pool.) The two conclusions point the TPX2-NUF2 edge in opposite
+        directions.
     """),
     worked(
         """Run PC with the knockdowns in the first tier. Which way
@@ -570,7 +567,7 @@ CELLS = [
         such as the cell-cycle phase.
     """),
     worked(
-        """*(after the session)* pgmpy's default `score(X=...)` is the correlation score: the
+        """pgmpy's default `score(X=...)` is the correlation score: the
         F1 of the pairs the graph marginally d-connects against the pairs correlated in
         the data, each pair tested on its own. Add the empty graph (no edges) as a
         baseline: what does each metric reward?""",
@@ -660,7 +657,7 @@ CELLS = [
         scores."""),
 
     md("""
-        ## 8. With a reference graph: the Sachs proteins *(after the session)*
+        ## 8. With a reference graph: the Sachs proteins
 
         When a trusted reference graph exists (a simulation, or here the Sachs
         consensus), compare edges as well (a note of the slide "The Same Checks for
@@ -715,15 +712,15 @@ CELLS = [
     """),
 
     md("""
-        ## 9. Discovery in a scikit-learn pipeline *(after the session)*
+        ## 9. Discovery in a scikit-learn pipeline
 
         pgmpy's discovery algorithms are scikit-learn estimators (slide
         "Discovery Inside a scikit-learn Pipeline" in `appendix/backup_slides.tex`): `fit`, `score`,
         `get_params`/`set_params`, `clone`. They can be the last step of a
         `Pipeline` and be tuned with `GridSearchCV`, which scores each candidate on
-        held-out folds. The raw Sachs intensities (`sachs_continuous`, same cells before
-        the pre-jittering/scaling of `sachs_mixed`, so edge counts at a given $\\alpha$
-        differ slightly) are skewed, so the pipeline log-transforms them before PC.
+        held-out folds. The raw intensities (`sachs_continuous`: the same cells before
+        the processing of `sachs_mixed`, so the graphs differ slightly from section 8)
+        are skewed, so the pipeline log-transforms them before PC.
     """),
     code('''
         raw = load_dataset("sachs_continuous").data.loc[unperturbed.values]
@@ -739,7 +736,7 @@ CELLS = [
               "| SHD to consensus:", search.best_estimator_[-1].score(true_graph=consensus))
     '''),
     worked(
-        """*(after the session)* Tune with held-out BIC instead (a custom scorer using
+        """Tune with held-out BIC instead (a custom scorer using
         `StructureScore('bic-g')`; unlike a goodness-of-fit p-value such as Fisher's C,
         BIC is a proper penalized log-likelihood score for model selection), and
         compute the SHD to the consensus graph for every significance level. Does the
@@ -767,18 +764,18 @@ CELLS = [
         arrows point. The same lesson as in section 7."""),
 
     md("""
-        ## 10. When the data hide an arrow: faithfulness *(after the session)*
+        ## 10. When the data hide an arrow: faithfulness
 
         PC removes an edge when the test finds independence. That assumes a real arrow
         always shows up as a dependence (*faithfulness*). It can fail: the pill raises
         the risk of thrombosis directly, and lowers it by preventing pregnancy, which
-        itself raises the risk (G. Hesslow, *Philosophy of Science* 1976; slide "No
-        Correlation Does Not Mean No Arrow" in `appendix/backup_slides.tex`). The numbers below are made up so that
-        the two paths cancel.
+        itself raises the risk (slide "No Correlation Does Not Mean No Arrow" in
+        `appendix/backup_slides.tex`). The numbers below are made up so that the two
+        paths cancel.
     """),
     worked(
-        """*(after the session)* Is pill use associated with thrombosis overall? And among women
-        who are not pregnant?""",
+        """Is pill use associated with thrombosis overall? And among women who are not
+        pregnant?""",
         '''
         rng = np.random.default_rng(2)
         n = 2_000_000
@@ -800,21 +797,25 @@ CELLS = [
         is a claim to check, like any other."""),
 
     md("""
-        ## Take-home
+        ## Summary
 
-        * Data alone give a class of graphs: which variables are linked, not always
-          which way. Graphs that fit the data equally well can answer a "what if?"
-          question differently.
-        * Knowledge orients what the data cannot: time order, interventions as
-          context variables, an expert in the loop. The loop does not reject a wrong
-          direction from the expert; it adds arrows to fit around it.
-        * Two knockdowns that orient one edge both ways point to a hidden common
-          cause; PC must pick a direction, FCI would report the hidden cause.
-        * Check any graph, learned or drawn by hand, against data and, when we have
-          them, against interventions: the better score need not be the better
-          causal graph.
+        1. **Data alone give a class of graphs:** PC linked the 19 genes with 59 edges
+           and left 9 undirected; two census graphs that fit equally well put the
+           effect of a professional job at +22 or +41 points.
+        2. **Knowledge orients what the data cannot:** with time tiers, no census edge
+           points back in time (4 of 16 did without them). The expert loop accepted a
+           wrong answer (Income → Married) and added arrows to fit around it.
+        3. **Two knockdowns reveal a hidden common cause:** silencing TPX2 or NUF2
+           leaves the other unchanged ($p = 0.81$ and $0.72$); PC still picks a
+           direction, FCI would report TPX2 ↔ NUF2.
+        4. **A better score is not a better causal graph:** BIC prefers hill climbing,
+           but the knockdowns confirm 40% of PC's predicted responders and 23% of hill
+           climbing's (base rate 26%; plain correlation 53%).
+        5. **A missing edge is a claim to check:** the pill's two paths cancel overall
+           (0.026 in both groups), yet among non-pregnant women it more than doubles
+           the risk of thrombosis (0.024 against 0.010).
 
-        Next, notebook 05 gives the learned gene network its parameters (one
-        regression per gene) and tests its knockdown predictions.
+        Notebook 05 gives the learned gene network its parameters (one regression per
+        gene) and tests its knockdown predictions.
     """),
 ]

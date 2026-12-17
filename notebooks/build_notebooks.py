@@ -3,7 +3,9 @@
 Each notebooks/src/NN_name.py defines TITLE, ABOUT and CELLS (built with the
 helpers in src/_cells.py) and becomes notebooks/NN_name.ipynb. The notebooks are
 worked examples, not exercises: each worked(...) step shows its question, the code
-that answers it, and a "What happened" discussion of the output.
+that answers it, and a "What happened" discussion of the output. Code that only
+draws a figure goes in its own plot(...) cell, collapsed by default (cell metadata
+jupyter.source_hidden), and each notebook ends with a "Summary" section.
 
 NN is the notebook's place in the workshop: one notebook per hands-on block
 (01 When Prediction Misleads, 02 What If with causal graphs, 03 building the
@@ -68,13 +70,19 @@ def build(spec):
         f"notebook {number}.\n\n"
         + spec.ABOUT.strip() + "\n\n"
         + "Every step is worked out: run the cells in order, read the output, and change "
-          "the inputs to explore. Run it from the `notebooks/` folder; the data are in `../data/` "
-          "(sources in `../data/README.md`).")]
+          "the inputs to explore. Cells that only draw a figure start collapsed in JupyterLab "
+          "(click the `...` to show the code). Run it from the `notebooks/` folder; the data "
+          "are in `../data/` (sources in `../data/README.md`).")]
     for kind, *args in spec.CELLS:
         if kind == "md":
             cells.append(new_markdown_cell(args[0]))
         elif kind == "code":
             cells.append(new_code_cell(args[0]))
+        elif kind == "plot":
+            cell = new_code_cell(args[0])
+            cell.metadata["jupyter"] = {"source_hidden": True}
+            cell.metadata["tags"] = ["plot"]
+            cells.append(cell)
         elif kind == "slide":
             section, title = args
             if section not in slides:

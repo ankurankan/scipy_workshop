@@ -7,21 +7,22 @@ why adjusting for stone size was right (a fork / back door) and restricting to s
 babies wrong (Example 3: a collider, simulated and in 1991 births); one rule
 (d-separation) on the three graphs; and why 8 recorded risks could not shut the back
 door in hormone therapy (Example 4: NHANES vs. WHI RCT).
+2026-12-17: paper details, session markers and the take-home removed; plotting code in
+plot(...) cells; the notebook ends with a summary.
 """
-from _cells import code, md, slide, worked
+from _cells import code, md, plot, slide, worked
 
 TITLE = 'Answering "What If?" with Causal Graphs'
 ABOUT = """
 A causal graph is a model of how the data were generated. In the order of the slides,
 this notebook lists the claim of the Berkeley graph (Example 2), gives each arrow of the
-kidney-stone graph (data: Charig et al., *BMJ* 1986) its strength with one table per node, runs
-the tables as a program, and intervenes—in the program and with pgmpy's do-operator—
-answering Example 1. Then it shows why adjusting for stone size was right and restricting
-to small babies wrong (a back door and a collider), applies one rule ($d$-separation) to
-the three graphs, and ends with a hidden cause that recorded proxies cannot remove
-(Example 4: NHANES hormone therapy vs. the WHI randomized trial). In the session
-(about 8 minutes): sections 1, 5 and 8; section 5 needs sections 2-3 run first. The rest
-is for after the session (about 20 minutes).
+kidney-stone graph its strength with one table per node, runs the tables as a program,
+and intervenes, in the program and with pgmpy's do-operator, answering Example 1. Then
+it shows why adjusting for stone size was right and restricting to small babies wrong
+(a back door and a collider), applies one rule ($d$-separation) to the three graphs,
+and ends with what observational data cannot settle: a hidden cause that recorded
+proxies cannot remove (Example 4, hormone therapy against a randomized trial) and the
+direction of an arrow (Example 5).
 """
 SLIDE_SECTIONS = ["3_", "4_"]
 
@@ -39,7 +40,7 @@ CELLS = [
     '''),
 
     md("""
-        ## 1. Every missing arrow is a claim *(in the session, 1 min)*
+        ## 1. Every missing arrow is a claim
 
         A causal graph is a DAG: one node per variable, and an arrow wherever a
         variable listens to another. In pgmpy a `DAG` is the list of its edges. The
@@ -76,14 +77,13 @@ CELLS = [
     """),
 
     md("""
-        ## 2. Quantifying the arrows: one table per node *(run before section 5)*
+        ## 2. Quantifying the arrows: one table per node
 
         Section 1 used only the shape of a graph. Each arrow also has a strength:
         one table per node, its distribution given its parents. These are the tables
         of the kidney-stone graph from the slides (Stone size $\\rightarrow$ Treatment,
         Stone size $\\rightarrow$ Success, Treatment $\\rightarrow$ Success), from the
-        700 patients of Charig et al. (*BMJ* 1986, Tables I–II; reused by Julious and
-        Mullee, *BMJ* 1994):
+        700 patients of Example 1 (notebook 01, section 1):
         for example 263 of the 343 large-stone patients got open surgery `A`, so
         $P(T{=}A \\mid \\text{large}) = .767$. Here we write them into pgmpy by hand;
         notebook 05 learns tables like these from data (the census network).
@@ -126,7 +126,7 @@ CELLS = [
         the tables are far smaller than the joint table."""),
 
     md("""
-        ## 3. A causal graph is a simulator *(run before section 5)*
+        ## 3. A causal graph is a simulator
 
         The graph with its tables is a recipe: one line per node, parents first, with
         the probabilities of the tables above. The formula for `ok` reproduces the
@@ -141,7 +141,7 @@ CELLS = [
     """),
 
     md("""
-        ## 4. Seeing filters, doing rewrites *(after the session)*
+        ## 4. Seeing filters, doing rewrites
 
         *Seeing* keeps the rows of patients who actually received open surgery.
         *Doing* replaces the treatment line, so everyone gets open surgery, and
@@ -157,12 +157,12 @@ CELLS = [
         print(f"doing:  {ok_do.mean():.2f}")
         ''',
         """$P(R \\mid do(B)) \\approx 0.78$ against $P(R \\mid do(A)) \\approx 0.83$:
-        open surgery beats puncture by 5.4 points—roughly a mirror flip of seeing
+        open surgery beats puncture by about 5 points, roughly a mirror flip of seeing
         (A 0.78, B 0.83), because under the intervention both procedures face the
         same population mix of stone sizes."""),
 
     md("""
-        ## 5. An intervention is graph surgery *(in the session, 3 min)*
+        ## 5. An intervention is graph surgery
 
         Assigning treatment ourselves cuts every arrow into it; stone sizes and
         clinical response stay as they were. `DAG.do` performs the surgery on the
@@ -191,7 +191,7 @@ CELLS = [
         which table to cut (how patients came to each procedure, $P(T \\mid Z)$) and
         which to keep."""),
     worked(
-        """*(after the session)* Compute the same numbers by hand with the truncated
+        """Compute the same numbers by hand with the truncated
         factorization: drop the table for treatment and average
         $P(R{=}1 \\mid Z, T{=}t)$ over $P(Z)$ for `t = "A"` and `t = "B"`.""",
         '''
@@ -208,7 +208,7 @@ CELLS = [
         only parent of treatment.
     """),
     worked(
-        """*(after the session)* Make treatment ignore stone size (a fair coin assigns A vs B)
+        """Make treatment ignore stone size (a fair coin assigns A vs B)
         and rerun the simulator. Does open surgery still look worse overall?""",
         '''
         open_rct = coin(0.5)  # a fair coin decides, whatever the stone size
@@ -221,7 +221,7 @@ CELLS = [
         the same case mix."""),
 
     md("""
-        ## 6. Fork: why adjusting for stone size was right *(after the session)*
+        ## 6. Fork: why adjusting for stone size was right
 
         Two paths connect treatment and success: the causal path Treatment
         $\\rightarrow$ Success, and Treatment $\\leftarrow$ Stone size $\\rightarrow$
@@ -244,7 +244,7 @@ CELLS = [
     """),
 
     md("""
-        ## 7. Collider: why restricting to small babies was wrong *(after the session)*
+        ## 7. Collider: why restricting to small babies was wrong
 
         Example 3 (notebook 01, section 3): among the low-weight babies of 1991,
         smokers' infants died less often (RR 0.80); across all 3.0 million babies,
@@ -274,8 +274,9 @@ CELLS = [
         if the mother smoked, smoking already explains it. Selecting on the collider
         created the association."""),
     md("""
-        The same pattern in the real births of 1991 (NCHS; 2.87 million births with
-        all 22 anomaly boxes recorded; non-smokers first). Full case study:
+        The same pattern in the real births of 1991: the 2.87 million births with
+        birth defects recorded, as counts by smoking, low weight and defect. Defects
+        per 1000 babies, non-smokers first. Full analysis:
         `../appendix/04_birth_weight.ipynb`.
     """),
     code('''
@@ -294,7 +295,7 @@ CELLS = [
     '''),
 
     md("""
-        ## 8. One rule, three graphs *(in the session, 4 min)*
+        ## 8. One rule, three graphs
 
         The three valves give one rule, *$d$-separation*. A path is blocked by a set
         $Z$ if it has a chain or fork whose middle is in $Z$, or a collider with
@@ -328,24 +329,17 @@ CELLS = [
         rule to every path of the income graph (notebook 06)."""),
 
     md("""
-        ## 9. Hidden cause: why eight recorded risks were not enough *(after the session)*
+        ## 9. Hidden cause: why eight recorded risks were not enough
 
-        Example 4 (notebook 01, section 4). In the 1990s, large observational cohorts
-        adjusted for confounders and reported about half as much major coronary heart
-        disease among hormone users (Nurses' Health Study, *NEJM* 1996: RR 0.60 with
-        estrogen alone, 0.39 with estrogen plus progestin). Then the
-        Women's Health Initiative randomized 16,608 women to estrogen plus progestin
-        or placebo (Rossouw et al., *JAMA* 2002) and found *higher* coronary heart disease (HR 1.29, 95% CI 1.02–1.63)
-        and no mortality benefit (all-cause HR 0.98, 95% CI 0.82–1.18); its
-        estrogen-alone trial found none either (HR 1.04; Anderson et al., *JAMA* 2004).
-        (For the Nurses' Health Study itself, Hernán et al., *Epidemiology* 2008,
-        traced most of the gap to timing: analysed as a trial of new users, it agrees
-        with the WHI.)
+        Example 4 (notebook 01, section 4). Observational studies that adjusted for
+        confounders found less heart disease among hormone users; when a randomized
+        trial assigned the hormones, it found more heart disease and no fewer deaths
+        (hazard ratio 0.98, 95% CI 0.82–1.18).
 
-        Here are 1,017 women aged 50–79 from NHANES 1999–2002 linked to 15-year
-        mortality (`../data/hormone_therapy.csv`; full study in
-        `../appendix/05_hormone_therapy.ipynb`). Poisson regression with robust SEs
-        estimates the risk ratio (RR) of 15-year all-cause death:
+        Here are 1,017 women aged 50–79 from NHANES 1999–2002, followed for 15 years
+        (`../data/hormone_therapy.csv`; full analysis in
+        `../appendix/05_hormone_therapy.ipynb`). A Poisson regression with robust
+        standard errors estimates the risk ratio (RR) of death within 15 years:
     """),
     code('''
         h = pd.read_csv("../data/hormone_therapy.csv")
@@ -367,7 +361,7 @@ CELLS = [
         """Now adjust for `age` + `RISK` (5 clinical risk factors), and then add
         `SOCIAL` (3 social proxies: `college` (some college or more), `low_income`,
         `white`). Does
-        conditioning on all 8 recorded proxies reach the WHI trial's null (HR 0.98)?""",
+        conditioning on all 8 recorded proxies reach the randomized trial's 0.98?""",
         '''
         rows = []
         for label, cols in [("crude", []),
@@ -376,31 +370,33 @@ CELLS = [
             rr, lo, hi = rr_ci(cols)
             rows.append((label, rr, lo, hi))
             print(f"{label:26s} RR = {rr:.2f} (95% CI {lo:.2f}-{hi:.2f})")
-        rows.append(("WHI randomized trial", 0.98, 0.82, 1.18))
-
-        fig, ax = plt.subplots(figsize=(6.2, 2.5))
-        ax.axvline(1.0, color="#334155", ls="--", lw=1)
-        for i, (lbl, rr, lo, hi) in enumerate(rows):
-            col = "#0F766E" if "WHI" in lbl else "#DC2626" if "8 total" in lbl else "#64748B"
-            ax.plot([lo, hi], [i, i], color=col, lw=2.2)
-            ax.scatter([rr], [i], color=col, s=48, zorder=3)
-        ax.set(yticks=range(len(rows)), yticklabels=[r[0] for r in rows],
-               xlabel="All-cause mortality: NHANES 15-y RR, WHI HR (mean 5.2 y), 95% CI", xlim=(0.35, 1.35))
-        ax.invert_yaxis()
-        ax.spines[["top", "right"]].set_visible(False)
-        fig.tight_layout()
+        rows.append(("randomized trial", 0.98, 0.82, 1.18))  # for comparison (plot below)
         ''',
         """Adjusting for age and 5 health risk factors moves the RR from 0.55 to 0.73;
-        adding 3 social proxies leaves it at 0.69 (95% CI 0.54–0.89)—still
-        showing an illusory 31% survival benefit when the WHI randomized trial found
-        none (HR 0.98). Conditioning on noisy proxies of unmeasured health-seeking
+        adding 3 social proxies leaves it at 0.69 (95% CI 0.54–0.89), still
+        showing an illusory 31% survival benefit when the randomized trial found
+        none (0.98). Conditioning on noisy proxies of unmeasured health-seeking
         behavior weakens the back door, but cannot shut it. From here on, such a
         hidden common cause is drawn as a dashed bidirected edge $\\leftrightarrow$;
         how strong one would have to be to overturn an estimate is the sensitivity
         analysis of notebook 06."""),
+    plot('''
+        # Plot: the four estimates with their 95% CIs, against no effect (1.0)
+        fig, ax = plt.subplots(figsize=(6.2, 2.5))
+        ax.axvline(1.0, color="#334155", ls="--", lw=1)
+        for i, (lbl, rr, lo, hi) in enumerate(rows):
+            col = "#0F766E" if "trial" in lbl else "#DC2626" if "8 total" in lbl else "#64748B"
+            ax.plot([lo, hi], [i, i], color=col, lw=2.2)
+            ax.scatter([rr], [i], color=col, s=48, zorder=3)
+        ax.set(yticks=range(len(rows)), yticklabels=[r[0] for r in rows],
+               xlabel="All-cause mortality ratio (95% CI)", xlim=(0.35, 1.35))
+        ax.invert_yaxis()
+        ax.spines[["top", "right"]].set_visible(False)
+        fig.tight_layout()
+    '''),
 
     md("""
-        ## 10. What data alone cannot settle *(after the session)*
+        ## 10. What data alone cannot settle
 
         Two limits of observational data, on the common examples. A hidden common
         cause (section 9) leaves a back door that no recorded column shuts. And the
@@ -426,21 +422,32 @@ CELLS = [
         can be read off colliders (notebook 04), but not all of them. An experiment
         settles it: the Akt inhibitor did not lower Erk (it rose slightly, +0.13;
         notebook 01, section 5), so the data give no support for Akt → Erk, just as
-        the WHI trial settled section 9.
+        the randomized trial settled section 9.
     """),
 
     md("""
-        ## Take-home
+        ## Summary
 
-        A causal graph is a program that generates the data, one table per node. Its
-        missing arrows are claims, read off with $d$-separation: chains and forks are
-        blocked by conditioning, colliders are opened by it. An intervention replaces
-        one mechanism and keeps the rest. Seeing and doing differ when a back door is
-        open; comparing within levels of the common cause shuts it, but only if that
-        cause was measured accurately—proxies alone leave the back door partly open.
-        Where the data cannot decide (a hidden cause, the direction of an arrow), an
-        experiment or domain knowledge must.
-        The same move, comparing within a group, is right for a fork, changes the
-        question for a chain, and creates bias for a collider: the arrows decide.
+        A causal graph is a program that generates the data, one table per node:
+
+        1. **Missing arrows are claims:** the Berkeley graph claims gender and
+           admission are independent within departments; the test rejects it
+           (p = 0.005), only because department A admitted women more often.
+        2. **An intervention is graph surgery:** cutting the arrow into treatment gives
+           open surgery 0.833 against puncture 0.779 (+5.3 points), where seeing gave
+           -4.6.
+        3. **Fork:** comparing within stone size shuts the back door, so the
+           observational data give the doing answer.
+        4. **Collider:** selecting low-weight babies creates an association: defects
+           equal overall (0.020), but 0.061 vs 0.126 among simulated low-weight babies;
+           in the 1991 births the ratio falls from 1.13 to 0.93.
+        5. **Hidden cause:** age and 8 recorded risks leave a risk ratio of 0.69 where
+           the randomized trial found 0.98: proxies cannot shut the back door.
+        6. **Direction:** Erk → Akt and Akt → Erk fit the 853 cells equally well
+           (log-likelihood -634.2 both ways); an experiment decides.
+
+        Comparing within a group is right for a fork, changes the question for a chain,
+        and creates bias for a collider: the arrows decide. Notebook 03 meets the three
+        datasets of Part 1 and builds and tests their graphs.
     """),
 ]

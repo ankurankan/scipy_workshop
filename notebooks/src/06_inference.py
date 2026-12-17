@@ -1,17 +1,17 @@
 """Notebook 06 (sections 9 and 10, Part 2: Inference).
 
-Two hands-on blocks. Identification (sections 1-6, about 15 minutes): the
-experiment, the adjustment formula on the census records, the parents rule and
-hidden causes, the back-door criterion, adjustment sets for the randomized and
-the targeted email campaign and for education and income, good and bad controls.
-Estimation and sensitivity (sections 8-11 and 13, about 12 minutes): querying a
-fitted network, several estimators with the same adjustment set against the
-experiment, the education effect and its do-curve, and a sensitivity analysis
-(Cinelli and Hazlett 2020) for both. Take-home: section 7 (front door and the ID
-algorithm), section 12 (Cornfield's question as an E-value), and the steps
-marked after the session.
+Two hands-on blocks. Identification (sections 1-7): the experiment, the
+adjustment formula on the census records, the parents rule and hidden causes, the
+back-door criterion, adjustment sets for the randomized and the targeted email
+campaign and for education and income, good and bad controls, the front door and
+the ID algorithm. Estimation and sensitivity (sections 8-13): querying a fitted
+network, several estimators with the same adjustment set against the experiment,
+the education effect and its do-curve, Cornfield's question as an E-value, and a
+sensitivity analysis for both.
+2026-12-17: paper details, session markers and the take-home removed; plotting code in
+plot(...) cells; the notebook ends with a summary.
 """
-from _cells import code, md, slide, worked
+from _cells import code, md, plot, slide, worked
 
 TITLE = "Inference: Identification, Estimation, Sensitivity"
 ABOUT = """
@@ -21,10 +21,6 @@ built the causal model; here we read off the graph which variables to adjust for
 how strong a hidden common cause would need to be to change the conclusion
 (sensitivity). The targeted email campaign has a known answer, the experiment it
 was carved from; education and income do not.
-
-Sections 1-6 are the hands-on of the Identification block (about 15 minutes);
-sections 8-11 and 13 that of Estimation and Sensitivity (about 12 minutes).
-Sections 7 and 12 and the steps marked *after the session* are for later.
 """
 SLIDE_SECTIONS = ["9_", "10_"]
 
@@ -49,8 +45,8 @@ CELLS = [
         RED, BLUE, PURPLE, GREEN = "#DC2626", "#2563EB", "#7C3AED", "#0F766E"  # shared semantic palette
     '''),
     md("""
-        The three datasets, prepared as in notebooks 01 and 03: the Hillstrom email
-        experiment and the census extract.
+        The two datasets, prepared as in notebook 03: the Hillstrom email experiment
+        (`mkt`) and the census extract (`census`, from the raw records `a`).
     """),
     code('''
         mkt = pd.read_csv("../data/hillstrom.csv")
@@ -112,9 +108,9 @@ CELLS = [
         Most questions cannot be randomized. **Identification** asks whether the
         doing question, here $P(\\text{Income} \\mid do(\\text{Education}))$, can be
         rewritten as a formula in probabilities of recorded variables only, using
-        the graph and no data. Formally (Pearl 2009, Def. 3.2.4), $P(y \\mid do(x))$
-        is *identifiable* if it is the same in every causal model with the graph
-        that produces the same observed distribution.
+        the graph and no data. Formally, $P(y \\mid do(x))$ is *identifiable* if it
+        is the same in every causal model with the graph that produces the same
+        observed distribution.
 
         In the income graph the back doors from education run through age and sex
         (section 4 finds them). Compare people with the same education within each
@@ -152,8 +148,8 @@ CELLS = [
         ## 3. Adjust for the parents, if they were recorded
 
         If every parent of the exposure is recorded, adjusting for the parents is
-        always valid (Pearl 2009, Theorem 3.2.2): parents come before the exposure (so
-        they cannot be mediators or descendants of it), and every back-door path begins
+        always valid: parents come before the exposure (so they cannot be mediators
+        or descendants of it), and every back-door path begins
         $X \\leftarrow P_1 - \\dots - Y$ where its first node $P_1 \\in \\mathrm{Pa}_X$
         is a non-collider, so conditioning on *all* parents blocks every back door at
         its first step (even if another parent is a collider further along a path).
@@ -185,9 +181,9 @@ CELLS = [
         * a **collider** (common effect, $X \\rightarrow Z \\leftarrow Y$, like low
           birth weight): do not adjust; it opens a path that was shut.
 
-        **Back-door criterion** (Pearl 2009, Theorem 3.3.2): if $Z$ blocks every
-        back-door path from $X$ to $Y$ (a path that starts with an arrow *into* $X$)
-        and contains no descendant of $X$, then
+        **Back-door criterion**: if $Z$ blocks every back-door path from $X$ to $Y$
+        (a path that starts with an arrow *into* $X$) and contains no descendant of
+        $X$, then
         $P(y \\mid do(x)) = \\sum_z P(y \\mid x, z)\\, P(z)$.
 
         A helper that lists the back-door paths and says whether each is open or
@@ -280,13 +276,9 @@ CELLS = [
         In the subsample, emailed customers spent \\$356 last year on average against
         \\$131 for the others, and they visit more for reasons unrelated to the email:
         the naive difference (0.106) is 74% larger than the true effect (0.061). In
-        the graph, history and recency now point into `email`. (Strictly, selection
-        is a collider `email → kept ← history, recency` that we condition on; adjusting
-        for `{log_history, recency}` cleanly recovers the conditional effect given
-        those covariates, and because Hillstrom is 2/3 emailed rather than 50/50,
-        marginalizing over `obs` targets the *selected-population* ATE—which matches
-        the full experiment's 0.061 closely here because the email effect is nearly
-        homogeneous across history and recency.)
+        the graph, history and recency now point into `email`. (Strictly, adjusting
+        recovers the effect among the customers kept, which matches the experiment's
+        0.061 because the email works about equally well across history and recency.)
     """),
     code('''
         # targeted_graph: section 3's graph, with history and recency pointing into email
@@ -368,13 +360,6 @@ CELLS = [
             fit = smf.ols("Income ~ " + " + ".join(["Education", *covariates]), data=census).fit()
             by_set[name] = fit.params["Education"]
         print(pd.Series(by_set).round(4).to_string())
-
-        colour = {"none": "grey", "Age": "grey", "Age, Sex": GREEN}  # the rest: bad controls
-        fig, ax = plt.subplots(figsize=(6, 2.8))
-        ax.scatter(list(by_set.values()), list(by_set), s=60, c=[colour.get(n, RED) for n in by_set])
-        ax.invert_yaxis()
-        ax.set_xlabel("effect of one education level on P(income > $50K)")
-        ax.set_title("green: valid, grey: back doors open, red: bad controls")
         ''',
         """Without adjustment the estimate is 0.056; the one valid set, {Age, Sex},
         gives 0.054. {Age} alone also gives 0.054 but is not valid: it leaves the
@@ -386,8 +371,17 @@ CELLS = [
         and "everything" (0.034, 38% below the valid estimate) do the same. More
         controls is not more careful: a mediator removes part of the effect, a
         collider adds bias."""),
+    plot('''
+        # Plot: the education estimate under each adjustment set
+        colour = {"none": "grey", "Age": "grey", "Age, Sex": GREEN}  # the rest: bad controls
+        fig, ax = plt.subplots(figsize=(6, 2.8))
+        ax.scatter(list(by_set.values()), list(by_set), s=60, c=[colour.get(n, RED) for n in by_set])
+        ax.invert_yaxis()
+        ax.set_xlabel("effect of one education level on P(income > $50K)")
+        ax.set_title("green: valid, grey: back doors open, red: bad controls")
+    '''),
     worked(
-        """*(after the session)* Occupation is also a collider on the path
+        """Occupation is also a collider on the path
         `Education ← Age → Occupation ← Sex → Income`. Which back-door paths are open
         if we adjust for Occupation alone? Does {Age, Sex, Occupation} block every
         back-door path, and is it then a valid adjustment set (`Adjustment().validate`)?""",
@@ -405,11 +399,11 @@ CELLS = [
         blocks all six back-door paths and is still invalid (`validate` returns
         `False`): the back-door criterion also requires that the set contain no
         descendant of the exposure, and Occupation is one. Blocking back-door paths
-        is necessary, not sufficient. (Appendix notebook 04, on birth weight, is a
+        is necessary, not sufficient. (`../appendix/04_birth_weight.ipynb` is a
         worked collider example.)"""),
 
     md("""
-        ## 7. When no adjustment set exists *(after the session)*
+        ## 7. When no adjustment set exists
 
         So far every cause was recorded: the income graph has no node for ability.
         Mark a cause that was never recorded as `latents`, and pgmpy looks for
@@ -438,15 +432,15 @@ CELLS = [
         * **a recorded mediator** that carries the whole effect: the front door, or
           in general the ID algorithm (below);
         * **an instrument**, something that shifts education and affects income in no
-          other way (Card 1995 used growing up near a college); not covered here;
+          other way; not covered here;
         * **sensitivity analysis**: estimate anyway and ask how strong the hidden
           cause would have to be (section 13).
     """),
     worked(
         """Fisher's hypothetical genotype causes both smoking and cancer and was never
-        measured, and smoking acts on cancer only through tar (Pearl 2009, Sec.
-        3.3.2). Check that no adjustment set exists, then find the front-door set
-        with `Frontdoor().identify`.""",
+        measured, and smoking acts on cancer only through tar. Check that no
+        adjustment set exists, then find the front-door set with
+        `Frontdoor().identify`.""",
         '''
         smoking = DAG([("Genotype", "Smoking"), ("Genotype", "Cancer"),
                        ("Smoking", "Tar"), ("Tar", "Cancer")],
@@ -462,8 +456,8 @@ CELLS = [
         smoking):
         $P(c \\mid do(s)) = \\sum_t P(t \\mid s) \\sum_{s'} P(c \\mid t, s')\\, P(s')$."""),
     md("""
-        Adjustment and the front door are special cases. The ID algorithm (Shpitser
-        and Pearl 2006) is complete: it returns a formula whenever the effect can be
+        Adjustment and the front door are special cases. The ID algorithm is
+        complete: it returns a formula whenever the effect can be
         computed from the observed variables, and `False` when it cannot. Hidden
         common causes are written as bidirected edges (`"<>"`) in an ADMG. The code
         from the slide:
@@ -537,8 +531,8 @@ CELLS = [
         print(f"fitted network (8 bins): {network_effect:.4f} (truth {truth:.4f})")
     '''),
     worked(
-        """*(after the session)* The fitted network trusts every table, including how past
-        spending was binned. Try 4, 16 and 32 bins.""",
+        """The fitted network trusts every table, including how past spending was
+        binned. Try 4, 16 and 32 bins.""",
         '''
         for bins in [4, 16, 32]:
             print(f"{bins} bins: {fitted_network_effect(bins):.4f}")
@@ -564,7 +558,7 @@ CELLS = [
           every customer type must have a non-zero chance of both treatment arms, or
           weights blow up);
         * **double machine learning (DML)**: flexible models for both, combined so
-          that their errors largely cancel (Chernozhukov et al. 2018).
+          that their errors largely cancel.
     """),
     code('''
         email_graph = targeted_graph.with_role("adjustment", ["log_history", "recency"])
@@ -600,21 +594,27 @@ CELLS = [
         estimates["double ML"] = dml.effect_est_.coef_[0]
         print(pd.Series(estimates).round(4).to_string())
         ''',
-        """Double ML gives 0.061, the true effect. All adjusted estimators move from
-        the naive 0.106 to the right neighbourhood: regression 0.060, IPW 0.058.
-        G-computation with boosting (0.051) falls just below the experiment's
-        interval: the regularized model smooths away part of the email effect, the
-        bias that DML's cross-fitting and residualization are designed to remove.
+        """Double ML gives 0.060, against the true 0.061. All adjusted estimators move
+        from the naive 0.106 to the right neighbourhood: regression 0.060, IPW 0.058.
+        G-computation with boosting (0.052) falls just below the experiment's
+        interval (0.055 to 0.066): the regularized model smooths away part of the
+        email effect, the bias that DML's cross-fitting and residualization are
+        designed to remove.
         The adjustment set did most of the work; the estimator decides the rest."""),
 
     md("""
         ## 10. Estimates with and without a ground truth
 
         Every marketing estimate, the fitted network of section 8 included, against
-        the experiment (the green band is its 95% interval):
+        the experiment (in the figure, the green band is its 95% interval):
     """),
     code('''
         estimates["fitted network"] = network_effect
+        print(pd.Series(estimates).round(4).to_string())
+        print(f"experiment: {truth:.4f} (95% CI {truth_ci[0]:.4f} to {truth_ci[1]:.4f})")
+    '''),
+    plot('''
+        # Plot: every estimate against the experiment and its 95% interval
         names = list(estimates)
         colours = [RED if n == "naive" else PURPLE if ("ML" in n or "boosting" in n) else BLUE
                    for n in names]
@@ -625,12 +625,11 @@ CELLS = [
         ax.invert_yaxis()
         ax.set_xlabel("effect of an email on the visit rate")
         ax.legend(loc="lower right")
-        print("figure: estimates vs. experiment")
     '''),
     worked(
-        """*(after the session)* Seed 3 is one draw of the subsample. Repeat the naive,
-        regression and DML estimates for seeds 0-9. How much do they vary, and is
-        the bias of the naive estimate an accident of one draw?""",
+        """Seed 3 is one draw of the subsample. Repeat the naive, regression and DML
+        estimates for seeds 0-9. How much do they vary, and is the bias of the naive
+        estimate an accident of one draw?""",
         '''
         rows = []
         for seed in range(10):
@@ -653,8 +652,7 @@ CELLS = [
     md("""
         **Income: no ground truth.** No experiment here: the answer rests entirely on
         the 5-node income graph from section 4, whose valid adjustment set is
-        `{Age, Sex}`. (Extending the graph with `Race` and `Native` gives nearly
-        identical estimates: regression 0.054, DML 0.050.)
+        `{Age, Sex}`.
     """),
     code('''
         confounders = ["Age", "Sex"]
@@ -695,7 +693,8 @@ CELLS = [
               f"levels 9-16 {(curve[16] - curve[9]) / 7:.3f}")
         print(pd.Series(educ).round(4).to_string())
     '''),
-    code('''
+    plot('''
+        # Plot: the do-curve against one slope through its weighted mean point
         fig, ax = plt.subplots(figsize=(6, 3.5))
         ax.plot(curve.index, curve, "o-", color=BLUE, label="fitted network: do-curve")
         slope = educ["regression adjustment"]
@@ -704,7 +703,6 @@ CELLS = [
         ax.set_xlabel("education level")
         ax.set_ylabel("P(Income > 50K | do(education))")
         ax.legend()
-        print("figure: the do-curve vs one slope")
     '''),
     md("""
         One more education level raises the probability of earning over \\$50K by
@@ -725,25 +723,26 @@ CELLS = [
 
     # ------------------------------------------------------------------ sensitivity
     md("""
-        ## 12. How strong would the gene have to be? *(after the session)*
+        ## 12. How strong would the gene have to be?
 
-        Cornfield and colleagues (1959) answered Fisher's gene without measuring it.
+        We can ask how strong Fisher's gene would have to be without measuring it.
         Smokers had about nine times the lung-cancer risk of non-smokers. If a binary
-        hidden factor $U$ fully explains an observed relative risk $RR$ of $X$ on
-        $Y$, then $P(U{=}1 \\mid X{=}1) / P(U{=}1 \\mid X{=}0) \\geq RR$: the gene would
-        have to be at least nine times more common in smokers. No known factor came
-        close: the first sensitivity analysis.
+        hidden factor $U$ fully explains an observed relative risk $RR$ of $X$ on $Y$,
+        then
+        $P(U{=}1 \\mid X{=}1) / P(U{=}1 \\mid X{=}0) \\geq RR$ (Cornfield's condition):
+        the gene would have to be at least nine times more common in smokers. No
+        known factor comes close.
 
-        A modern version is the *E-value* (VanderWeele and Ding, *Annals of Internal
-        Medicine* 2017): the minimum strength, as a risk ratio with both treatment
-        and outcome, that a hidden common cause needs to fully explain an observed
-        risk ratio $RR \\ge 1$: $E = RR + \\sqrt{RR\\,(RR - 1)}$ (for protective ratios
-        $0 < RR < 1$, invert to $1/RR$ first). (Appendix notebook 06, on
-        the IPL toss, uses it on real data.)
+        A modern version is the *E-value*: the minimum strength, as a risk ratio with
+        both treatment and outcome, that a hidden common cause needs to fully explain
+        an observed risk ratio $RR \\ge 1$: $E = RR + \\sqrt{RR\\,(RR - 1)}$ (for
+        protective ratios $0 < RR < 1$, invert to $1/RR$ first).
+        `../appendix/06_ipl_toss.ipynb` uses it on real data.
     """),
     worked(
         """Compute the E-value for smoking and lung cancer ($RR \\approx 9$) and for
-        smoking and infant death in all 1991 births ($RR = 1.54$).""",
+        smoking and infant death across all births (notebook 01, section 3:
+        $RR = 1.54$).""",
         '''
         def e_value(rr):
             """Minimum confounder strength (risk-ratio scale) that explains rr away."""
@@ -764,8 +763,8 @@ CELLS = [
     md("""
         ## 13. Sensitivity analysis
 
-        Cinelli and Hazlett (*JRSS-B* 2020) describe a hidden confounder $Z$ by two
-        numbers: the share of the treatment's residual variance it explains,
+        The sensitivity analysis of Cinelli and Hazlett describes a hidden confounder
+        $Z$ by two numbers: the share of the treatment's residual variance it explains,
         $R^2_{D \\sim Z \\mid X}$, and the share of the outcome's residual variance,
         $R^2_{Y \\sim Z \\mid D, X}$. For a linear regression, the bias it causes is
 
@@ -794,7 +793,7 @@ CELLS = [
 
 
         def benchmark(outcome_fit, treatment_fit, xj, k=1.0):
-            """(R2_D, R2_Y) of a confounder k times as strong as covariate xj (Cinelli and Hazlett, Sec. 4.4)."""
+            """(R2_D, R2_Y) of a confounder k times as strong as covariate xj."""
             r2dx, r2yx = partial_r2(treatment_fit, xj), partial_r2(outcome_fit, xj)
             r2_d = min(k * r2dx / (1 - r2dx), 1.0 - 1e-12)
             if k * r2dx >= 1.0:
@@ -804,23 +803,6 @@ CELLS = [
                 return r2_d, 1.0
             r2_y = ((np.sqrt(k) + np.sqrt(r2zx)) / np.sqrt(1 - r2zx))**2 * r2yx / (1 - r2yx)
             return r2_d, min(r2_y, 1.0)
-
-
-        def contour_plot(fit, d, points, r2_max=(0.5, 0.5)):
-            """Adjusted estimate for every confounder strength, with labelled points."""
-            r2_d, r2_y = np.meshgrid(np.linspace(0, r2_max[0], 200), np.linspace(0, r2_max[1], 200))
-            est = adjusted_estimate(fit, d, r2_d, r2_y)
-            fig, ax = plt.subplots(figsize=(5.5, 4.5))
-            lines = ax.contour(r2_d, r2_y, est, levels=8, colors="grey", linewidths=0.8)
-            ax.clabel(lines, fontsize=8)
-            ax.contour(r2_d, r2_y, est, levels=[0], colors=RED, linestyles="--")
-            for label, (x, y) in points.items():
-                ax.scatter(x, y, color="black", zorder=3)
-                ax.annotate(f"{label}: {adjusted_estimate(fit, d, x, y):.3f}", (x, y),
-                            textcoords="offset points", xytext=(5, 5), fontsize=9)
-            ax.set_xlabel("$R^2$ of the confounder with the treatment")
-            ax.set_ylabel("$R^2$ of the confounder with the outcome")
-            return ax
     '''),
     md("""
         **A test where we know the answer.** Pretend recency was never recorded and
@@ -840,6 +822,26 @@ CELLS = [
         for label, (r2d, r2y) in points.items():
             print(f"{label:17s} R2_D = {r2d:.3f}, R2_Y = {r2y:.4f}, "
                   f"adjusted estimate = {adjusted_estimate(short, 'email', r2d, r2y):.4f}")
+    '''),
+    plot('''
+        # Plot: the adjusted estimate for every confounder strength (contours), with the benchmarks
+        def contour_plot(fit, d, points, r2_max=(0.5, 0.5)):
+            """Adjusted estimate for every confounder strength, with labelled points."""
+            r2_d, r2_y = np.meshgrid(np.linspace(0, r2_max[0], 200), np.linspace(0, r2_max[1], 200))
+            est = adjusted_estimate(fit, d, r2_d, r2_y)
+            fig, ax = plt.subplots(figsize=(5.5, 4.5))
+            lines = ax.contour(r2_d, r2_y, est, levels=8, colors="grey", linewidths=0.8)
+            ax.clabel(lines, fontsize=8)
+            ax.contour(r2_d, r2_y, est, levels=[0], colors=RED, linestyles="--")
+            for label, (x, y) in points.items():
+                ax.scatter(x, y, color="black", zorder=3)
+                ax.annotate(f"{label}: {adjusted_estimate(fit, d, x, y):.3f}", (x, y),
+                            textcoords="offset points", xytext=(5, 5), fontsize=9)
+            ax.set_xlabel("$R^2$ of the confounder with the treatment")
+            ax.set_ylabel("$R^2$ of the confounder with the outcome")
+            return ax
+
+
         contour_plot(short, "email", points, r2_max=(0.4, 0.02))
     '''),
     md("""
@@ -864,34 +866,50 @@ CELLS = [
         for label, (r2d, r2y) in points.items():
             print(f"{label:10s} R2_D = {r2d:.4f}, R2_Y = {r2y:.4f}, "
                   f"adjusted = {adjusted_estimate(outcome_fit, 'Education', r2d, r2y):.4f}")
-        contour_plot(outcome_fit, "Education", {"1x Age": points["1x Age"]})
         ''',
         """The robustness value is 0.30: a hidden confounder would have to explain
         30% of the residual variance of both education and income to remove the
-        effect (adding Race and Native gives the same 0.30). Each observed covariate
+        effect. Each observed covariate
         explains under 1% of education, so a confounder like age or sex barely moves
         the estimate (0.054 → 0.053 for age). But that comparison is reassuring only if
         the hidden confounder resembles the observed ones. Ability and family
         background predict education far better than age does; whether they reach
         30% is a substantive question, not a statistical one. Sensitivity analysis
         turns "there may be confounding" into a number that experts can argue about."""),
+    plot('''
+        # Plot: the income estimate for every confounder strength, with a confounder as strong as age
+        contour_plot(outcome_fit, "Education", {"1x Age": points["1x Age"]})
+    '''),
 
     md("""
-        ## Take-home
+        ## Summary
 
-        Every what-if answer takes three steps: **causal model → identification →
-        estimation**.
+        Every what-if answer takes three steps, **causal model → identification →
+        estimation**, and a sensitivity check of the result:
 
-        * Identification: the graph, not the data, decides what to adjust for. Block
-          every back-door path and never adjust for a descendant of the exposure:
-          mediators and colliders are bad controls ("adjust for everything" changed
-          the education estimate by 38%). With hidden variables, some effects are
-          identified by adjustment, some by the front door, some not at all.
-        * Estimation: with the right adjustment set, very different estimators agree
-          with the experiment; without it, no estimator can help. A fitted model
-          answers any query but trusts every table; an estimator trusts only the
-          adjustment set.
-        * Sensitivity: every observational estimate rests on "no hidden confounder";
-          sensitivity analysis says how strong a violation would have to be.
+        1. **Identification:** the graph, not the data, decides what to adjust for:
+           {log_history, recency} for the targeted campaign, {Age, Sex} for
+           education. Mediators and colliders are bad controls: adding `visit` took
+           the email's effect on purchases from +0.0036 to −0.0003, and "adjust for
+           everything" cut the education estimate by 38%.
+        2. **Hidden causes:** with ability acting directly on education, no
+           adjustment set exists and the ID algorithm finds no formula; with a
+           recorded mediator that carries the whole effect, the front door still
+           identifies it.
+        3. **Estimation:** with the right adjustment set, regression (0.060), IPW
+           (0.058) and double ML (0.060) move from the naive 0.106 to the
+           experiment's 0.061. The fitted network answers any query (0.057 with 8
+           bins) but trusts every table, its binning included.
+        4. **Education:** one more level raises the probability of earning over
+           \\$50K by about 5 points (regression 0.054, double ML 0.051, fitted network
+           0.048); the do-curve rises 0.015 per level up to level 8 and 0.061 from
+           high school on.
+        5. **Sensitivity:** without recency, a confounder as strong as past spending
+           lowers the email estimate from 0.0845 to 0.043, and recency's actual
+           strength gives 0.060. For education the robustness value is 0.30: a hidden
+           cause would have to explain 30% of the residual variance of both education
+           and income.
+
+        The case studies in `../appendix/` apply the same workflow to more real data.
     """),
 ]

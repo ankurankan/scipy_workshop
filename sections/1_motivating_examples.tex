@@ -62,7 +62,9 @@
           informative features), and rely on train and test sharing the same
           distribution $P(X, Y)$. Each example below tests one habit of this
           kind, named in its subtitle, and fills in this pipeline: the world
-          its data came from, and the new world its decision acts in.
+          its data came from, and the new world its decision acts in. The red
+          question mark at the crossing asks this slide's assumption: does the
+          new world share the data's $P(X, Y)$? Each twist slide answers it.
     \item For spam filtering, weather forecasting, or next-token prediction,
           this works brilliantly---because reading the prediction does not
           rewrite the world. What happens the moment it does?
@@ -142,7 +144,8 @@
           charts?''), the model is completely right.
     \item Overlay 2: the decision acts in a new world, where we assign the
           procedure. Slide 4's assumption---the same world---no longer
-          holds. Should we switch everyone to B?
+          holds: the question mark asks whether the new world shares the
+          data's $P(X, Y)$. Should we switch everyone to B?
   \end{itemize}
 }
 \end{frame}
@@ -168,8 +171,8 @@
   \begin{itemize}\setlength{\itemsep}{6pt}
     \item<2-> Small stones: A wins ($93\%$ vs.\ $87\%$)
     \item<2-> Large stones: A wins ($73\%$ vs.\ $69\%$)
-    \item<3-> A's patients: $75\%$ large (B: $23\%$)
-    \item<3-> Add stone size: B now $-5.4$ points
+    \item<3-> Data world: A $75\%$ large, B $23\%$
+    \item<3-> New world: both arms $49\%$ large
   \end{itemize}
 \end{column}
 \end{columns}
@@ -193,6 +196,11 @@
           Simpson's paradox. The graph (informal for now; Section~2 makes it
           precise): stone size affects both which treatment a patient got and
           whether it succeeded.
+    \item Overlay 3, the answer to ``same $P(X, Y)$?'': no. If we assign the
+          procedure, both arms get the whole population's mix, 49\% large
+          stones (343 of 700). In the data world the case mix followed the
+          procedure; in the new world it does not, so the joint distribution
+          of procedure, stone size and success differs.
     \item The whiskers are 95\% (Wilson) intervals. For large stones they
           overlap (only 80 patients had B); the reversal holds at the point
           estimates in both groups, and the formal answer comes in Section~2.
@@ -294,12 +302,12 @@
 % UCB admissions, the twist: mediator / department choice
 \begin{frame}{Example 2: Women Applied to Harder Departments}
 \begin{columns}[c]
-\begin{column}{0.50\textwidth}
+\begin{column}{0.45\textwidth}
   \centering
   \only<1>{\includegraphics[width=\linewidth,height=5.0cm,keepaspectratio]{figs/out/03_ucb_mediator_1.pdf}}%
   \only<2->{\includegraphics[width=\linewidth,height=5.0cm,keepaspectratio]{figs/out/03_ucb_mediator_2.pdf}}
 \end{column}
-\begin{column}{0.47\textwidth}
+\begin{column}{0.52\textwidth}
   \centering
   \visible<3->{\begin{tikzpicture}
     \node[var] (D) at (1.75,1.2) {Department};
@@ -310,8 +318,8 @@
   \end{tikzpicture}}\par\vspace{1.3em}
   \begin{itemize}\setlength{\itemsep}{6pt}
     \item<2-> 4 of 6 depts: women admitted more
-    \item<2-> $93\%$ of women applied to C--F
-    \item<3-> Within depts (direct): $+1.8$ points
+    \item<2-> Data world: women $93\%$ to C--F, men $49\%$
+    \item<3-> New world, same dept: $+1.8$ points
     \item<3-> Overall (total): $-14.2$ points
   \end{itemize}
 \end{column}
@@ -330,7 +338,10 @@
           figure.
     \item On the right: 51\% of men applied to high-admission departments A
           and B ($>60\%$ admitted), whereas 93\% of women applied to crowded
-          departments C--F ($\leq 37\%$ admitted).
+          departments C--F ($\leq 37\%$ admitted; men 49\%). That is the data
+          world: the department followed gender. The question's new world holds
+          the department fixed and changes only gender, so that link is gone:
+          the answer to ``same $P(X, Y)$?'' is no.
     \item Overlay 3, the graph: gender affects which department women apply
           to, and the department affects admission. The arrow labelled
           ``direct?'' is the question: does gender affect admission
@@ -465,7 +476,7 @@
   \end{tikzpicture}}\par\vspace{1.3em}
   \begin{itemize}\setlength{\itemsep}{6pt}
     \item<3-> Non-smoker's small baby: other cause likelier
-    \item<3-> Small, with a defect: 284 deaths per 1k
+    \item<3-> New world: quitting changes who is small
   \end{itemize}
 \end{column}
 \end{columns}
@@ -487,6 +498,10 @@
           malnutrition, infection, mostly not recorded. A small baby needs a
           reason: if the mother did not smoke, another cause becomes
           likelier, and these causes are often deadlier.
+    \item The answer to ``same $P(X, Y)$?'': no. The data world is the small
+          babies, a group defined by a consequence of smoking. If mothers quit,
+          fewer of their babies are small, and the small ones are small for
+          other reasons: the group itself changes.
     \item Defects are one of these causes that the birth records do
           capture. They show the mechanism: among low-weight babies they are
           slightly commoner for non-smokers (48.0 vs.\ 44.5 per 1,000) and
@@ -598,10 +613,10 @@
   {\footnotesize deaths, hormones vs.\ none}\\[0.6em]
   \begin{tabular}{@{}lc@{}}
     \toprule
-    Study & Ratio \\
+    & Ratio \\
     \midrule
-    NHANES: women chose & \textcolor<2->{mred}{0.69} \\
-    WHI: a coin chose & \textcolor<2->{posgreen}{0.98} \\
+    Data world: women chose & \textcolor<2->{mred}{0.69} \\
+    New world: a coin chose & \textcolor<2->{posgreen}{0.98} \\
     \bottomrule
   \end{tabular}\par\vspace{1em}
   \begin{itemize}\setlength{\itemsep}{6pt}
@@ -646,8 +661,10 @@
           risks did not capture. For the nurses, Hern\'an et al.\ (2008)
           found that timing (new vs.\ long-term users) explained most of the
           gap; details in \texttt{appendix/05\_hormone\_therapy.ipynb}.
-    \item Overlay 4: in the trial a coin, not the woman, decided who took
-          hormones, so health-seeking no longer reaches Hormones (the faded
+    \item The table's rows are the two worlds: NHANES, where women chose,
+          and the WHI trial, where a coin chose, as a prescription would.
+    \item Overlay 4, the answer to ``same $P(X, Y)$?'': no. In the trial a
+          coin, not the woman, decided who took hormones, so health-seeking no longer reaches Hormones (the faded
           arrow; red marks a variable we set). Section~2 shows why the eight
           recorded risks could not do the same.
     \item Overlay 4, the answer to ``will prescribing hormones protect
@@ -747,12 +764,12 @@
 % Figure: figs/out/20_sachs_drugs_{1,2}.pdf (generated by figs/build_figs.py)
 \begin{frame}{Example 5: Akt Predicts Erk but Does Not Drive It}
 \begin{columns}[c]
-\begin{column}{0.54\textwidth}
+\begin{column}{0.50\textwidth}
   \centering
   \only<1>{\includegraphics[width=\linewidth,height=4.8cm,keepaspectratio]{figs/out/20_sachs_drugs_1.pdf}}%
   \only<2->{\includegraphics[width=\linewidth,height=4.8cm,keepaspectratio]{figs/out/20_sachs_drugs_2.pdf}}
 \end{column}
-\begin{column}{0.44\textwidth}
+\begin{column}{0.48\textwidth}
   \centering
   \begin{tikzpicture}[inh/.style={-{Bar[width=7pt]},very thick}]
     \node[var] (M) at (0,0) {Mek};
@@ -770,6 +787,7 @@
     \item Akt inhibitor: Erk does not fall
     \item<2-> Mek inhibitor: Erk falls
     \item<3-> Reference graph: Mek $\to$ Erk $\to$ Akt
+    \item<3-> New world: the drug, not Erk, sets Akt
   \end{itemize}
 \end{column}
 \end{columns}
@@ -795,6 +813,10 @@
           phosphorylation fell; Erk2 knockdown left it unchanged). Akt sits
           downstream of Erk, and PKA is a parent of both; so Akt is an
           excellent predictor of Erk and a useless lever.
+    \item The answer to ``same $P(X, Y)$?'': no. In the data world Akt
+          follows Erk (correlation 0.87), so Akt carries information about
+          Erk. Under the drug, Akt's level is set from outside, and it says
+          nothing about Erk.
     \item If asked ``did Akt fall under U0126?'': no, it rose (+0.50). U0126
           is not a clean Erk intervention: it also lowers PKA ($-0.52$) and
           raises measured Mek; and Mek inhibitors can raise Akt by relieving

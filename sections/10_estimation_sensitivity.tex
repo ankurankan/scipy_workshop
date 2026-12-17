@@ -197,7 +197,7 @@ P(Income = 1 | do(Education = 13)) = 0.394
           fast and transparent, but assumes linearity.
     \item G-computation replaces the linear model with a flexible ML model
           (e.g.\ gradient boosting) and averages predictions with $X=1$ vs.\
-          $X=0$. Regularization can shrink the treatment effect (we see 0.051
+          $X=0$. Regularization can shrink the treatment effect (we see 0.052
           vs.\ 0.061 on the next slide).
     \item Inverse propensity weighting (IPW) models the treatment assignment
           $P(X \mid Z)$ instead and reweights the two groups so they look
@@ -227,8 +227,8 @@ P(Income = 1 | do(Education = 13)) = 0.394
           With the valid adjustment set \{log\_history, recency\}, every
           adjusted estimator moves to the experiment's neighbourhood (green
           band: 0.061, 95\% CI 0.055--0.066): regression 0.060, IPW 0.058,
-          double ML 0.061, fitted network 0.057 (8 bins, with
-          \texttt{recency $\to$ history\_bin}). Boosting g-computation (0.051)
+          double ML 0.060, fitted network 0.057 (8 bins, with
+          \texttt{recency $\to$ history\_bin}). Boosting g-computation (0.052)
           falls slightly low from regularization shrinkage---precisely the bias
           double ML removes.
     \item Income (right): using the 5-node graph's valid adjustment set
@@ -388,7 +388,7 @@ P(Income = 1 | do(Education = 13)) = 0.394
   \begin{itemize}
     \item Live (about 12 minutes). Experiment 0.061 (95\% CI 0.055--0.066);
           naive 0.106, regression 0.060, IPW 0.058, g-computation with
-          boosting 0.051, double ML 0.061, fitted network 0.057 (8 bins;
+          boosting 0.052, double ML 0.060, fitted network 0.057 (8 bins;
           0.051--0.059 for 4 to 32 bins).
     \item Hiding recency: estimate 0.085 (0.0845), robustness value 0.09; a
           confounder as strong as past spending gives 0.043, recency's actual

@@ -245,7 +245,8 @@
 % world the data came from and the new world the decision acts in:
 % \examplepipe{data}{model}{model detail}{prediction}{decision}{data world}{new world}
 % The model labels the arrow (detail below it, may be empty). Overlay 2 adds the
-% boundary, the decision, the new world, and the question mark on the crossing arrow.
+% boundary, the decision, the new world, and the question mark on the crossing arrow,
+% labelled with slide 4's assumption ("same P(X, Y)?"); each twist slide answers it.
 \newcommand{\examplepipe}[7]{%
   \begin{tikzpicture}[
       eb/.style={var,text width=3.1cm,minimum height=1.75cm,align=center,font=\normalsize},
@@ -266,6 +267,8 @@
       \draw[ar,mred!70] (p) -- (c);
       \node[circle,fill=mred,text=white,font=\large\bfseries,inner sep=0pt,
             minimum size=0.65cm] at (9.76,0) {?};
+      \node[font=\footnotesize,text=mred,anchor=south,inner sep=2pt]
+        at (9.76,1.7) {same $P(X, Y)$?};
       \node[wl,mred] at (12.25,-1.5) {\textbf{New world}\\#7};
     \end{scope}
   \end{tikzpicture}}

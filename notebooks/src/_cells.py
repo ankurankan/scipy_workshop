@@ -20,6 +20,12 @@ def code(text):
     return ("code", dedent(text).strip("\n"))
 
 
+def plot(text):
+    """A code cell that only draws a figure. It is kept apart from the analysis cells and
+    starts collapsed in JupyterLab, so the analysis code reads as one piece."""
+    return ("plot", dedent(text).strip("\n"))
+
+
 def slide(section, title):
     """The code listing(s) of the [fragile] frame `title` in sections/<section>*.tex."""
     return ("slide", section, title)

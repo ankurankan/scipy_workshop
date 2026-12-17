@@ -1,13 +1,14 @@
 """Notebook 05 (section 8, Fitting and Simulating the Model).
 
-About 20 minutes of hands-on (section 4, EM, and the all-knockdowns check of
-section 8 are for after the session). The last two steps of Part 1: the graph gets its
-parameters (pgmpy.parameter_estimator: counting, priors, a regression per node,
-EM for a hidden variable), and the fitted model is simulated, with and without
-do. Sections follow the frames of sections/8_fitting_and_simulating.tex; numbers
-on the section 8 slides come from the outputs of the notebook.
+The last two steps of Part 1: the graph gets its parameters
+(pgmpy.parameter_estimator: counting, priors, a regression per node, EM for a
+hidden variable), and the fitted model is simulated, with and without do.
+Sections follow the frames of sections/8_fitting_and_simulating.tex; numbers on
+the section 8 slides come from the outputs of the notebook.
+2026-12-17: paper details, session markers and the take-home removed; plotting code in
+plot(...) cells; the notebook ends with a summary.
 """
-from _cells import code, md, slide, worked
+from _cells import code, md, plot, slide, worked
 
 TITLE = "Fitting and Simulating the Model"
 SLIDE_SECTIONS = ["8_"]
@@ -16,9 +17,7 @@ A causal graph says which tables exist; the data fill them in. We learn the
 census tables by counting, see why their sparse cells need a prior, fit a
 linear Gaussian network to the K562 genes, and let EM learn a hidden cell-cycle
 phase. Then we run the fitted models as simulators: to check them against the
-data, to simulate an intervention, and to predict knockdowns. About 20 minutes in
-the session; section 4 and the part of section 8 marked *after the session* are for
-later.
+data, to simulate an intervention, and to predict knockdowns.
 """
 
 CELLS = [
@@ -114,10 +113,10 @@ CELLS = [
     md("""
         One cell holds a single woman: education level 1, a clerical job, aged
         30-44, not a high earner. Counting says no such woman ever earns over
-        \\$50K (while for empty cells, 0/0 is undefined mathematically and pgmpy
-        defaults to a uniform 0.50). A Dirichlet prior adds pseudo-counts to every
-        entry: K2 adds 1, BDeu spreads an *equivalent sample size* (here 5) over all
-        entries of a table.
+        \\$50K. (In an empty cell counting gives 0/0, and pgmpy falls back to a
+        uniform 0.50.) A Dirichlet prior adds pseudo-counts to every entry: K2 adds
+        1, BDeu spreads an *equivalent sample size* (here 5) over all entries of a
+        table.
     """),
     code('''
         one = {"Education": 1, "Occupation": "Adm-clerical", "Age": "30-44", "Sex": "Female"}
@@ -172,13 +171,12 @@ CELLS = [
         ## 3. Continuous variables: one regression per node
 
         For continuous variables a linear Gaussian network replaces each table with
-        a linear regression on the parents plus Gaussian noise (in pgmpy's printout
-        `N(mean; 0.428)`, the second number is the residual **standard deviation**, not
-        variance; note that single-cell log-counts are zero-inflated, so Gaussian noise
-        is an approximation). The graph is the one PC learned from 3,000 control cells
-        in notebook 04; the regressions use all control cells. (`sorted(dag.edges())`
-        fixes the edge order across Python hash seeds; if a graph could have isolated
-        nodes, call `add_nodes_from(sorted(dag.nodes()))` as well.)
+        a linear regression on the parents plus Gaussian noise. In pgmpy's printout
+        `N(mean; 0.428)`, the second number is the residual **standard deviation**,
+        not the variance. (Many cells have zero counts, so Gaussian noise is only an
+        approximation.) The graph is the one PC learned from 3,000 control cells in
+        notebook 04; the regressions use all control cells. (`sorted(dag.edges())`
+        keeps the edge order the same from run to run.)
     """),
     slide("8_", "Continuous Variables: One Regression per Node"),
     code('''
@@ -188,16 +186,14 @@ CELLS = [
     '''),
 
     md("""
-        ## 4. EM can learn a hidden cause *(after the session)*
+        ## 4. EM can learn a hidden cause
 
         TPX2 and NUF2 share a hidden common cause, the cell-cycle phase. We add it
         to the model as a latent variable with two states and let `DiscreteEM`
         learn its table and its effect on four mitosis genes, each split into high
-        and low at its median (for zero-inflated genes like NUF2 and NDC80 whose median
-        is 0, `>` splits detected vs. undetected). With only two genes a two-state
-        hidden cause is not identifiable (5 parameters, 3 degrees of freedom); three
-        genes already give generic identifiability, and four give over-identification
-        and sharper separation.
+        and low at its median (for NUF2 and NDC80 the median is 0, so the split is
+        detected vs. undetected). With only two genes, a two-state hidden cause could
+        not be identified.
     """),
     code('''
         indicators = ["TPX2", "NUF2", "CDK1", "NDC80"]
@@ -243,8 +239,8 @@ CELLS = [
         print(f"r(P(high), held-out score) = {np.corrcoef(posterior, score)[0, 1]:.2f}")
     '''),
     worked(
-        """*(after the session)* EM starts from random tables. Refit with `rng=1` and `rng=2`:
-        is the learned phase the same?""",
+        """EM starts from random tables. Refit with `rng=1` and `rng=2`: is the
+        learned phase the same?""",
         '''
         for seed in [1, 2]:
             m = fit_phase(rng=seed)
@@ -321,7 +317,9 @@ CELLS = [
         print(f"with Sex -> Education: largest gap {gap_fixed.max():.3f} (level {gap_fixed.idxmax()})")
         print(f"effect of education: {education_effect(mle):.3f} without the arrow, "
               f"{education_effect(fixed):.3f} with it")
-
+    '''),
+    plot('''
+        # Plot: share of high earners by education, census vs. the two simulations
         fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(6.5, 3.6), sharex=True, gridspec_kw={"height_ratios": [2.2, 1]})
         ax1.plot(observed.index, observed, "o-", color="#334155", lw=2, label="Census")
         ax1.plot(simulated.index, simulated, "o--", color="#DC2626", lw=1.8, mfc="white", label="Sim (no Sex→Educ)")
@@ -362,7 +360,7 @@ CELLS = [
                                        show_progress=False)
             print(f"given Education = {e}: {(seen.Income == 1).mean():.3f}")
         ''',
-        """Given education, about 0.163 and 0.403: the people with each level, with
+        """Given education, 0.163 and 0.404: the people with each level, with
         the ages they happen to have. Setting it, 0.160 and 0.394: `do` cuts the
         arrow from age into education and keeps everyone's age. Seeing and doing
         differ by the back door through age, which is weak here. Notebook 06 asks
@@ -390,18 +388,25 @@ CELLS = [
             return cells[cells.knockdown == knockdown][names].mean() - control.mean()
 
 
-        fig, axes = plt.subplots(1, 2, figsize=(7.2, 2.8))
-        for ax, (kd, show) in zip(axes, [("RPS12", ["RPS6", "RPS9", "RPS19", "RPL23", "RPS3", "RPL31"]),
-                                         ("TPX2", ["NUF2", "NDC80", "CKAP5", "CENPE"])]):
-            pred, obs = predicted_shift(genes, kd)[show], observed_shift(kd)[show]
+        shown = {"RPS12": ["RPS6", "RPS9", "RPS19", "RPL23", "RPS3", "RPL31"],
+                 "TPX2": ["NUF2", "NDC80", "CKAP5", "CENPE"]}
+        shifts = {}
+        for kd, show in shown.items():
+            shifts[kd] = pd.DataFrame({"predicted": predicted_shift(genes, kd)[show],
+                                       "observed": observed_shift(kd)[show]})
             print(f"--- {kd} knocked down")
-            print(pd.DataFrame({"predicted": pred, "observed": obs}).round(2).T.to_string())
-            ys = range(len(show))
+            print(shifts[kd].round(2).T.to_string())
+    '''),
+    plot('''
+        # Plot: predicted and observed shifts of the genes shown, for the two knockdowns
+        fig, axes = plt.subplots(1, 2, figsize=(7.2, 2.8))
+        for ax, (kd, shift) in zip(axes, shifts.items()):
+            ys = range(len(shift))
             ax.axvline(0, color="#334155", ls="--", lw=0.9)
-            ax.hlines(ys, obs, pred, color="#DC2626", lw=2)
-            ax.scatter(obs, ys, color="#0F766E", s=42, label="Observed", zorder=3)
-            ax.scatter(pred, ys, color="#2563EB", marker="D", s=42, label="Predicted", zorder=4)
-            ax.set(yticks=list(ys), yticklabels=show, xlabel="Shift (log expr)", title=f"{kd} knocked down")
+            ax.hlines(ys, shift.observed, shift.predicted, color="#DC2626", lw=2)
+            ax.scatter(shift.observed, ys, color="#0F766E", s=42, label="Observed", zorder=3)
+            ax.scatter(shift.predicted, ys, color="#2563EB", marker="D", s=42, label="Predicted", zorder=4)
+            ax.set(yticks=list(ys), yticklabels=shift.index, xlabel="Shift (log expr)", title=f"{kd} knocked down")
             ax.invert_yaxis()
             ax.spines[["top", "right"]].set_visible(False)
         axes[0].legend(frameon=False, fontsize=8, loc="lower left")
@@ -427,10 +432,10 @@ CELLS = [
         repair it.""",
     ),
     md("""
-        *(after the session)* All knockdowns at once: for each ribosomal knockdown, the
-        predicted and observed shifts of the other ribosomal genes. Where the
-        knockdown clearly moves a gene ($|t| > 5$), does the model predict a shift
-        at all, and in the right direction? (A predicted shift of at most 0.01
+        All knockdowns at once: for each ribosomal knockdown, the predicted and
+        observed shifts of the other ribosomal genes. Where the knockdown clearly
+        moves a gene ($|t| > 5$), does the model predict a shift at all, and in the
+        right direction? (A predicted shift of at most 0.01
         counts as none: with 100,000 simulated cells the Monte Carlo error is about
         0.002.)
     """),
@@ -453,16 +458,27 @@ CELLS = [
     '''),
 
     md("""
-        ## Take-home
+        ## Summary
 
-        * Fitting fills in the tables the graph names: counting for discrete
-          variables (with a prior when cells are sparse), a regression per node for
-          continuous ones, EM when a cause is hidden.
-        * A fitted model is a simulator, and `simulate(do=...)` replaces one table
-          while the rest runs unchanged. Simulated data that do not look like the
-          real data point to a missing arrow.
-        * A fitted model inherits its graph's mistakes: check its predictions
-          against interventions where you can. Next, notebook 06 asks when a causal
-          effect can be computed from data at all, and how to estimate it.
+        Fitting fills in the tables the graph names; the fitted model is a simulator:
+
+        1. **Counting:** each table entry is a share of rows; 2,359 of the 12,198
+           people aged 30-44 have education level 13, so the entry is 0.193.
+        2. **Priors:** 674 of the 1,792 Income cells are empty, and counting gives a
+           one-person cell 0. BDeu(5) leaves the effect of education at 0.048; a
+           strong prior flattens it (0.035 at 5,000).
+        3. **Regressions and EM:** a linear Gaussian network fits one regression per
+           gene (19 genes, 59 edges); EM learns a hidden phase that separates five
+           genes it never saw (0.73 vs. 0.49).
+        4. **Checking by simulation:** the hand-drawn graph misses the high earners at
+           level 15 by 0.067; adding `Sex → Education` cuts the largest gap to 0.010.
+        5. **Simulating an intervention:** `do(Education = 13)` gives 0.394 high
+           earners, against 0.404 given `Education = 13`.
+        6. **Knockdowns:** of 65 clear ribosomal responses, the model predicts 30
+           (all in the right direction) and misses 35. A fitted model inherits its
+           graph's mistakes.
+
+        Notebook 06 asks when a causal effect can be computed from data at all, and
+        how to estimate it.
     """),
 ]

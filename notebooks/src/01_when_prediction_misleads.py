@@ -6,8 +6,10 @@ Covers the five examples of Section 1, the common examples of Sections 1-2
 5 Signalling proteins (discovery: which way the arrows point). Notebook 02 explains
 Examples 1-4 with causal graphs; notebook 04 learns Example 5's graph. Yeast knockouts
 and pneumonia X-rays have full worked notebooks in appendix/08 and appendix/09.
+2026-12-17: paper details, session markers and the take-home removed; plotting code in
+plot(...) cells; the notebook ends with a summary.
 """
-from _cells import code, md, worked
+from _cells import code, md, plot, worked
 
 TITLE = "When Prediction Misleads"
 ABOUT = """
@@ -20,8 +22,6 @@ question** accurately; the decision we wanted needs a **causal question**:
 4. **Hormone therapy**: do users die less? vs. will prescribing hormones protect women?
 5. **Signalling proteins**: which protein predicts Erk? vs. will inhibiting Akt lower Erk?
 
-In the session (about 3 minutes): the environment check (section 0) and kidney
-stones (section 1). Sections 2-5 are for after the session (about 15 minutes).
 Two more examples have full worked notebooks: `../appendix/08_yeast_knockouts.ipynb`
 (discovery) and `../appendix/09_pneumonia_hospital.ipynb` (transfer to a new hospital).
 """
@@ -58,26 +58,16 @@ CELLS = [
     '''),
 
     md("""
-        ## 1. Should we switch patients to puncture? *(in the session, 3 min)*
+        ## 1. Should we switch patients to puncture?
 
-        700 kidney-stone patients treated with either open surgery (`treatment = A`,
-        350 patients) or percutaneous nephrolithotomy, a small-puncture procedure
-        (`treatment = B`, 350 patients; Charig et al., *BMJ* 1986, Tables I–II, by
-        stone size; reused as a Simpson's paradox by Julious and Mullee, *BMJ* 1994).
-        Open surgery (1972–80) and puncture (1980–85) were consecutive series from
-        different years. The data are counts by treatment, stone size (`small`: mean
-        diameter < 2 cm; `large`: >= 2 cm or multiple stones), and success (stone-free
-        at 3 months; open surgery includes 43 small ureteric stones). A linear
-        probability model (weighted least squares on the counts) compares overall
-        success rates. (Note: `smf.wls` on 8 count rows gives exact point estimates
-        in `fit.params`, but its SEs treat 8 rows as 8 observations rather than 700
-        patients, so read `fit.params` only.)
+        700 kidney-stone patients, treated with open surgery (`treatment = A`, 350
+        patients) or a small-puncture procedure (`treatment = B`, 350 patients). The
+        data are counts by treatment, stone size (`small` or `large`) and success
+        (stone-free at 3 months). A linear probability model, weighted least squares on
+        the counts, compares the overall success rates. (Read only `fit.params`: on 8
+        count rows, the standard errors count rows, not patients.)
     """),
     code('''
-        import numpy as np
-        import pandas as pd
-        import statsmodels.formula.api as smf
-
         # 700 patients: A = open surgery, B = small puncture
         k = pd.read_csv("../data/kidney_stones.csv")
         fit = smf.wls("success ~ treatment", data=k,
@@ -92,11 +82,13 @@ CELLS = [
         patients = k.pivot_table(index="size", columns="treatment", values="n", aggfunc="sum")
         cured = k[k.success == 1].pivot_table(index="size", columns="treatment", values="n", aggfunc="sum")
         rates = cured / patients
+        share_large = patients.loc["large"] / patients.sum()
         print("success rate by stone size and treatment:")
         print(rates.round(3).to_string())
-        print("share with large stones:", (patients.loc["large"] / patients.sum()).round(2).to_dict())
-
-        # Quick visual: rates by stratum + case mix
+        print("share with large stones:", share_large.round(2).to_dict())
+    '''),
+    plot('''
+        # Plot: success rate by stone size, and the case mix
         fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.6, 2.8))
         for sz, col in [("small", "#0F766E"), ("large", "#2563EB")]:
             ax1.plot(["A (open)", "B (puncture)"], rates.loc[sz], "o-", color=col, lw=2, label=f"{sz} stones")
@@ -105,7 +97,6 @@ CELLS = [
         ax1.set(ylim=(0.6, 1.0), ylabel="Success rate", title="Success by stone size")
         ax1.spines[["top", "right"]].set_visible(False)
         ax1.legend(frameon=False, fontsize=8)
-        share_large = patients.loc["large"] / patients.sum()
         ax2.barh(["A (open)", "B (puncture)"], share_large[["A", "B"]], color="#2563EB", alpha=0.8)
         ax2.set(xlim=(0, 1), xlabel="Share with large stones", title="Case mix")
         ax2.spines[["top", "right"]].set_visible(False)
@@ -125,20 +116,17 @@ CELLS = [
         print(fit2.params.round(3).to_string())
         ''',
         """The sign flips: adjusting for stone size, `treatment[T.B]` drops from
-        `+0.046` to `-0.054`—open surgery A beats puncture B by 5.4 percentage
-        points (matching the exact adjustment formula on the counts, 0.054, to three
-        decimals; notebook 02's rounded tables give 0.053). Under our graph, stone
-        size drives both which treatment a patient got and success (a *fork*), creating
-        Simpson's paradox. Here adding a feature fixed the answer; in section 3
-        we will see a 3-million-birth case where conditioning on a variable
-        *creates* the wrong sign instead."""),
+        `+0.046` to `-0.054`, so open surgery A beats puncture B by 5.4 percentage
+        points. Stone size drives both which treatment a patient got and success (a
+        *fork*), which creates Simpson's paradox. Here adding a feature fixed the
+        answer; in section 3, conditioning on a variable *creates* the wrong sign
+        instead."""),
 
     md("""
-        ## 2. Do admissions panels discriminate against women? *(after the session)*
+        ## 2. Do admissions panels discriminate against women?
 
-        UC Berkeley graduate admissions, fall 1973, six largest departments: 4,526
-        applicants (Bickel, Hammel and O'Connell, *Science* 1975; table as in
-        Freedman, Pisani and Purves, *Statistics*).
+        UC Berkeley graduate admissions, 1973, the six largest departments: 4,526
+        applicants, as counts by gender, department and admission.
     """),
     code('''
         # 4,526 applicants, six largest departments (1973)
@@ -164,24 +152,22 @@ CELLS = [
         })
         print(tbl.to_string())
         ''',
-        """Adjusting for department flips the gender coefficient from `-14.2 pp` to
-        `+1.8 pp`: women were admitted at a higher rate in 4 of 6 departments. Yet 93%
-        of women applied to competitive departments C–F (vs. 49% of men). Unlike
-        kidney stones (where stone size preceded treatment), department choice lies
-        *between* gender and admission (a *mediator* / chain): adjusting isolates
-        direct committee bias (`+1.8 pp`), if men and women applying to the same
-        department are equally qualified (Bickel et al.'s assumption), while
-        unadjusted captures the total
-        admission gap (`-14.2 pp`). Worked analysis: `../appendix/03_berkeley_admissions.ipynb`."""),
+        """Adjusting for department flips the gender coefficient from -14.2 to +1.8
+        percentage points: women were admitted at a higher rate in 4 of 6 departments.
+        Yet 93% of women applied to the competitive departments C–F, against 49% of
+        men. Unlike stone size, which came before the treatment, department choice lies
+        *between* gender and admission (a *mediator*, on a chain). Adjusting for it
+        gives the direct effect of the panels (+1.8), if men and women applying to the
+        same department are equally qualified; leaving it out gives the total admission
+        gap (-14.2). Both answer real, different questions. Full analysis:
+        `../appendix/03_berkeley_admissions.ipynb`."""),
 
     md("""
-        ## 3. Does smoking harm babies? *(after the session)*
+        ## 3. Does smoking harm babies?
 
-        The 3.0 million US births of 1991 with the mother's smoking recorded (NCHS
-        linked birth/infant death file, via NBER), as counts by smoking, low birth
-        weight (< 2500 g) and death in the first year. The paradox: Hernández-Díaz,
-        Schisterman and Hernán, *AJE* 2006. Babies of smokers are more often small, so compare like
-        with like: low-weight babies only.
+        3.0 million US births from 1991 with the mother's smoking recorded, as counts
+        by smoking, low birth weight (< 2500 g) and death in the first year. Babies of
+        smokers are more often small, so compare like with like: low-weight babies only.
     """),
     code('''
         # 3.0M US births (1991) as counts
@@ -201,20 +187,19 @@ CELLS = [
               f"RR = {(base + diff) / base:.2f}")
         ''',
         """Across all babies, smokers' infants die more often: 11.9 vs 7.7 per 1000,
-        relative risk 1.54 (among low-weight babies it was 0.80). Kidney stones needed
-        stone size in the comparison; here conditioning on birth weight *creates* the
-        bias. (The unadjusted 1.54 does not adjust for maternal confounders such as
-        age or income either.) Notebook 02, section 7, shows why: low weight is a
-        *collider*."""),
+        a relative risk of 1.54 (among low-weight babies it was 0.80). Kidney stones
+        needed stone size in the comparison; here conditioning on birth weight *creates*
+        the bias. (The 1.54 is not adjusted for the mother's age or income.)
+        Notebook 02, section 7, shows why: low weight is a *collider*."""),
 
     md("""
-        ## 4. Will prescribing hormones protect women? *(after the session)*
+        ## 4. Will prescribing hormones protect women?
 
-        1,017 women aged 50–79 from NHANES 1999–2002, linked to 15-year
-        mortality (`../data/hormone_therapy.csv`). The model adjusts for age and 8
-        recorded risks: smoking, obesity, diabetes, high blood pressure, fair or poor
-        self-rated health, college, low income, race. A Poisson regression on a 0/1
-        outcome estimates the risk ratio.
+        1,017 women aged 50–79 from NHANES 1999–2002, followed for 15 years
+        (`../data/hormone_therapy.csv`). The model adjusts for age and 8 recorded
+        risks: smoking, obesity, diabetes, high blood pressure, fair or poor self-rated
+        health, college, low income, race. A Poisson regression on the 0/1 outcome
+        estimates the risk ratio.
     """),
     code('''
         # 1,017 women (NHANES 1999-2002), followed 15 years
@@ -229,31 +214,27 @@ CELLS = [
     '''),
     worked(
         """Drop the risks: what is the crude risk ratio? How far did adjusting for
-        age and 8 risks move it towards the randomized WHI trial (HR 0.98)?""",
+        age and 8 risks move it towards the randomized trial's 0.98?""",
         '''
         crude = smf.poisson("died ~ hormones", data=h).fit(disp=0)
         print(f"crude risk ratio = {np.exp(crude.params['hormones']):.2f}")
         ''',
         """Crude: 0.55. Adjusting for age and 8 risks moved it to 0.69, towards the
-        trial but nowhere near it: the WHI trial (16,608 women, randomized) found no
-        fewer deaths (HR 0.98) and more heart disease (HR 1.29). Notebook 02, section
-        9, draws the graph: the risks are proxies of a hidden cause, and adjusting
-        for proxies cannot shut its back door. Full study:
-        `../appendix/05_hormone_therapy.ipynb`."""),
+        trial but nowhere near it: when a coin chose who took hormones, deaths did not
+        fall (0.98). Notebook 02, section 9, draws the graph: the risks are proxies of
+        a hidden cause, and adjusting for proxies cannot shut its back door. Full
+        analysis: `../appendix/05_hormone_therapy.ipynb`."""),
 
     md("""
-        ## 5. Which protein controls Erk? *(after the session)*
+        ## 5. Which protein controls Erk?
 
-        Sachs et al. (*Science* 2005) measured 11 signalling molecules (9 proteins,
-        plus the lipids PIP2 and PIP3) in single human T cells; some cells also got
-        one of eight reagents, most aimed at a single molecule (e.g. U0126 at Mek)
-        (`sachs.interventions`, one 0/1 column per reagent; `cd3_cd28`, the standard
-        stimulation, is on in every condition except PMA and b2cAMP). Values are
-        ln(x + 10) of the measured intensities. The regression below (the model on the
-        slide) uses the 853 cells without a drug.
+        11 signalling molecules measured in single human T cells. Some cells also got a
+        drug aimed at one molecule (`sachs.interventions`, one 0/1 column per drug;
+        `cd3_cd28` is the standard stimulation, not a drug). Values are ln(x + 10) of
+        the measured intensities. The regression below, the model on the slide, uses
+        the 853 cells without a drug.
     """),
     code('''
-        from pgmpy.datasets import load_dataset
         sachs = load_dataset("sachs_mixed")  # 11 molecules
         drugs = sachs.interventions.drop(columns="cd3_cd28")
         cells = sachs.data[~drugs.any(axis=1)]  # 853 T cells
@@ -275,29 +256,30 @@ CELLS = [
         print("reference arrows at Erk and Akt:",
               sorted(e for e in sachs.ground_truth.edges() if "erk" in e or "akt" in e))
         ''',
-        """Inhibiting Akt does not lower Erk (+0.13); inhibiting Mek does (-0.56). So
-        the data give no support for Akt → Erk, and Mek does drive Erk. (Caveat: the
-        drug blocks Akt's activity; measured Akt did not fall, +0.15.) The reference
-        graph has Mek → Erk → Akt (Sachs et al. confirmed Erk → Akt by siRNA knockdown
-        of Erk1; Erk2 knockdown left Akt unchanged) and PKA as a parent of
-        both Erk and Akt: Akt sits downstream of Erk, so it predicts Erk well, but
-        changing it does not move Erk. (Under U0126, Akt *rises*: the drug is not a
-        clean Erk intervention.) The regression fit the cells; it did not say which way
-        the arrows point. Notebook 04 runs causal discovery on these cells."""),
+        """Inhibiting Akt does not lower Erk (+0.13); inhibiting Mek does (-0.56). The
+        reference graph has Mek → Erk → Akt, with PKA a parent of both Erk and Akt:
+        Akt sits downstream of Erk, so it predicts Erk well, but changing it does not
+        move Erk. The regression fit the cells; it did not say which way the arrows
+        point. Notebook 04 runs causal discovery on these cells."""),
 
     md("""
-        ## Take-home
+        ## Summary
 
-        Each predictive model in Section 1 estimates $P(Y \\mid X)$ accurately; the
-        mistake is reading that answer as a **causal** answer:
+        Each predictive model estimated $P(Y \\mid X)$ correctly; each question asked
+        what happens when we act, which needs a causal answer:
 
-        1. **Kidney stones:** adjusting for stone size flips `+4.6` → `-5.4 pp`.
-        2. **Berkeley admissions:** adjusting for department shifts from the *total* gap (`-14.2 pp`) to the *direct* effect (`+1.8 pp`).
-        3. **Birth weight:** conditioning on low weight flips the risk ratio from 1.54 to 0.80.
-        4. **Hormone therapy:** age and 8 recorded risks leave a benefit (RR 0.69) the randomized trial did not find.
-        5. **Signalling proteins:** the best predictor of Erk (Akt) sits downstream of it and is no lever.
+        1. **Kidney stones:** adding stone size flips puncture's +4.6 points to -5.4:
+           open surgery is better.
+        2. **Berkeley admissions:** adding department turns the total gap (-14.2 points)
+           into the direct effect (+1.8 points): no evidence the panels discriminate.
+        3. **Birth weight:** restricting to low-weight babies flips the risk ratio from
+           1.54 to 0.80: smoking does harm babies.
+        4. **Hormone therapy:** age and 8 recorded risks leave a benefit (0.69) that
+           the randomized trial did not find (0.98).
+        5. **Signalling proteins:** the best predictor of Erk (Akt) sits downstream of
+           it and is no lever.
 
         Notebook 02 explains Examples 1–4 with causal graphs and one rule
-        ($d$-separation), and comes back to Example 5 as a limit of observational data.
+        ($d$-separation).
     """),
 ]

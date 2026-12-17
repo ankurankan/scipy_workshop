@@ -3,14 +3,16 @@
 Merges the old notebooks 05 (Meet the Data) and 06 (Building and Checking the Graph).
 Sections 1-3 serve the slide "Before the Hands-On: Meet the Data"
 (sections/5_three_questions.tex): the three datasets, one descriptive question each.
-They are not discussed in the session, but participants run them before section 4 (they load its data).
+Participants run them before section 4: they load its data.
 Sections 4-7 follow sections/6_building_the_graph.tex and its hands-on slide "Hands-On:
 Building and Checking Graphs": the income graph by hand (code from the slide), its
 missing arrows as d-separation claims and one CI test ("Missing Arrows Are Testable",
 with the get_independencies() cell of old notebook 03), all implied independences with
 effect sizes ("Checking a Graph Against Data"), and the marketing graph with Fisher's C.
+2026-12-17: paper details, session markers and the take-home removed; plotting code in
+plot(...) cells; the notebook ends with a summary.
 """
-from _cells import code, md, slide, worked
+from _cells import code, md, plot, slide, worked
 
 TITLE = "Meeting the Data and Building the Graph"
 ABOUT = """
@@ -20,11 +22,10 @@ other genes respond (K562 knockdown cells)? **Society:** does education raise
 income (UCI Adult census extract)? Part 1 of the workshop builds a causal model for
 them, starting with the graph.
 
-Sections 1-3 meet the data, one descriptive question per dataset (about 10 minutes,
-not discussed in the session). Sections 4-7 draw the income and marketing graphs by
-hand and test the independences they imply: the hands-on of the session, about 20
-minutes. In the session, run all cells of sections 1-3 first (they load the data), then
-start at section 4. Learning graphs from data is notebook 04.
+Sections 1-3 meet the data, one descriptive question per dataset. Sections 4-7 draw
+the income and marketing graphs by hand and test the independences they imply. To start
+at section 4, run all cells of sections 1-3 first: they load the data. Learning graphs
+from data is notebook 04.
 """
 SLIDE_SECTIONS = ["5_", "6_"]
 
@@ -41,14 +42,13 @@ CELLS = [
     '''),
 
     md("""
-        ## 1. Marketing: the Hillstrom email experiment *(run before section 4)*
+        ## 1. Marketing: the Hillstrom email experiment
 
         64,000 customers who bought in the last year were randomly split into three
         groups of about 21,300: a men's merchandise email, a women's merchandise
-        email, or no email (K. Hillstrom, MineThatData challenge, 2008). Over the
-        next two weeks we see whether they visited the website (`visit`), bought
-        (`conversion`) and how much they spent (`spend`). Everything else was
-        recorded *before* the emails went out.
+        email, or no email. Over the next two weeks we see whether they visited the
+        website (`visit`), bought (`conversion`) and how much they spent (`spend`).
+        Everything else was recorded *before* the emails went out.
     """),
     code('''
         mkt = pd.read_csv("../data/hillstrom.csv")
@@ -91,15 +91,14 @@ CELLS = [
         10.6%, 0.57% and \\$0.65 without an email."""),
 
     md("""
-        ## 2. Biology: knockdown cells *(run before section 4)*
+        ## 2. Biology: knockdown cells
 
-        Single K562 leukemia cells from a Perturb-seq screen (Replogle et al., *Cell*
-        2022, as packaged by CausalBench, Chevalley et al. 2025). In each cell, one
-        gene was silenced with CRISPR interference, or none (control cells). Values
-        are log(1 + normalized count). This extract keeps 19 genes in two groups:
-        9 cell-cycle genes active in the G2/M phase, and 10 ribosomal-protein genes.
-        (Appendix notebook 07 follows two of them, TPX2 and NUF2, through their
-        knockdowns.)
+        Single K562 leukemia cells from a Perturb-seq screen. In each cell, one gene
+        was silenced with CRISPR interference, or none (control cells). Values are
+        log(1 + normalized count). This extract keeps 19 genes in two groups: 9
+        cell-cycle genes and 10 ribosomal-protein genes.
+        (`../appendix/07_gene_knockdowns.ipynb` follows two of them, TPX2 and NUF2,
+        through their knockdowns.)
     """),
     code('''
         cells = pd.read_csv("../data/k562_genes.csv")
@@ -112,7 +111,7 @@ CELLS = [
     worked(
         """Knockdown vs. control cells: compare the expression of TPX2 in
         TPX2-knockdown cells with control cells, as a percentage change of the mean
-        normalized count. Then do the same for one more gene. (CausalBench kept only
+        normalized count. Then do the same for one more gene. (The extract keeps only
         knockdown cells whose target fell, so this checks the data rather than
         finding anything.)""",
         '''
@@ -129,19 +128,17 @@ CELLS = [
         own = pd.Series({g: change(g, g) for g in genes})
         print(f"median over all 19 genes: {own.median():+.0f}%")
         ''',
-        """As constructed, each knockdown silences its target: TPX2 is not detected in any of the 212
+        """Each knockdown silences its target: TPX2 is not detected in any of the 212
         TPX2-knockdown cells (−100%; it is detected in 86% of control cells), and
-        RPS6 drops by 95%. The median over the 19 genes is −95%. Partly by
-        construction: CausalBench keeps cells in which the target fell at or below the
-        10th percentile of control cells. The knockdowns are interventions on single
-        genes; the other 18 genes show what responds."""),
+        RPS6 drops by 95%. The median over the 19 genes is −95%. The knockdowns are
+        interventions on single genes; the other 18 genes show what responds."""),
 
     md("""
-        ## 3. Society: the Adult census extract *(run before section 4)*
+        ## 3. Society: the Adult census extract
 
-        32,561 adults from the 1994 US Current Population Survey (Becker and Kohavi,
-        UCI Machine Learning Repository, 1996), loaded through pgmpy. It records
-        demographics, education, occupation and whether income exceeded \\$50K.
+        32,561 adults from the 1994 US Current Population Survey, loaded through
+        pgmpy. It records demographics, education, occupation and whether income
+        exceeded \\$50K.
         Nobody was assigned an education, so there is no experiment to check against.
         The dataset ships with expert knowledge: sex, race and country of birth come
         first in time.
@@ -180,24 +177,26 @@ CELLS = [
         share = income.groupby("Education").Income.mean()
         print(share.round(3).to_string())
         print(f"high-school graduates (9): {share[9]:.0%}; bachelor (13): {share[13]:.0%}; doctorate (16): {share[16]:.0%}")
-        fig, ax = plt.subplots(figsize=(6.0, 2.6))
-        ax.plot(share.index, share, "o-", color="#2563EB", lw=2)
-        ax.set(xticks=[1, 4, 9, 13, 16], xticklabels=["1", "4", "HS 9", "BA 13", "16"],
-               xlabel="Education level", ylabel="P(Income > $50K)", title="Observed share earning > $50K (not causal)")
-        ax.spines[["top", "right"]].set_visible(False)
-        fig.tight_layout()
         ''',
         """The share rises from 0% (preschool) and 16% for high-school graduates
         (level 9) to 41% with a bachelor's degree (13) and 74% with a doctorate
         (16). It is not a causal effect: people who studied longer differ
         in age, background and ability, and nothing was randomized. Separating the
         effect from these differences is what the rest of the workshop is about."""),
+    plot('''
+        # Plot: share earning more than $50K at each education level
+        fig, ax = plt.subplots(figsize=(6.0, 2.6))
+        ax.plot(share.index, share, "o-", color="#2563EB", lw=2)
+        ax.set(xticks=[1, 4, 9, 13, 16], xticklabels=["1", "4", "HS 9", "BA 13", "16"],
+               xlabel="Education level", ylabel="P(Income > $50K)", title="Observed share earning > $50K (not causal)")
+        ax.spines[["top", "right"]].set_visible(False)
+        fig.tight_layout()
+    '''),
 
     md("""
         ## 4. By hand: the income graph
 
-        *The live hands-on starts here. Run all cells above first: sections 1-3 load
-        the data.*
+        *Run all cells above first: sections 1-3 load the data.*
 
         A causal model is a graph plus parameters fitted from data (notebook 05). The
         graph can be drawn by hand from domain knowledge, learned from data by causal
@@ -236,7 +235,7 @@ CELLS = [
     md("""
         Each claim is a statement about data, so a conditional independence (CI) test
         can check it. `Occupation` has 15 categories, so we use a test for mixed data:
-        Pillai's trace (Ankan and Textor, AAAI 2023), from `pgmpy.ci_tests`. Called
+        Pillai's trace, from `pgmpy.ci_tests`. Called
         with `X`, `Y` and the conditioning set `Z`, it returns `True` if the data are
         compatible with the independence at the 5% level. Checking one of the three claims:
     """),
@@ -291,15 +290,15 @@ CELLS = [
         move into other jobs with experience, so `Age → Occupation` belongs in the
         graph. Age and sex are not a missing arrow. Women in the data are younger
         (36.9 vs. 39.4 years), yet sex does not cause age: the extract keeps only
-        adults who worked (hours > 0) and had some income (the extraction conditions
-        in the UCI documentation), and in 1994 fewer older women were in paid work.
-        Selecting on a common *effect* of age and sex, a collider, most likely creates
-        the dependence. Women's and men's mean education levels differ by 0.07 (10.036
-        vs. 10.103; effect size 0.0002): tiny on average because `Education` is coded
-        numerically here, so Pillai's trace tests only the difference in means. We keep
-        the graph for now and revisit it: notebook 05 treats `Education` as 16 discrete
-        levels, and its simulation check exposes where the sex difference hides (the
-        highest education levels) and adds `Sex → Education`."""),
+        adults who worked (hours > 0) and had some income, and in 1994 fewer older
+        women were in paid work. Selecting on a common *effect* of age and sex, a
+        collider, most likely creates the dependence. Women's and men's mean
+        education levels differ by 0.07 (10.036 vs. 10.103; effect size 0.0002): tiny
+        on average because `Education` is coded numerically here, so Pillai's trace
+        tests only the difference in means. We keep the graph for now and revisit it:
+        notebook 05 treats `Education` as 16 discrete levels, and its simulation check
+        exposes where the sex difference hides (the highest education levels) and adds
+        `Sex → Education`."""),
 
     md("""
         ## 7. By hand: the marketing graph
@@ -335,7 +334,7 @@ CELLS = [
     worked(
         """One implied independence fails at the 5% level. Add the
         arrow it points to, then compare the whole graph before and after with
-        Fisher's C test (a global p-value combining Shipley's d-separation basis of
+        Fisher's C test (one p-value for the whole graph, combining a basis of its
         implied independences).""",
         '''
         fixed = marketing.copy()
@@ -346,37 +345,41 @@ CELLS = [
         print(ImpliedCIs(ci_test="pearsonr", show_progress=False)
               .evaluate(X=m, causal_graph=fixed).round(3).to_string())
         ''',
-        """The weakest test is `log_history ⟂ conversion | visit` (p = 0.011; borderline
-        among 7 tests—it would not clear a Bonferroni cutoff of 0.05/7 = 0.007, and
-        Fisher's C over Shipley's parent-union basis gives p = 0.070, which does not
-        reject at 5%). Note that `FisherC` uses parent-union conditioning sets (so the
-        basis p-values are independent under the null), rather than directly pooling
-        the 7 minimal-separator p-values printed by `ImpliedCIs` above. Still, domain
-        knowledge agrees: among customers who visited, big past spenders buy more
-        often. Adding `log_history → conversion` raises Fisher's C from p = 0.070 to
-        p = 0.36 (on the same data, so treat the post-edit jump cautiously), and every
-        remaining implied independence passes.
-        Note what passing does *not* show: a graph can pass every test and still be
-        wrong, because Markov-equivalent graphs imply the same independences (and
-        hidden confounders between linked nodes change none of them)."""),
+        """The weakest test is `log_history ⟂ conversion | visit` (p = 0.011). It is
+        borderline: with 7 tests it would not clear a Bonferroni cutoff of 0.05/7 =
+        0.007, and Fisher's C for the whole graph gives p = 0.070, which does not
+        reject at 5%. (`FisherC` tests its own basis, conditioning on parents, so it
+        does not simply pool the 7 p-values printed above.) Still, domain knowledge
+        agrees: among customers who visited, big past spenders buy more often. Adding
+        `log_history → conversion` raises Fisher's C from p = 0.070 to p = 0.36 (on the
+        same data, so treat the jump with caution), and every remaining implied
+        independence passes. Passing does *not* show the graph is right:
+        Markov-equivalent graphs imply the same independences, and hidden confounders
+        between linked nodes change none of them."""),
 
     md("""
-        ## Take-home
+        ## Summary
 
-        | | Marketing | Biology | Society |
-        |---|---|---|---|
-        | Data | 64,000 customers | 15,204 cells, 19 genes | 32,561 adults |
-        | Intervention | email (randomized) | gene knockdown | education (chosen) |
-        | Ground truth | the experiment | the knockdowns | none |
+        Two of the three datasets carry their own answer key; they check the methods we
+        then have to trust on the third.
 
-        * Two datasets contain their own answer key; we use them to check methods that
-          we then have to trust on the third.
-        * A hand-drawn graph is a set of testable claims: by $d$-separation each missing
-          arrow implies an independence, and a failed CI test points to a missing arrow
-          (or to how the data were selected).
-        * A test can reject a graph, never prove it: Markov-equivalent graphs imply the
-          same independences.
-        * Next: learning the graph from data when no one can draw it (notebook 04), then
-          its parameters, which make it a simulator (notebook 05).
+        1. **Marketing:** the email was assigned by lot, so the raw difference is its
+           effect: visits rise from 10.6% to 16.7% (+6.1 points), purchases from 0.57%
+           to 1.07%.
+        2. **Biology:** each knockdown silences its target (median −95% over the 19
+           genes), so the other genes show what responds.
+        3. **Society:** the share earning more than \\$50K rises from 16% (high school)
+           to 41% (bachelor's) and 74% (doctorate), but education was chosen, not
+           assigned, so this is not its effect.
+        4. **Income graph:** a hand-drawn graph is a set of testable claims, one per
+           missing arrow. All three of the income graph's claims fail; the largest
+           dependence (effect size 0.028) points to the missing arrow Age → Occupation,
+           and the age–sex dependence most likely comes from how the data were selected.
+        5. **Marketing graph:** the one failure (p = 0.011, borderline) points to
+           `log_history → conversion`; adding it raises Fisher's C from p = 0.070 to 0.36.
+        6. **A test can reject a graph, never prove it:** Markov-equivalent graphs imply
+           the same independences.
+
+        Notebook 04 learns the graph from data when no one can draw it.
     """),
 ]
