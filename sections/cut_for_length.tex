@@ -2029,3 +2029,924 @@ P(success | do(treatment = B)) = 0.779
   \end{itemize}
 }
 \end{frame}
+
+% ---------------------------------------------------------------------------
+% CUT 2026-12-17 (timing round) from sections/5_three_questions.tex: the first hands-on slide loads the same
+% data (notebook 03, sections 1-3); the email numbers are on "Experiments Measure Doing Directly".
+% notebook: notebooks/src/03_building_the_graph.py, sections 1-3
+\begin{frame}{Before the Hands-On: Meet the Data}
+\centering
+\handson[Preview (not live):]{03\_building\_the\_graph.ipynb}{
+  \item \S1 Marketing: visits and purchases with vs.\ without an email
+  \item \S2 Biology: knockdown vs.\ control cells, 19 genes
+  \item \S3 Income: share earning over \$50K by education level
+}
+\par\vspace{0.6em}
+{\footnotesize\color{black!55} Run \S1--3 before the next hands-on so the datasets are loaded.}
+
+\note{
+  \begin{itemize}
+    \item Not run live: say the three numbers. Participants run sections
+          1--3 on their own before the next hands-on: they load the data it
+          uses. Email vs.\ none: visits 10.6\% $\to$ 16.7\% (+6.1 points),
+          purchases 0.57\% $\to$ 1.07\%. This is the ground truth for the
+          Identification and Estimation sections.
+    \item Knockdowns: TPX2 is undetected in all 212 TPX2-knockdown cells;
+          median change of the 19 targets $-95\%$. Largely by construction:
+          CausalBench keeps only knockdown cells whose target fell at or below the
+          10th percentile of control cells, so this checks the data rather
+          than finding anything.
+    \item Over \$50K: 16\% of high-school graduates, 41\% with a bachelor's
+          degree, 74\% with a doctorate; not a causal comparison.
+  \end{itemize}
+}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% CUT 2026-12-17 (timing round) from sections/7_causal_discovery.tex: "Same Data, Two Graphs" and
+% "Scores Can Disagree with Interventions" make the same point with our own data.
+% evidence from the literature; leads into the knowledge options of pgmpy
+\begin{frame}{Discovery Is Hard on Real Data}
+\centering
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{@{}ll@{}}
+  \toprule
+  Finding & Study \\
+  \midrule
+  \visible<1->{Simulations may overstate accuracy by 10\% to over 50\%} & \visible<1->{Constantinou et al.\ 2021} \\
+  \visible<2->{Some successes on simulated DAGs are a scaling artefact} & \visible<2->{Reisach et al.\ 2021} \\
+  \visible<3->{Real knockdowns: GIES did not beat observational GES} & \visible<3->{CausalBench 2025} \\
+  \visible<4->{Weak dependences mislead the tests PC relies on} & \visible<4->{Uhler et al.\ 2013} \\
+  \bottomrule
+\end{tabular}
+
+\vspace{1.4em}
+\visible<5->{\takeaway{Data alone rarely settle the graph: add what you know}}
+\source{Constantinou et al., IJAR 2021; Reisach, Seiler \& Weichwald, NeurIPS 2021; Chevalley et al.\ (CausalBench), Commun.\ Biol.\ 2025; Uhler et al., Ann.\ Stat.\ 2013.}
+
+\note{
+  \begin{itemize}
+    \item Beyond what data cannot determine in principle, discovery is hard in
+          practice. Four findings, from benchmarks to theory.
+    \item Constantinou et al.\ ran 15 structure-learning algorithms on data
+          from real-world graphs with synthetic noise added (about 10,000
+          learned graphs): synthetic benchmarks may overestimate real-world
+          accuracy by 10\% to more than 50\%. They also found that a higher fitting score does not mean a
+          more accurate causal graph; we see that on the K562 genes shortly.
+    \item Reisach et al.: in common simulations the variance grows along the
+          causal order, and continuous-optimization methods (NOTEARS and
+          relatives) exploit it. Standardize the same data and they fail to
+          find the graph or even its equivalence class. On the Sachs data, the
+          one real dataset they test, the pattern is close to chance (0.57).
+    \item CausalBench, on two Perturb-seq screens (one of them our K562 data):
+          established methods that use the interventional data (e.g.\ GIES)
+          did not beat their observational counterparts (GES), contrary to
+          synthetic benchmarks, and simple non-causal baselines did well.
+          Methods from the follow-up community challenge did use the
+          knockdowns and did better.
+    \item Uhler et al.: PC needs every dependence to be clearly visible
+          (strong faithfulness). Distributions with near-zero partial
+          correlations are not rare, so with finite samples the tests err.
+    \item Hence the workflow: let data propose, and let what we know
+          constrain and check.
+  \end{itemize}
+}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% CUT 2026-12-17 (timing round) from sections/7_causal_discovery.tex: "Expert in the Loop" carries the
+% knowledge message; the language model and the wrong answer stay in notebook 04, section 5.
+% LLMPairwise: the prompt pgmpy sends (pgmpy/causal_discovery/LLMPairwise.py, _build_prompt);
+% the accuracy numbers are from the cited papers, not from the workshop
+\begin{frame}{A Language Model as the Expert}
+\begin{columns}[c]
+\begin{column}{0.44\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \node[var] (a) at (0,2.4) {Education};
+    \node[var] (b) at (3.4,2.4) {Income};
+    \node[ann,anchor=north] at (a.south) {``years of education''};
+    \node[ann,anchor=north] at (b.south) {``earns over \$50K a year''};
+    \node[stage,draw=mpurp!80,fill=mpurp!7,text width=3.4cm,minimum height=0.9cm] (m) at (1.7,0.4)
+      {language model};
+    \draw[->,thick,black!45] (a.south) ++(0,-0.45) -- (m);
+    \draw[->,thick,black!45] (b.south) ++(0,-0.45) -- (m);
+    \node[font=\footnotesize,align=left,anchor=north] at (1.7,-0.35)
+      {1. Education causes Income\\2. Income causes Education};
+  \end{tikzpicture}
+\end{column}
+\begin{column}{0.54\textwidth}
+  \begin{itemize}
+    \item<2-> Reads descriptions, never the data
+    \item<2-> Must pick one of the two
+    \item<3-> GPT-4, public pairs: 97\% (data: 83\%)
+    \item<3-> Repeating text, or reasoning?
+  \end{itemize}
+\end{column}
+\end{columns}
+
+\vspace{1.2em}
+\visible<4->{\takeaway{A language model knows what has been written, not this dataset}}
+\source{E. K\i{}c\i{}man, R. Ness, A. Sharma and C. Tan, \emph{TMLR} 2024; M. Ze\v{c}evi\'c et al., \emph{Causal parrots}, \emph{TMLR} 2023.}
+
+\note{
+  \begin{itemize}
+    \item pgmpy's \texttt{LLMPairwise} plugs a language model into the loop
+          as the expert, through LiteLLM (any hosted or local model). For each
+          pair the loop asks about, it sends the two variable names with a
+          one-line description each, and asks: does A cause B, or B cause A?
+    \item Overlay 2: it never sees the data, only the descriptions. And it
+          must answer 1 or 2. It cannot say ``don't know'', so it orients
+          pairs like race and birthplace that the time-order expert left
+          out.
+    \item Overlay 3: the Tübingen benchmark is 108 real cause--effect
+          pairs (e.g.\ altitude and temperature of weather stations). GPT-4,
+          prompted to reason step by step, achieves 97\% weighted accuracy; the best
+          method that uses the data (Mosaic) reached 83\% (Kıcıman et al.).
+          But those pairs are public and well known. pgmpy's prompt asks for
+          the answer only, and its default model is Gemini 2.5 Flash, so
+          expect different numbers in the notebook.
+          Zečević et al.\ argue that language models repeat causal facts
+          from their training text (``causal parrots''); Kıcıman et al.\
+          argue that memorization alone does not explain the results.
+    \item Either way it is an expert that has read about the variables, not
+          one that has seen this population. In the notebook, switch it on
+          with an API key and compare its graph with the time-order expert's.
+  \end{itemize}
+}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% CUT 2026-12-17 (timing round) from sections/7_causal_discovery.tex (with "A Language Model as the Expert").
+% one wrong answer; numbers: notebooks/src/04_causal_discovery.py (section 5, worked example)
+\begin{frame}{One Wrong Answer Changes the Graph}
+\centering
+\begin{tikzpicture}[var/.append style={minimum width=1.3cm}]
+  \node[font=\small\bfseries] at (2.0,2.6) {Expert: Married $\to$ Income};
+  \node[var] (s1) at (0,1.6) {Sex};
+  \node[var] (m1) at (2.0,0.4) {Married};
+  \node[var] (i1) at (4.0,1.6) {Income};
+  \draw[cause] (s1) -- (m1);
+  \draw[cause] (m1) -- (i1);
+  \begin{scope}[visible on=<2->]
+    \node[font=\small\bfseries] at (8.6,2.6) {Expert: \textcolor{mred}{Income $\to$ Married}};
+    \node[var] (s2) at (6.6,1.6) {Sex};
+    \node[var] (m2) at (8.6,0.4) {Married};
+    \node[var] (i2) at (10.6,1.6) {Income};
+    \draw[cause] (s2) -- (m2);
+    \draw[->,thick,mred] (i2) -- (m2);
+  \end{scope}
+  \draw[->,thick,mred,visible on=<3->] (s2) -- node[above,font=\footnotesize,text=mred] {added by the loop} (i2);
+\end{tikzpicture}
+
+\vspace{1em}
+\begin{itemize}
+  \item<2-> The loop accepts the wrong arrow
+  \item<3-> Married no longer links sex to income: Sex $\to$ Income
+\end{itemize}
+
+\vspace{0.6em}
+\visible<4->{\takeaway{The data do not reject a wrong arrow; the loop adds another around it}}
+
+\note{
+  \begin{itemize}
+    \item The live example: the expert gives one wrong answer, income
+          causes marriage. Everything else is as before.
+    \item Overlay 2: the loop accepts it. For the pair alone, Married
+          $\to$ Income and Income $\to$ Married fit the association equally
+          well, so the loop has nothing to object to.
+    \item Overlay 3: but the wrong arrow is not harmless. Before, the path
+          Sex $\to$ Married $\to$ Income explained why sex and income are
+          associated. Now Married is a collider, Sex $\to$ Married $\leftarrow$
+          Income: the graph claims Sex $\ci$ Income, and the data reject that.
+          The loop does not undo the wrong answer; it adds Sex $\to$ Income
+          to explain the association. One wrong answer, two changed arrows.
+          (Note: Sex $\to$ Income is drawn in red here only because the loop
+          added it to repair the broken Married chain; in our 5-variable
+          income graph it is a core edge.)
+    \item So a wrong direction can leave a trace in the data, but the loop
+          repairs around it instead of flagging it.
+    \item A person or a language model, the expert alone decides the
+          directions. To catch a wrong one we need an intervention: the next
+          slide.
+  \end{itemize}
+}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% MERGED 2026-12-17 (timing round) into "Scores Can Disagree with Interventions"
+% (sections/7_causal_discovery.tex): Fisher's C row and the hand-drawn/learned takeaway.
+% any graph, drawn by hand or learned, gets the same checks; the data decide which ones
+% we can run. Numbers: notebooks/src/03_building_the_graph.py (income, ImpliedCIs) and
+% notebooks/src/04_causal_discovery.py (sections 7-8: Fisher's C, BIC, knockdowns, SHD)
+\begin{frame}{The Same Checks for Any Graph}
+\centering
+\renewcommand{\arraystretch}{1.5}
+\begin{tabular}{@{}lll@{}}
+  \toprule
+  & \textbf{Drawn by hand:} income & \textbf{Learned:} genes \\
+  \midrule
+  Against data
+    & \begin{tabular}[t]{@{}l@{}}3 implied independences fail\\
+        add \textcolor{posgreen}{Age $\to$ Occupation}\end{tabular}
+    & \begin{tabular}[t]{@{}l@{}}Fisher's $C$ (global CI test) rejects both\\
+        BIC prefers hill climbing (score-based)\end{tabular} \\
+  \visible<2->{Against interventions}
+    & \visible<2->{\color{black!45}no experiments in the census}
+    & \visible<2->{PC 40\% confirmed, hill climbing 23\%} \\
+  \bottomrule
+\end{tabular}
+
+\vspace{2.5em}
+\visible<3->{\takeaway{Hand-drawn or learned: test against data, and against interventions when we have them}}
+
+\note{
+  \begin{itemize}
+    \item Where the graph came from does not change how we check it. A graph
+          drawn by an expert is as much an assumption as one learned by PC.
+    \item Overlay 1, against data: the independences the graph implies
+          (\texttt{ImpliedCIs}), all at once with Fisher's $C$ (one test that
+          combines the $p$-values of Shipley's d-separation basis set), and its
+          score on held-out data: BIC, the log-likelihood minus a penalty for
+          the number of parameters, higher is better. Hill climbing is the
+          score-based learner: it adds, removes and reverses edges as long as
+          BIC improves. We ran this on the hand-drawn income graph: all three implied
+          independences failed, and Age $\to$ Occupation was missing. On the
+          learned gene graphs, Fisher's $C$ rejects both ($p < 0.001$), and
+          BIC prefers hill climbing ($-21{,}062$ vs.\ $-21{,}138$).
+    \item Overlay 2, against interventions: predict what an intervention
+          does and compare with an experiment. The census has no experiments,
+          so the income graph cannot get this check. The gene data have
+          knockdowns: PC's graph is right for 40\% of its predictions, hill
+          climbing's for 23\% (next slide).
+    \item Which checks we can run depends on the data, not on how the graph
+          was made. With a known reference graph (simulations, the Sachs
+          proteins), compare edges as well: SHD, adjacency and orientation
+          confusion matrices (notebook 04, section 8).
+    \item After fitting, one more check for any graph: simulate from the
+          model and compare with the real data. For the hand-drawn income
+          graph it finds a second missing arrow, Sex $\to$ Education.
+  \end{itemize}
+}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% CUT 2026-12-17 (timing round) from sections/8_fitting_and_simulating.tex: a refinement of counting;
+% notebook 05, section 2.
+% priors: shrinkage curve + Adult cell-count breakdown (figs/out/07_sparse_priors_{1,2}.pdf)
+\begin{frame}{Sparse Cells Need a Prior}
+\begin{columns}[c]
+\begin{column}{0.56\textwidth}
+  \centering
+  \only<1>{\includegraphics[width=\linewidth,height=5.90cm,keepaspectratio]{figs/out/07_sparse_priors_1.pdf}}%
+  \only<2->{\includegraphics[width=\linewidth,height=5.90cm,keepaspectratio]{figs/out/07_sparse_priors_2.pdf}}
+\end{column}
+\begin{column}{0.40\textwidth}
+  \begin{itemize}
+    \item Income: 1,792 parent combinations
+    \item 674 empty, 409 with 1--3 people
+    \item<2-> A prior adds pseudo-counts
+    \item<3-> \alert{Too strong (K2):} education 0.048 $\to$ 0.039
+  \end{itemize}
+\end{column}
+\end{columns}
+\source{K2: Cooper \& Herskovits, \emph{Machine Learning} 1992. BDeu: Heckerman, Geiger \& Chickering, \emph{Machine Learning} 1995. Census: UCI Adult.}
+
+\note{
+  \begin{itemize}
+    \item The revised census graph from earlier in Part 1 (with
+          Age $\to$ Occupation added) gives Income four parents: 16 education
+          levels, 14 occupations, 4 age groups, 2 sexes, so 1,792 combinations.
+          With 30,718 complete rows, 674 combinations are empty and 409 rest on
+          1--3 people.
+    \item Counting then gives extreme answers: one woman with education
+          level 1, a clerical job, aged 30--44, not a high earner, and the
+          MLE says no such woman ever earns over \$50K. For empty cells ($0/0$),
+          the MLE is mathematically undefined, so pgmpy defaults them to 0.5.
+    \item A Dirichlet prior adds pseudo-counts to every cell.
+          \texttt{DiscreteBayesianEstimator} offers K2 (one per cell) and
+          BDeu (an equivalent sample size spread over all cells: here 5
+          over 3,584 cells, so it barely moves).
+    \item The cost: K2 pulls every sparse cell toward 1/2 (Income has two
+          values; this one-person cell lands at 1/3), and the effect
+          of education, read off the fitted model (Part 2), drops from
+          0.048 to 0.039 per level. Choose the prior's strength with the
+          data size in mind.
+  \end{itemize}
+}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% CUT 2026-12-17 (timing round) from sections/8_fitting_and_simulating.tex: notebook 05, section 4.
+% EM with a hidden variable: the cell-cycle phase behind four mitosis genes,
+% checked against five other G2/M genes it never sees; numbers from notebook 05
+\begin{frame}{EM Can Learn a Hidden Cause}
+\begin{columns}[c]
+\begin{column}{0.44\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.95,every node/.style={transform shape}]
+    \node[latvar] (P) at (1.95,1.5) {Phase};
+    \node[var,minimum width=1.0cm] (a) at (0,0) {TPX2};
+    \node[var,minimum width=1.0cm] (b) at (1.3,0) {NUF2};
+    \node[var,minimum width=1.0cm] (c) at (2.6,0) {CDK1};
+    \node[var,minimum width=1.0cm] (d) at (3.9,0) {NDC80};
+    \foreach \x in {a,b,c,d} \draw[latcause] (P) -- (\x);
+    \node[ann,font=\footnotesize] at (1.95,-0.65) {each gene: high or low};
+  \end{tikzpicture}
+\end{column}
+\begin{column}{0.56\textwidth}
+  \centering
+  \visible<2->{\includegraphics[width=\linewidth,height=5.35cm,keepaspectratio]{figs/out/08_em_latent_phase.pdf}}
+\end{column}
+\end{columns}
+\vspace{0.4em}
+\visible<3->{\takeaway{EM recovers a phase it never observed: r = 0.49 with genes it never saw}}
+\source{EM: Dempster, Laird \& Rubin, \emph{JRSS-B} 1977. K562 Perturb-seq: Replogle et al., \emph{Cell} 2022. G2/M genes: Tirosh et al., \emph{Science} 2016.}
+
+\note{
+  \begin{itemize}
+    \item The TPX2--NUF2 fork from the start of Discovery had a hidden common cause, the
+          cell-cycle phase. Here we put it into the model as a latent
+          variable with two states and let Expectation--Maximization
+          (\texttt{DiscreteEM}) learn its table and its effect on four mitosis
+          genes, each split into high and low at its median.
+    \item Why four genes: with only TPX2 and NUF2, a two-state hidden cause
+          is not identifiable (5 parameters, 3 degrees of freedom); three genes
+          suffice for generic identifiability, and four give sharper separation.
+    \item The check uses genes EM never saw: five other G2/M markers
+          (SMC4, TTK, RANGAP1, CKAP5, CENPE). Cells EM calls ``high'' (47\%)
+          score 0.73 on them, against 0.49 for ``low''; r = 0.49 across three
+          random starts (in general EM only guarantees a local optimum).
+    \item pgmpy's EM learns hidden \emph{columns}. Cells missing here and
+          there in an observed column (such as the census's 1,843 unknown
+          occupations) are dropped, not filled in, for now.
+  \end{itemize}
+}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% CUT 2026-12-17 (timing round) from sections/8_fitting_and_simulating.tex: graph surgery is in Section 2
+% and the census do-query in "Querying the Fitted Model"; notebook 05, section 7.
+% graph surgery by simulation on the census network; output checked by check_snippets.py
+% (namespace fit)
+\begin{frame}[fragile]{Simulating an Intervention}
+\begin{lstlisting}[name=fit]
+for e in [9, 13]:
+    sim = census_net.simulate(1_000_000, do={"Education": e}, rng=0,
+                              show_progress=False)
+    print(f"do(Education = {e}): {(sim.Income == 1).mean():.3f}")
+\end{lstlisting}
+\begin{columns}[c]
+\begin{column}{0.48\textwidth}
+\begin{lstlisting}[style=output]
+do(Education = 9): 0.160
+do(Education = 13): 0.394
+\end{lstlisting}
+\end{column}
+\begin{column}{0.48\textwidth}
+  \centering
+  \begin{tikzpicture}[scale=0.85,every node/.style={transform shape}]
+    \node[var,minimum width=1.2cm] (A) at (0,1.7) {Age};
+    \node[var,minimum width=1.2cm] (S) at (3.6,1.7) {Sex};
+    \node[intvar,minimum width=1.2cm] (E) at (0,0.6) {Education};
+    \node[var,minimum width=1.2cm] (O) at (3.6,0.6) {Occupation};
+    \node[var,minimum width=1.2cm] (I) at (1.8,-0.45) {Income};
+    \draw[cause] (S) -- (O); \draw[cause] (A) -- (O);
+    \draw[cause] (E) -- (O); \draw[cause] (E) -- (I); \draw[cause] (O) -- (I);
+    \draw[cause] (A.west) .. controls (-1.8,1.4) and (-1.8,-0.45) .. (I.west);
+    \draw[cause] (S.east) .. controls (5.4,1.4) and (5.4,-0.45) .. (I.east);
+  \end{tikzpicture}
+\end{column}
+\end{columns}
+
+\vspace{0.6em}
+\visible<2->{\takeaway{\texttt{do} replaces one table; the rest of the model runs unchanged}}
+
+\note{
+  \begin{itemize}
+    \item \texttt{simulate(do=...)} performs the graph surgery of Section 2 on
+          the learned model: education is set for everyone, the arrow from
+          age into education is cut, and the rest of the model runs
+          unchanged.
+    \item Everyone with a high-school education (level 9): 16.0\% earn over
+          \$50K; everyone with a bachelor's (level 13): 39.4\%. Seeing gave
+          16.3\% and 40.3\% (``The Learned Model Is a Simulator''): here the back door through age
+          is weak, so seeing and doing nearly agree. Part~2 gets the exact
+          numbers (0.161 and 0.394) with a do-query, and asks when a
+          difference like this can be trusted.
+  \end{itemize}
+}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% MERGED 2026-12-17 (timing round) with "The ID Algorithm" into one frame of the same
+% name in sections/9_identification.tex (the front-door graph and the ability graph, ID on both).
+% Pearl 2009, Secs. 3.3.2-3.3.3 (hypothetical example); pgmpy Frontdoor on the latent DAG returns ['Tar']
+\begin{frame}{The Front Door: Identification Without Adjustment}
+\begin{columns}[c]
+\begin{column}{0.44\textwidth}
+  \centering
+  \begin{tikzpicture}[var/.append style={minimum width=1.4cm}]
+    \node[latvar] (G) at (1.9,1.5) {Genotype};
+    \node[var] (S) at (0,0) {Smoking};
+    \node[var] (T) at (1.9,-1.2) {Tar};
+    \node[var] (C) at (3.8,0) {Cancer};
+    \begin{scope}[on background layer]
+      \draw[line width=4pt,line cap=round,line join=round,opacity=0.35,posgreen,visible on=<2->]
+        (S.center) -- (T.center) -- (C.center);
+    \end{scope}
+    \draw[latcause] (G) -- (S); \draw[latcause] (G) -- (C);
+    \draw[cause] (S) -- (T); \draw[cause] (T) -- (C);
+  \end{tikzpicture}
+\end{column}
+\begin{column}{0.54\textwidth}
+  \begin{itemize}
+    \item No set shuts Smoking $\leftarrow$ Genotype $\rightarrow$ Cancer
+    \item<2-> But the effect passes only through tar
+    \item<2-> And nothing hidden touches tar
+  \end{itemize}
+  \begin{block}<3->{Front-door adjustment}
+    \[ P(c \mid \cdo(s)) = \sum_{t} P(t \mid s) \sum_{s'} P(c \mid t, s')\, P(s') \]
+  \end{block}
+\end{column}
+\end{columns}
+\source{J. Pearl, \emph{Causality}, 2nd ed., 2009, Secs.\ 3.3.2--3.3.3 (the genotype theory, a hypothetical example).}
+
+\note{
+  \begin{itemize}
+    \item Fisher's objection again: a genotype that causes both smoking and
+          cancer, never measured. Every back door runs through it, so no
+          adjustment set exists.
+    \item Overlay 2, Pearl's front door: suppose smoking affects cancer only
+          through tar deposits (the green path), and the genotype does not
+          affect tar directly. Then chain
+          two identified pieces: the effect of smoking on tar (no back door),
+          and the effect of tar on cancer (its back door through smoking is
+          shut by adjusting for smoking).
+    \item The formula multiplies the two. pgmpy's \texttt{Frontdoor} finds
+          \{Tar\} from the graph with Genotype marked latent.
+    \item Caveat: the assumptions are strong and rarely hold exactly; the
+          example is Pearl's illustration, not a real analysis.
+  \end{itemize}
+}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% MERGED 2026-12-17 (timing round): see the frame above; the code is in notebook 06, section 7.
+% pgmpy dev: ID algorithm on an ADMG (<> = hidden common cause); output checked by check_snippets.py
+\begin{frame}[fragile]{The ID Algorithm: A Formula, or Proof There Is None}
+\begin{lstlisting}[name=idalg]
+from pgmpy.base import ADMG
+from pgmpy.identification import ID
+
+smoking = ADMG(edge_list=[("Smoking", "Tar", "->"),
+                          ("Tar", "Cancer", "->"),
+                          ("Smoking", "Cancer", "<>")],
+               exposures={"Smoking"}, outcomes={"Cancer"})
+print(ID().identify(smoking).to_latex())
+
+ability = ADMG(edge_list=[("Education", "Income", "->"),
+                          ("Education", "Income", "<>")],
+               exposures={"Education"}, outcomes={"Income"})
+print(ID().identify(ability))
+\end{lstlisting}
+\begin{lstlisting}[style=output,basicstyle=\ttfamily\scriptsize]
+\sum_{Tar} P(Tar \mid Smoking) \left[ \sum_{Smoking} P(Smoking) P(Cancer \mid Smoking, Tar) \right]
+False
+\end{lstlisting}
+
+\note{
+  \begin{itemize}
+    \item Adjustment and the front door are special cases. The ID algorithm
+          (Shpitser and Pearl 2006, built on the do-calculus) is complete for
+          nonparametric identification: whenever the effect can be computed
+          from observed data without functional-form assumptions, it returns
+          the formula; otherwise it proves that it cannot.
+    \item An ADMG (acyclic directed mixed graph) writes a hidden common cause
+          as a bidirected edge \texttt{<>} instead of drawing the hidden node.
+    \item Smoking: it returns the front-door formula of the previous slide
+          (the inner \texttt{Smoking} is a summation index $s'$, not the
+          exposure value).
+          Education with ability acting directly: \texttt{False}, no formula
+          exists, whatever data we collect on these variables.
+    \item \texttt{ID} is in pgmpy's development branch; it ships with the
+          next release.
+    \item When an effect is identifiable, identification hands us a formula.
+          Turning a formula into a number is the next section.
+  \end{itemize}
+}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% CUT 2026-12-17 (timing round) from sections/10_estimation_sensitivity.tex: Cornfield's argument
+% moved into the notes of "Sensitivity Analysis"; the E-value is notebook 06, section 12.
+% Cornfield's argument: the intuition for sensitivity analysis (moved here from section 4)
+\begin{frame}{How Strong Would the Gene Have to Be?}
+\begin{columns}[c]
+\begin{column}{0.44\textwidth}
+  \centering
+  \begin{tikzpicture}
+    \node[var] (Sm) at (0,0) {Smoking};
+    \node[var] (C) at (3.4,0) {Lung cancer};
+    \node[latvar] (G) at (1.7,1.5) {Gene};
+    \draw[latcause] (G) -- (Sm);
+    \draw[latcause] (G) -- (C);
+    \draw[cause,black!35,dashed] (Sm) -- (C);
+    \node[font=\footnotesize] at (1.7,-0.6) {observed $\mathit{RR} \approx 9$};
+    \node[ann,font=\footnotesize,text=mpurp] at (1.7,-1.4) {gene must be $\geq 9\times$ as\\common in smokers};
+  \end{tikzpicture}
+\end{column}
+\begin{column}{0.52\textwidth}
+  \begin{block}<2->{Cornfield condition}
+    If a binary hidden factor $U$ fully explains an observed relative
+    risk $\mathit{RR} > 1$ of $X$ on $Y$, then
+    \[ \frac{P(U{=}1 \mid X{=}1)}{P(U{=}1 \mid X{=}0)} \;\geq\; \mathit{RR}. \]
+  \end{block}
+\end{column}
+\end{columns}
+
+\vspace{0.6em}
+\visible<3->{\takeaway{The first sensitivity analysis: how strong must a hidden cause be to explain the data away?}}
+\source{J. Cornfield et al., \emph{Smoking and lung cancer: recent evidence and a discussion of some questions}, JNCI 1959.}
+
+\note{
+  \begin{itemize}
+    \item Every estimate so far rests on the graph. What if a common cause
+          is missing from it? Back to the hidden common cause ($\leftrightarrow$)
+          of Example~4 in Section 2, and to Fisher's gene from the front door
+          a few minutes ago: Cornfield and colleagues answered Fisher without measuring
+          any gene. Smokers had about nine times the lung-cancer risk of
+          non-smokers.
+    \item For a hidden factor to explain all of that, it would have to be
+          at least nine times as common among smokers as among non-smokers
+          (and itself strongly linked to cancer). No known factor came close.
+          The observed relative risk is smokers' lung-cancer risk divided by
+          non-smokers'.
+    \item This argument moved the debate from ``there could be a confounder''
+          to ``how strong would it have to be?''. Its risk-ratio version,
+          the E-value (17.5 for $\mathit{RR} = 9$), is section 12 of
+          notebook 06, for later; the regression version is the next slide.
+  \end{itemize}
+}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% CUT 2026-12-17 (timing round) from sections/11_wrap_up.tex: "Answers to the Three Questions" gives
+% the same numbers per dataset, "The Three Steps in pgmpy" the steps.
+% recap: the workflow on each dataset (numbers from notebooks 03-06)
+\begin{frame}{Three Steps, Three Datasets}
+\centering
+\workflowstrip{0}
+
+\vspace{1.2em}
+\begin{tabular}{@{}llll@{}}
+  & \textbf{1. Model} & \textbf{2. Identification} & \textbf{3. Estimation} \\ \hline
+  \onslide<2->{Marketing & one arrow added & spending, recency & 0.060, network 0.057 (truth 0.061)} \\
+  \onslide<3->{Income & \begin{tabular}[t]{@{}l@{}}Age $\to$ Occupation\\Sex $\to$ Education\end{tabular} & age, sex & 0.054 per level, robustness 0.30} \\
+  \onslide<4->{Biology & hidden cell cycle & none: graph failed & \begin{tabular}[t]{@{}l@{}}knockdowns: PC 40\%, correlation 53\%\\validate with interventions\end{tabular}}
+\end{tabular}
+
+\note{
+  \begin{itemize}
+    \item The same three steps on every dataset.
+    \item Marketing: one test of the hand-drawn graph was borderline
+          ($p = 0.011$), and one arrow fixed it; adjusting for past spending and recency recovered the
+          experiment's effect from targeted data (0.060 vs.\ 0.061); querying
+          the fitted network gives 0.057.
+    \item Income: checking the graph added Age $\to$ Occupation, simulating
+          it added Sex $\to$ Education; adjust for age and sex; under
+          the graph, one more education level raises the chance of earning over
+          \$50K by 5.4 points. To explain it away, a hidden cause would have to
+          explain 30\% of the residual variance of both education and income
+          (robustness value 0.30). The fitted census network gives the whole
+          curve: almost flat before high school, steep after (the same with
+          or without Sex $\to$ Education).
+    \item Biology: the graph had to be learned, and a hidden common cause (the
+          cell cycle) misled discovery; the knockdowns confirmed 40\% of the
+          PC graph's predicted responses, and plain correlation did better
+          (53\%). With the graph failing that check, we did not go on to
+          identification. Fitted as a linear Gaussian network, it predicted
+          only 30 of 65 clear responses among ribosomal genes: a fitted
+          model inherits its graph's mistakes. The lesson: validate with
+          interventions; neither learned graph predicts the cell-cycle
+          knockdowns (PC: 0 of 32).
+  \end{itemize}
+}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% CUT 2026-12-17 (latent variables cut to simplify the talk) from sections/7_causal_discovery.tex: "Correlated Genes Without a Causal Link"
+% already gives the TPX2/NUF2 answer; the four tests stay in notebook 04, section 6.
+% hidden common cause in real data: TPX2 and NUF2 (notebook 04, section 6)
+\begin{frame}{Two Knockdowns Disagree About One Arrow}
+{\centering\color{black!55}Back to the pair from the start of this block\par}
+\vspace{0.4em}
+\begin{columns}[c]
+\begin{column}{0.52\textwidth}
+  \centering
+  \begin{tikzpicture}[var/.append style={minimum width=1.45cm},
+                      kd/.style={var,draw=mred!70,fill=mred!6}]
+    \node[kd] (sT) at (0,2.2) {Silence TPX2};
+    \node[kd] (sN) at (4.4,2.2) {Silence NUF2};
+    \node[var] (T) at (0,0.6) {TPX2};
+    \node[var] (N) at (4.4,0.6) {NUF2};
+    \draw[cause] (sT) -- (T); \draw[cause] (sN) -- (N);
+    \draw[thick,alt=<4->{black!15}{black!45}] (T) -- node[above=0.18cm,font=\footnotesize,text=black!60]{$r = 0.27$} (N);
+    \draw[->,very thick,mred,visible on=<2-3>] ([yshift=0.12cm]N.west) -- ([yshift=0.12cm]T.east);
+    \draw[->,very thick,mblue,visible on=<3>] ([yshift=-0.12cm]T.east) -- ([yshift=-0.12cm]N.west);
+    \begin{scope}[visible on=<4->,->,very thick,black!15]
+      \draw ([yshift=0.12cm]N.west) -- ([yshift=0.12cm]T.east);
+      \draw ([yshift=-0.12cm]T.east) -- ([yshift=-0.12cm]N.west);
+    \end{scope}
+    \node[latvar,visible on=<4->] (P) at (2.2,-1.0) {Cell-cycle phase};
+    \draw[latcause,visible on=<4->] (P) -- (T);
+    \draw[latcause,visible on=<4->] (P) -- (N);
+  \end{tikzpicture}
+\end{column}
+\begin{column}{0.46\textwidth}
+  \begin{tabular}{@{}ll@{}}
+    \multicolumn{2}{@{}l}{\textbf{Silence TPX2}} \\
+    \visible<2->{$\ci$ NUF2} & \visible<2->{$p = 0.81$} \\
+    \visible<2->{$\not\ci$ NUF2 $\mid$ TPX2} & \visible<2->{$p \approx 10^{-10}$} \\[4pt]
+    \multicolumn{2}{@{}l}{\textbf{Silence NUF2}} \\
+    \visible<3->{$\ci$ TPX2} & \visible<3->{$p = 0.72$} \\
+    \visible<3->{$\not\ci$ TPX2 $\mid$ NUF2} & \visible<3->{$p \approx 10^{-4}$}
+  \end{tabular}
+  \par\vspace{1em}
+  \begin{itemize}
+    \item<2-> A collider at TPX2: NUF2 $\to$ TPX2
+    \item<3-> A collider at NUF2: TPX2 $\to$ NUF2
+    \item<4-> Neither: a \alert{hidden common cause}
+  \end{itemize}
+\end{column}
+\end{columns}
+\source{K562 Perturb-seq (Replogle et al., \emph{Cell} 2022), 10,691 control, 212 TPX2- and 404 NUF2-knockdown cells. G2/M genes: Tirosh et al., \emph{Science} 2016.}
+
+\note{
+  \begin{itemize}
+    \item Back to TPX2 and NUF2 from the start of this block:
+          correlated in control cells ($r = 0.27$), yet silencing either one
+          leaves the other unchanged. Treat each knockdown as a context
+          variable, as in JCI.
+    \item Silencing TPX2 is independent of NUF2, but dependent once we fix
+          TPX2: the signature of a collider, Silence TPX2 $\to$ TPX2
+          $\leftarrow$ NUF2. The NUF2 knockdown gives the mirror image.
+    \item The two conclusions point the same edge both ways. No DAG over
+          these four variables fits all four tests. PC has to pick one: it
+          reports NUF2 $\to$ TPX2, which the NUF2 knockdown refutes.
+    \item A hidden common cause fits everything: both are G2/M genes that rise
+          and fall with the cell-cycle phase, which nobody measured. PC
+          assumes every common cause is in the data; here it is not.
+  \end{itemize}
+}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% CUT 2026-12-17 (latent variables cut to simplify the talk) from sections/7_causal_discovery.tex: discovery with hidden causes; not in pgmpy
+% (pgmpy_issues.md #19). Notebook 04, section 6, keeps a paragraph on it.
+% FCI and PAG marks; pgmpy has no FCI yet (pgmpy_issues.md #19): expected output drawn by hand
+\begin{frame}{FCI: Discovery That Allows Hidden Causes}
+\begin{columns}[c]
+\begin{column}{0.44\textwidth}
+  \centering
+  \begin{tikzpicture}[mk/.style={font=\footnotesize,anchor=west},
+                      v/.style={var,minimum width=0.6cm}]
+    \foreach \y/\l/\r/\lab in {2.4/{-}/{>}/{$A$ causes $B$},
+                               1.6/{<}/{>}/{hidden common cause},
+                               0.8/{o}/{>}/{$B$ does not cause $A$},
+                               0.0/{o}/{o}/{data cannot tell}} {
+      \node[v] (a) at (0,\y) {$A$};
+      \node[v] (b) at (1.9,\y) {$B$};
+      \node[mk] at (2.4,\y) {\lab};
+    }
+    \draw[->,thick] (0.32,2.4) -- (1.58,2.4);
+    \draw[<->,thick] (0.32,1.6) -- (1.58,1.6);
+    \draw[->,thick] (0.42,0.8) -- (1.58,0.8); \draw[thick,fill=white] (0.37,0.8) circle (2.2pt);
+    \draw[thick] (0.42,0.0) -- (1.48,0.0); \draw[thick,fill=white] (0.37,0.0) circle (2.2pt);
+    \draw[thick,fill=white] (1.53,0.0) circle (2.2pt);
+  \end{tikzpicture}
+  \par\vspace{0.3em}{\scriptsize\color{black!55} no selection bias; $A \to B$ may still share a hidden cause unless visible}
+\end{column}
+\begin{column}{0.54\textwidth}
+  \centering
+  \visible<2->{%
+  \begin{tikzpicture}[var/.append style={minimum width=1.3cm},
+                      kd/.style={var,draw=mred!70,fill=mred!6}]
+    \node[kd] (sT) at (0,1.6) {Silence TPX2};
+    \node[kd] (sN) at (4.2,1.6) {Silence NUF2};
+    \node[var] (T) at (0,0) {TPX2};
+    \node[var] (N) at (4.2,0) {NUF2};
+    \draw[cause] (sT) -- (T); \draw[cause] (sN) -- (N);
+    \draw[<->,thick,black!35,dashed] (sT) -- node[above=3pt,font=\scriptsize,text=black!50]{design ($p{=}.005$)} (sN);
+    \draw[<->,very thick,mpurp] (T) -- node[below,font=\footnotesize]{hidden cause} (N);
+  \end{tikzpicture}}
+  \par\vspace{0.35em}
+  \visible<3->{%
+  \begin{itemize}\setlength{\itemsep}{1pt}
+    \item Drops PC's ``no hidden common causes'' assumption
+    \item Output: a \textbf{PAG} (partial ancestral graph)
+    \item Not yet in pgmpy (available in \texttt{causal-learn} / \texttt{pcalg})
+  \end{itemize}}
+\end{column}
+\end{columns}
+\vspace{0.15em}
+\visible<3->{\takeaway{FCI turns conflicting knockdowns into TPX2 $\leftrightarrow$ NUF2 instead of guessing a direction}}
+\source{FCI: Spirtes, Glymour \& Scheines, \emph{Causation, Prediction, and Search}, 2000; complete orientation rules: J. Zhang, \emph{Artificial Intelligence} 2008.}
+
+\note{
+  \begin{itemize}
+    \item FCI (Fast Causal Inference) drops PC's assumption that every common
+          cause is measured. Its output, a partial ancestral graph (PAG),
+          marks each edge end with what the data can and cannot say (assuming
+          no selection bias).
+    \item An arrowhead at $B$: $B$ does not cause $A$. A tail: $A$ causes
+          $B$ (note that $A \to B$ in a PAG can still share an unmeasured
+          common cause unless the edge is \emph{visible}). A circle: undecided.
+          Arrowheads at both ends: neither causes the other, so the
+          association must come from a hidden common cause.
+    \item On the knockdown data FCI returns TPX2 $\leftrightarrow$ NUF2: a
+          hidden common cause, no effect either way, alongside the dashed
+          design edge between the mutually exclusive knockdown indicators
+          ($r = -0.027, p = 0.005$). The tails on Silence $\to$ gene follow
+          from declaring the knockdowns exogenous \emph{and} randomized (no
+          hidden confounder between indicators and genes).
+    \item FCI is on pgmpy's roadmap (currently available in \texttt{causal-learn}
+          and R's \texttt{pcalg}).
+    \item Why it matters for Part 2: with hidden common causes,
+          ``adjust for the parents'' no longer works, and identification
+          becomes a real question.
+  \end{itemize}
+}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% CUT 2026-12-17 (latent variables cut to simplify the talk) from sections/9_identification.tex: the identification block for hidden causes;
+% notebook 06, section 7, keeps it. Restore the three frames together.
+% latent DAGs; Adjustment(variant="all") on pgmpy dev: [['Test score']] and found = False
+\begin{frame}{Where the Hidden Cause Sits Decides If Adjustment Works}
+\centering
+\begin{tikzpicture}[var/.append style={minimum width=1.4cm}]
+  \draw[panel] (0,-1.0) rectangle (5.8,3.2);
+  \node[font=\small\bfseries] at (2.9,2.85) {Ability acts through a test};
+  \node[latvar] (U1) at (2.9,2.1) {Ability};
+  \node[var,alt=<2->{obsvar}{}] (Z1) at (0.9,1.2) {Test score};
+  \node[var] (X1) at (0.9,0.0) {Education};
+  \node[var] (Y1) at (4.9,0.0) {Income};
+  \draw[latcause] (U1) -- (Z1); \draw[latcause] (U1) -- (Y1);
+  \draw[cause] (Z1) -- (X1); \draw[cause] (X1) -- (Y1);
+  \node[visible on=<2->,font=\small\bfseries,text=posgreen] at (2.9,-0.65) {adjust for test score};
+  \draw[panel] (6.4,-1.0) rectangle (12.2,3.2);
+  \node[font=\small\bfseries] at (9.3,2.85) {Ability acts directly};
+  \node[latvar] (U2) at (9.3,2.1) {Ability};
+  \node[var] (X2) at (7.3,0.0) {Education};
+  \node[var] (Y2) at (11.3,0.0) {Income};
+  \draw[latcause] (U2) -- (X2); \draw[latcause] (U2) -- (Y2);
+  \draw[cause] (X2) -- (Y2);
+  \node[visible on=<3->,font=\small\bfseries,text=mred] at (9.3,-0.65) {no recorded variable works};
+\end{tikzpicture}
+
+\vspace{1em}
+\visible<4->{\takeaway{Adjustment needs a recorded variable on every back door}}
+
+\note{
+  \begin{itemize}
+    \item Ability is never recorded (dashed, purple). Two illustrative
+          graphs for the same story; where the hidden variable sits is the
+          point.
+    \item Left: suppose admission depends on a test score, and ability
+          affects education only through that score. Education's only
+          parent, the test score, is recorded, so the back-door criterion
+          still works: adjusting for it shuts the back door
+          Education $\leftarrow$ Test score $\leftarrow$ Ability
+          $\rightarrow$ Income. pgmpy, with Ability marked latent, returns
+          \{Test score\}.
+    \item Right: ability is a hidden parent of education. The parents rule
+          cannot be applied, and no other recorded variable lies on the back
+          door: no adjustment set exists; pgmpy returns
+          \texttt{found = False}.
+    \item Same hidden variable, different graphs, different answers: that
+          is why identification needs the graph. Before the hands-on we
+          assumed no hidden ability (the income graph has no Ability node).
+          If ability acts directly, as on the right, what is left? Next
+          slide.
+  \end{itemize}
+}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% CUT 2026-12-17 (latent variables cut to simplify the talk) from sections/9_identification.tex: see the frame above.
+% what is left when adjustment fails; leads into the front door, ID and sensitivity analysis
+\begin{frame}{When No Adjustment Set Exists}
+\centering
+\begin{tikzpicture}[opt/.style={stage,text width=4.6cm,minimum height=1.25cm}]
+  % the problem: the right-hand graph of "Where the Hidden Cause Sits Decides If Adjustment Works"
+  \draw[panel] (-0.4,-1.0) rectangle (4.6,2.4);
+  \node[var,minimum width=1.3cm] (E) at (0.7,0) {Education};
+  \node[var,minimum width=1.3cm] (I) at (3.5,0) {Income};
+  \node[latvar] (A) at (2.1,1.5) {Ability};
+  \draw[cause] (E) -- (I);
+  \draw[latcause] (A) -- (E); \draw[latcause] (A) -- (I);
+  \pic at ([yshift=0.42cm]A.north) {valve=open};
+  \node[font=\small\bfseries,text=mred] at (2.1,-0.65) {no adjustment set};
+  % the options
+  \node[opt,visible on=<2->] (o1) at (9.2,2.3) {\textbf{A recorded mediator}\\[1pt]front door, ID algorithm};
+  \node[opt,visible on=<3->] (o2) at (9.2,0.7) {\textbf{An instrument}\\[1pt]shifts education, unrelated to ability,\\acts on income only via education};
+  \node[opt,visible on=<4->,draw=mpurp!70,fill=mpurp!6] (o3) at (9.2,-0.9) {\textbf{Sensitivity analysis}\\[1pt]how strong must ability be?};
+  \draw[->,very thick,black!35,visible on=<2->] (4.6,0.7) -- (o1.west);
+  \draw[->,very thick,black!35,visible on=<3->] (4.6,0.7) -- (o2.west);
+  \draw[->,very thick,black!35,visible on=<4->] (4.6,0.7) -- (o3.west);
+\end{tikzpicture}
+\source{Instrument example: D. Card, \emph{Using geographic variation in college proximity to estimate the return to schooling}, 1995.}
+
+\note{
+  \begin{itemize}
+    \item The right-hand graph of the last slide: if ability raises both
+          education and income and nobody recorded it, no adjustment set
+          exists. That is not yet the end. Three ways on.
+    \item A recorded mediator: adjustment is only one way of rewriting the
+          doing question, but not for this graph: here even the ID algorithm
+          proves that no formula exists. A formula needs more recorded
+          structure, such as a mediator that carries the whole effect, as tar
+          does for smoking: then the front door works. Both on the next
+          slide.
+    \item An instrument: something that shifts education, is unrelated to
+          ability, and affects income in no other way. Card used growing up
+          near a college. This needs
+          extra assumptions and a different estimator; we do not cover it
+          today.
+    \item Or we estimate anyway, with \{Age, Sex\} as if ability were
+          absent, and ask how strong the hidden common cause would have to
+          be to change the conclusion: the sensitivity analysis after
+          estimation, at the end of Part 2.
+  \end{itemize}
+}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% CUT 2026-12-17 (latent variables cut to simplify the talk) from sections/9_identification.tex: see the frames above.
+% the front door and the ID algorithm on one slide (merged 2026-12-17): Pearl 2009,
+% Secs. 3.3.2-3.3.3 (hypothetical genotype example); pgmpy dev ID().identify on the two
+% ADMGs returns the front-door formula and False (notebook 06, section 7)
+\begin{frame}{The ID Algorithm: A Formula, or Proof There Is None}
+\centering
+\begin{tikzpicture}[var/.append style={minimum width=1.4cm}]
+  \draw[panel] (0,-0.95) rectangle (5.8,3.05);
+  % the front-door path, drawn before the nodes so that it sits under them but above the panel
+  \draw[line width=4pt,line cap=round,line join=round,opacity=0.35,posgreen,visible on=<2->]
+    (0.9,0.85) -- (2.9,-0.3) -- (4.9,0.85);
+  \node[font=\small\bfseries] at (2.9,2.7) {Smoking: a formula};
+  \node[latvar] (G) at (2.9,1.95) {Genotype};
+  \node[var] (S) at (0.9,0.85) {Smoking};
+  \node[var] (C) at (4.9,0.85) {Cancer};
+  \node[var] (T) at (2.9,-0.3) {Tar};
+  \draw[latcause] (G) -- (S); \draw[latcause] (G) -- (C);
+  \draw[cause] (S) -- (T); \draw[cause] (T) -- (C);
+  \draw[panel] (6.4,-0.95) rectangle (12.2,3.05);
+  \node[font=\small\bfseries] at (9.3,2.7) {Education: none};
+  \node[latvar] (A) at (9.3,1.95) {Ability};
+  \node[var] (E) at (7.3,0.85) {Education};
+  \node[var] (I) at (11.3,0.85) {Income};
+  \draw[latcause] (A) -- (E); \draw[latcause] (A) -- (I);
+  \draw[cause] (E) -- (I);
+  \node[visible on=<4->,font=\small\bfseries,text=mred] at (9.3,-0.3) {\texttt{ID}: no formula exists};
+\end{tikzpicture}
+
+\vspace{1.1em}
+\visible<3->{%
+$P(c \mid \cdo(s)) = \sum_{t} P(t \mid s) \sum_{s'} P(c \mid t, s')\, P(s')$
+\quad{\color{black!55}front door, from \texttt{ID().identify(graph)}}}
+
+\vspace{1.4em}
+\visible<5->{\takeaway{ID returns a formula whenever one exists, and proves it otherwise}}
+\source{J. Pearl, \emph{Causality}, 2nd ed., 2009, Secs.\ 3.3.2--3.3.3 (the genotype theory, a hypothetical example); ID: Shpitser \& Pearl, AAAI 2006.}
+
+\note{
+  \begin{itemize}
+    \item Left, Fisher's objection again: a genotype that causes both
+          smoking and cancer, never measured. Every back door runs through
+          it, so no adjustment set exists.
+    \item Overlay 2, Pearl's front door: suppose smoking affects cancer only
+          through tar deposits (the green path), and the genotype does not
+          affect tar directly. Then chain two identified pieces: the effect
+          of smoking on tar (no back door), and the effect of tar on cancer
+          (its back door through smoking is shut by adjusting for smoking).
+    \item Overlay 3, the formula multiplies the two. pgmpy's \texttt{ID}
+          returns it from the graph, written as an ADMG (a hidden common
+          cause as a bidirected edge \texttt{<>}); \texttt{Frontdoor} finds
+          \{Tar\} directly. The assumptions are strong and rarely hold
+          exactly; the example is Pearl's illustration, not a real analysis.
+    \item Overlay 4, right: education with ability acting directly. \texttt{ID}
+          returns \texttt{False}: no formula exists, whatever data we collect
+          on these variables.
+    \item Overlay 5. Adjustment and the front door are special cases. The ID
+          algorithm (Shpitser and Pearl 2006, built on the do-calculus) is
+          complete for nonparametric identification: whenever the effect can
+          be computed from observed data without functional-form
+          assumptions, it returns the formula; otherwise it proves that it
+          cannot. \texttt{ID} is in pgmpy's development branch and ships with
+          the next release; the code is in notebook 06, section 7.
+    \item When an effect is identifiable, identification hands us a formula.
+          Turning a formula into a number is the next section.
+  \end{itemize}
+}
+\end{frame}

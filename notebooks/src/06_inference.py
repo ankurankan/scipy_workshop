@@ -408,8 +408,7 @@ CELLS = [
         So far every cause was recorded: the income graph has no node for ability.
         Mark a cause that was never recorded as `latents`, and pgmpy looks for
         adjustment sets among the recorded variables only. Two versions of a hidden
-        *ability* (illustrative graphs; slide "Where the Hidden Cause Sits Decides If
-        Adjustment Works"):
+        *ability* (illustrative graphs):
     """),
     code('''
         through_test = DAG([("Ability", "Test score"), ("Test score", "Education"),
@@ -459,10 +458,23 @@ CELLS = [
         Adjustment and the front door are special cases. The ID algorithm is
         complete: it returns a formula whenever the effect can be
         computed from the observed variables, and `False` when it cannot. Hidden
-        common causes are written as bidirected edges (`"<>"`) in an ADMG. The code
-        from the slide:
+        common causes are written as bidirected edges (`"<>"`) in an ADMG:
     """),
-    slide("9_", "The ID Algorithm: A Formula, or Proof There Is None"),
+    code('''
+        from pgmpy.base import ADMG
+        from pgmpy.identification import ID
+
+        smoking = ADMG(edge_list=[("Smoking", "Tar", "->"),
+                                  ("Tar", "Cancer", "->"),
+                                  ("Smoking", "Cancer", "<>")],
+                       exposures={"Smoking"}, outcomes={"Cancer"})
+        print(ID().identify(smoking).to_latex())
+
+        ability = ADMG(edge_list=[("Education", "Income", "->"),
+                                  ("Education", "Income", "<>")],
+                       exposures={"Education"}, outcomes={"Income"})
+        print(ID().identify(ability))
+    '''),
     md("""
         For smoking, `ID` returns the front-door formula (the inner `Smoking` is a
         summation index, $s'$ above). For education with ability acting directly, no

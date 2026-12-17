@@ -1,5 +1,5 @@
 % 6_building_the_graph.tex -- Part 1: Building the Causal Model: the graph by hand, and
-% checking it (0:45-1:10). Part 1 opens in 5_three_questions.tex; no \section here. Continues in 7_causal_discovery.tex and 8_fitting_and_simulating.tex.
+% checking it (0:55-1:10). Part 1 opens in 5_three_questions.tex; no \section here. Continues in 7_causal_discovery.tex and 8_fitting_and_simulating.tex.
 % Included from main.tex via \input.
 
 % bridge: the models so far were given; Part 1 builds one: a graph by one of three
@@ -268,18 +268,17 @@ income_graph = DAG([
 \begin{frame}{Hands-On: Building and Checking Graphs}
 \centering
 \handson{03\_building\_the\_graph.ipynb}{
-  \item First: run \S1--3 (they load the data)
-  \item \S4--5: the income graph by hand; its testable claims
-  \item \S6 Income: which of three failed tests is a missing arrow?
-  \item \S7 Marketing: the failing claim and its arrow
+  \item Now (\S1--3): load the three datasets
+  \item Now (\S4--6): income, which failed test is a missing arrow?
+  \item At home (\S7): the marketing graph and its weakest claim
 }
 
 \note{
   \begin{itemize}
-    \item Live (about 20 minutes): two worked examples, income first; the
-          debrief follows on the next two slides, in the same order. Ask
-          the room which failure is a missing arrow before they read the
-          notebook's answer.
+    \item Live (about 10 minutes): the income example. Ask the room which
+          failure is a missing arrow before they read the notebook's answer;
+          the debrief is the next slide. The marketing example (section 7) is
+          for home; the slide after the debrief shows its result.
     \item Income: all three implied independences fail; Age
           $\to$ Occupation is missing; Age--Sex comes from selection;
           Education--Sex is tiny on average, and notebook 05 returns to it.
@@ -295,7 +294,7 @@ income_graph = DAG([
 % debrief of the income example: the rest of the graph-check slide
 \againframe<4->{graphcheck}
 
-% debrief of the marketing example (notebook 03, section 7; numbers from its output).
+% the marketing example (notebook 03, section 7, at home; numbers from its output).
 % The graph Part 2 uses (frames on identification) is a part of this one.
 \begin{frame}{Marketing: The Weakest Claim Points to an Arrow}
 \begin{columns}[c]

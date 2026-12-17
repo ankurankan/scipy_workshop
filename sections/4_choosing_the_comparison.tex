@@ -1,5 +1,5 @@
 % 4_choosing_the_comparison.tex -- Section 2: Answering "What If?" with Causal Graphs,
-% part 2 (0:20-0:45 with part 1). No \section of its own. Included from main.tex via
+% part 2 (0:25-0:50 with part 1). No \section of its own. Included from main.tex via
 % \input.
 % Subsection Chains, Forks and Colliders: One Move, Three Verdicts (Examples 1-3);
 % Chain (Example 2: Berkeley); Fork (Example 1: kidney stones); Collider
@@ -574,22 +574,21 @@
 \handson{02\_what\_if\_causal\_graphs.ipynb}{
   \item Now (\S1): the Berkeley graph's claim
   \item Now (\S2, 3, 5): pgmpy answers Example 1's what-if
-  \item Now (\S8): one rule, three graphs
-  \item At home (\S4, 6, 7, 9, 10): one per slide
+  \item At home (\S4, 6--10): one per slide
 }
 
 \note{
   \begin{itemize}
-    \item Live (about 8 minutes), the first pgmpy calls of the workshop:
+    \item Live (about 5 minutes), the first pgmpy calls of the workshop:
           \S1, \texttt{get\_independencies()} prints the one claim of the
           Berkeley graph; \S5, a do-query on the kidney-stone tables answers
           Example~1 (0.833 open surgery vs.\ 0.779 puncture; pgmpy prints
           a difference of $+0.053$ because the tables are rounded to 3
           decimals, while the exact counts give the slides' 5.4, notebook~01,
-          \S1); \S8,
-          \texttt{is\_dconnected} on the kidney, Berkeley and birth-weight
-          graphs, with and without conditioning on the middle node.
-    \item At home: multiply the kidney-stone tables, run the simulator,
+          \S1).
+    \item At home: \texttt{is\_dconnected} on the kidney, Berkeley and
+          birth-weight graphs, with and without conditioning on the middle
+          node (\S8); multiply the kidney-stone tables, run the simulator,
           truncated factorization by hand, randomized trial in code,
           simulated collider + 1991 birth defects, NHANES hormone therapy
           proxy adjustment vs.\ WHI trial, and Erk $\to$ Akt vs.\ Akt $\to$ Erk

@@ -1,4 +1,4 @@
-% 10_estimation_sensitivity.tex -- Part 2: Inference, estimation and sensitivity (block 2:30-2:50)
+% 10_estimation_sensitivity.tex -- Part 2: Inference, estimation and sensitivity (block 2:35-2:55)
 % Included from main.tex via \input.
 
 \subsection{Estimation}
@@ -136,8 +136,9 @@ P(Income = 1 | do(Education = 13)) = 0.394
           adjustment formula exactly from the fitted tables of Part 1's
           census network: 0.161 for a high-school education, 0.394 for a
           bachelor's degree.
-    \item The simulation of Part 1 approximated the same numbers with a
-          million draws. Every term came from a fitted table, so the answer
+    \item Simulating the intervention with a million draws
+          (\texttt{simulate(do=...)}, notebook 05, section 7) approximates
+          the same numbers: the simulated column. Every term came from a fitted table, so the answer
           trusts all of them. (Part 1's network lacks the arrow Sex $\to$
           Education; adding it changes only education's own table, which
           this query never uses, so the numbers are the same.)
@@ -277,56 +278,6 @@ P(Income = 1 | do(Education = 13)) = 0.394
 
 \subsection{Sensitivity}
 
-% Cornfield's argument: the intuition for sensitivity analysis (moved here from section 4)
-\begin{frame}{How Strong Would the Gene Have to Be?}
-\begin{columns}[c]
-\begin{column}{0.44\textwidth}
-  \centering
-  \begin{tikzpicture}
-    \node[var] (Sm) at (0,0) {Smoking};
-    \node[var] (C) at (3.4,0) {Lung cancer};
-    \node[latvar] (G) at (1.7,1.5) {Gene};
-    \draw[latcause] (G) -- (Sm);
-    \draw[latcause] (G) -- (C);
-    \draw[cause,black!35,dashed] (Sm) -- (C);
-    \node[font=\footnotesize] at (1.7,-0.6) {observed $\mathit{RR} \approx 9$};
-    \node[ann,font=\footnotesize,text=mpurp] at (1.7,-1.4) {gene must be $\geq 9\times$ as\\common in smokers};
-  \end{tikzpicture}
-\end{column}
-\begin{column}{0.52\textwidth}
-  \begin{block}<2->{Cornfield condition}
-    If a binary hidden factor $U$ fully explains an observed relative
-    risk $\mathit{RR} > 1$ of $X$ on $Y$, then
-    \[ \frac{P(U{=}1 \mid X{=}1)}{P(U{=}1 \mid X{=}0)} \;\geq\; \mathit{RR}. \]
-  \end{block}
-\end{column}
-\end{columns}
-
-\vspace{0.6em}
-\visible<3->{\takeaway{The first sensitivity analysis: how strong must a hidden cause be to explain the data away?}}
-\source{J. Cornfield et al., \emph{Smoking and lung cancer: recent evidence and a discussion of some questions}, JNCI 1959.}
-
-\note{
-  \begin{itemize}
-    \item Every estimate so far rests on the graph. What if a common cause
-          is missing from it? Back to the hidden common cause ($\leftrightarrow$)
-          of Example~4 in Section 2, and to Fisher's gene from the front door
-          a few minutes ago: Cornfield and colleagues answered Fisher without measuring
-          any gene. Smokers had about nine times the lung-cancer risk of
-          non-smokers.
-    \item For a hidden factor to explain all of that, it would have to be
-          at least nine times as common among smokers as among non-smokers
-          (and itself strongly linked to cancer). No known factor came close.
-          The observed relative risk is smokers' lung-cancer risk divided by
-          non-smokers'.
-    \item This argument moved the debate from ``there could be a confounder''
-          to ``how strong would it have to be?''. Its risk-ratio version,
-          the E-value (17.5 for $\mathit{RR} = 9$), is section 12 of
-          notebook 06, for later; the regression version is the next slide.
-  \end{itemize}
-}
-\end{frame}
-
 % Cinelli & Hazlett (2020) contour plot: figs/out/17_sensitivity_contours_{1,2}.pdf
 \begin{frame}{Sensitivity Analysis}
 \begin{columns}[c]
@@ -351,7 +302,16 @@ P(Income = 1 | do(Education = 13)) = 0.394
 
 \note{
   \begin{itemize}
-    \item Cinelli and Hazlett (2020) generalize Cornfield's question to linear
+    \item Every estimate so far rests on the graph. What if a common cause
+          is missing from it? The question is old: smokers had about nine
+          times the lung-cancer risk of non-smokers, and Fisher proposed a
+          gene causing both. Cornfield and colleagues (1959) answered without
+          measuring any gene: to explain all of it, the gene would have to be
+          at least nine times as common among smokers. No known factor came
+          close. That moved the debate from ``there could be a confounder''
+          to ``how strong would it have to be?'' (its risk-ratio version, the
+          E-value, is notebook 06, section 12).
+    \item Cinelli and Hazlett (2020) ask Cornfield's question for linear
           regression. Any omitted confounder $Z$ is summarized by two partial
           $R^2$ numbers: how much residual variance of the treatment it
           explains ($R^2_{D \sim Z \mid X}$) and how much residual variance of
@@ -379,15 +339,15 @@ P(Income = 1 | do(Education = 13)) = 0.394
 \begin{frame}{Hands-On: Estimation and Sensitivity}
 \centering
 \handson{06\_inference.ipynb}{
-  \item \S8--10: targeted campaign, five estimators vs.\ the experiment
-  \item \S10--11: education $\to$ income, no ground truth
-  \item \S13: robustness value and benchmarks for both
-  \item Later (\S12): Cornfield's question as an E-value
+  \item Now (\S8--10): five estimators vs.\ the experiment; education
+  \item Now (\S13): robustness value and benchmarks for both
+  \item At home (\S11): the whole curve from the fitted network
+  \item At home (\S12): Cornfield's question as an E-value
 }
 
 \note{
   \begin{itemize}
-    \item Live (about 12 minutes). Experiment 0.061 (95\% CI 0.055--0.066);
+    \item Live (about 8 minutes). Experiment 0.061 (95\% CI 0.055--0.066);
           naive 0.106, regression 0.060, IPW 0.058, g-computation with
           boosting 0.052, double ML 0.060, fitted network 0.057 (8 bins;
           0.051--0.059 for 4 to 32 bins).

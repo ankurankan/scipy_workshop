@@ -349,7 +349,12 @@ CELLS = [
         `simulate(do=...)` cuts the arrows into the intervened variable and runs the
         rest unchanged:
     """),
-    slide("8_", "Simulating an Intervention"),
+    code('''
+        for e in [9, 13]:
+            sim = census_net.simulate(1_000_000, do={"Education": e}, rng=0,
+                                      show_progress=False)
+            print(f"do(Education = {e}): {(sim.Income == 1).mean():.3f}")
+    '''),
     worked(
         """`simulate(evidence=...)` simulates *given* a value instead of
         *setting* it. Simulate people given `Education = 9` and given

@@ -1,9 +1,9 @@
 """Notebook 03 (sections 5 and 6: the opening of Part 1, Building the Causal Model).
 
 Merges the old notebooks 05 (Meet the Data) and 06 (Building and Checking the Graph).
-Sections 1-3 serve the slide "Before the Hands-On: Meet the Data"
-(sections/5_three_questions.tex): the three datasets, one descriptive question each.
-Participants run them before section 4: they load its data.
+Sections 1-3: the three datasets, one descriptive question each (their preview slide,
+"Before the Hands-On: Meet the Data", was cut on 2026-12-17). Participants run them at the
+start of the first hands-on: they load the data of section 4.
 Sections 4-7 follow sections/6_building_the_graph.tex and its hands-on slide "Hands-On:
 Building and Checking Graphs": the income graph by hand (code from the slide), its
 missing arrows as d-separation claims and one CI test ("Missing Arrows Are Testable",

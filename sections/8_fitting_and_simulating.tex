@@ -1,7 +1,7 @@
 % ============================================================ FITTING AND SIMULATING
 % Part 1, last two steps: the graph gets its parameters (pgmpy.parameter_estimator:
-% counting, priors, EM for a hidden variable, a regression per node), and the fitted
-% model is simulated (simulate, with and without do). Numbers: notebook 05 and
+% counting and a regression per node; priors, EM and simulate(do=...) were cut for
+% length on 2026-12-17 and stay in notebook 05), and the fitted model is simulated. Numbers: notebook 05 and
 % docs/superpowers/specs/2026-12-09-spike-results.md. Since 2026-12-16 the discrete
 % examples use the census network (decision B), no longer the kidney stones.
 
@@ -55,49 +55,9 @@ P(Education = 13 | Age = 30-44) = 0.193
     \item \texttt{fit} uses maximum likelihood by default
           (\texttt{DiscreteMLE}). When each row stands for many people (a
           table of counts), pass the counts as \texttt{sample\_weight}.
-  \end{itemize}
-}
-\end{frame}
-
-% priors: shrinkage curve + Adult cell-count breakdown (figs/out/07_sparse_priors_{1,2}.pdf)
-\begin{frame}{Sparse Cells Need a Prior}
-\begin{columns}[c]
-\begin{column}{0.56\textwidth}
-  \centering
-  \only<1>{\includegraphics[width=\linewidth,height=5.90cm,keepaspectratio]{figs/out/07_sparse_priors_1.pdf}}%
-  \only<2->{\includegraphics[width=\linewidth,height=5.90cm,keepaspectratio]{figs/out/07_sparse_priors_2.pdf}}
-\end{column}
-\begin{column}{0.40\textwidth}
-  \begin{itemize}
-    \item Income: 1,792 parent combinations
-    \item 674 empty, 409 with 1--3 people
-    \item<2-> A prior adds pseudo-counts
-    \item<3-> \alert{Too strong (K2):} education 0.048 $\to$ 0.039
-  \end{itemize}
-\end{column}
-\end{columns}
-\source{K2: Cooper \& Herskovits, \emph{Machine Learning} 1992. BDeu: Heckerman, Geiger \& Chickering, \emph{Machine Learning} 1995. Census: UCI Adult.}
-
-\note{
-  \begin{itemize}
-    \item The revised census graph from earlier in Part 1 (with
-          Age $\to$ Occupation added) gives Income four parents: 16 education
-          levels, 14 occupations, 4 age groups, 2 sexes, so 1,792 combinations.
-          With 30,718 complete rows, 674 combinations are empty and 409 rest on
-          1--3 people.
-    \item Counting then gives extreme answers: one woman with education
-          level 1, a clerical job, aged 30--44, not a high earner, and the
-          MLE says no such woman ever earns over \$50K. For empty cells ($0/0$),
-          the MLE is mathematically undefined, so pgmpy defaults them to 0.5.
-    \item A Dirichlet prior adds pseudo-counts to every cell.
-          \texttt{DiscreteBayesianEstimator} offers K2 (one per cell) and
-          BDeu (an equivalent sample size spread over all cells: here 5
-          over 3,584 cells, so it barely moves).
-    \item The cost: K2 pulls every sparse cell toward 1/2 (Income has two
-          values; this one-person cell lands at 1/3), and the effect
-          of education, read off the fitted model (Part 2), drops from
-          0.048 to 0.039 per level. Choose the prior's strength with the
-          data size in mind.
+    \item Parent combinations with few or no people need a prior
+          (pseudo-counts): notebook 05, section 2. A hidden variable can be
+          fitted with EM: section 4.
   \end{itemize}
 }
 \end{frame}
@@ -136,59 +96,13 @@ P(NUF2 | CDK1, TPX2) = N(0.09*CDK1 + 0.152*TPX2 + 0.122; 0.428)
           of TPX2 adds 0.152 to NUF2, with residual standard deviation
           0.428 (note pgmpy prints SD, not variance; single-cell log-counts are
           zero-inflated, so Gaussian noise is an approximation). This graph has TPX2 $\to$ NUF2, an arrow the TPX2 knockdown
-          refuted (``Two Knockdowns Disagree About One Arrow''): PC had to
+          refuted (``Correlated Genes Without a Causal Link''): PC had to
           pick a direction. The regression still describes the unperturbed
           cells; whether its arrows are causal, the last slide of this
           section tests with knockdowns.
     \item Why \texttt{sorted}: PC returns the edges in a different order in
           each Python session, and \texttt{simulate} draws in node order.
           Sorting makes \texttt{rng=0} repeat exactly.
-  \end{itemize}
-}
-\end{frame}
-
-% EM with a hidden variable: the cell-cycle phase behind four mitosis genes,
-% checked against five other G2/M genes it never sees; numbers from notebook 05
-\begin{frame}{EM Can Learn a Hidden Cause}
-\begin{columns}[c]
-\begin{column}{0.44\textwidth}
-  \centering
-  \begin{tikzpicture}[scale=0.95,every node/.style={transform shape}]
-    \node[latvar] (P) at (1.95,1.5) {Phase};
-    \node[var,minimum width=1.0cm] (a) at (0,0) {TPX2};
-    \node[var,minimum width=1.0cm] (b) at (1.3,0) {NUF2};
-    \node[var,minimum width=1.0cm] (c) at (2.6,0) {CDK1};
-    \node[var,minimum width=1.0cm] (d) at (3.9,0) {NDC80};
-    \foreach \x in {a,b,c,d} \draw[latcause] (P) -- (\x);
-    \node[ann,font=\footnotesize] at (1.95,-0.65) {each gene: high or low};
-  \end{tikzpicture}
-\end{column}
-\begin{column}{0.56\textwidth}
-  \centering
-  \visible<2->{\includegraphics[width=\linewidth,height=5.35cm,keepaspectratio]{figs/out/08_em_latent_phase.pdf}}
-\end{column}
-\end{columns}
-\vspace{0.4em}
-\visible<3->{\takeaway{EM recovers a phase it never observed: r = 0.49 with genes it never saw}}
-\source{EM: Dempster, Laird \& Rubin, \emph{JRSS-B} 1977. K562 Perturb-seq: Replogle et al., \emph{Cell} 2022. G2/M genes: Tirosh et al., \emph{Science} 2016.}
-
-\note{
-  \begin{itemize}
-    \item The TPX2--NUF2 fork from the start of Discovery had a hidden common cause, the
-          cell-cycle phase. Here we put it into the model as a latent
-          variable with two states and let Expectation--Maximization
-          (\texttt{DiscreteEM}) learn its table and its effect on four mitosis
-          genes, each split into high and low at its median.
-    \item Why four genes: with only TPX2 and NUF2, a two-state hidden cause
-          is not identifiable (5 parameters, 3 degrees of freedom); three genes
-          suffice for generic identifiability, and four give sharper separation.
-    \item The check uses genes EM never saw: five other G2/M markers
-          (SMC4, TTK, RANGAP1, CKAP5, CENPE). Cells EM calls ``high'' (47\%)
-          score 0.73 on them, against 0.49 for ``low''; r = 0.49 across three
-          random starts (in general EM only guarantees a local optimum).
-    \item pgmpy's EM learns hidden \emph{columns}. Cells missing here and
-          there in an observed column (such as the census's 1,843 unknown
-          occupations) are dropped, not filled in, for now.
   \end{itemize}
 }
 \end{frame}
@@ -277,57 +191,6 @@ Education 13: simulated 0.403, real 0.420
 }
 \end{frame}
 
-% graph surgery by simulation on the census network; output checked by check_snippets.py
-% (namespace fit)
-\begin{frame}[fragile]{Simulating an Intervention}
-\begin{lstlisting}[name=fit]
-for e in [9, 13]:
-    sim = census_net.simulate(1_000_000, do={"Education": e}, rng=0,
-                              show_progress=False)
-    print(f"do(Education = {e}): {(sim.Income == 1).mean():.3f}")
-\end{lstlisting}
-\begin{columns}[c]
-\begin{column}{0.48\textwidth}
-\begin{lstlisting}[style=output]
-do(Education = 9): 0.160
-do(Education = 13): 0.394
-\end{lstlisting}
-\end{column}
-\begin{column}{0.48\textwidth}
-  \centering
-  \begin{tikzpicture}[scale=0.85,every node/.style={transform shape}]
-    \node[var,minimum width=1.2cm] (A) at (0,1.7) {Age};
-    \node[var,minimum width=1.2cm] (S) at (3.6,1.7) {Sex};
-    \node[intvar,minimum width=1.2cm] (E) at (0,0.6) {Education};
-    \node[var,minimum width=1.2cm] (O) at (3.6,0.6) {Occupation};
-    \node[var,minimum width=1.2cm] (I) at (1.8,-0.45) {Income};
-    \draw[cause] (S) -- (O); \draw[cause] (A) -- (O);
-    \draw[cause] (E) -- (O); \draw[cause] (E) -- (I); \draw[cause] (O) -- (I);
-    \draw[cause] (A.west) .. controls (-1.8,1.4) and (-1.8,-0.45) .. (I.west);
-    \draw[cause] (S.east) .. controls (5.4,1.4) and (5.4,-0.45) .. (I.east);
-  \end{tikzpicture}
-\end{column}
-\end{columns}
-
-\vspace{0.6em}
-\visible<2->{\takeaway{\texttt{do} replaces one table; the rest of the model runs unchanged}}
-
-\note{
-  \begin{itemize}
-    \item \texttt{simulate(do=...)} performs the graph surgery of Section 2 on
-          the learned model: education is set for everyone, the arrow from
-          age into education is cut, and the rest of the model runs
-          unchanged.
-    \item Everyone with a high-school education (level 9): 16.0\% earn over
-          \$50K; everyone with a bachelor's (level 13): 39.4\%. Seeing gave
-          16.3\% and 40.3\% (``The Learned Model Is a Simulator''): here the back door through age
-          is weak, so seeing and doing nearly agree. Part~2 gets the exact
-          numbers (0.161 and 0.394) with a do-query, and asks when a
-          difference like this can be trusted.
-  \end{itemize}
-}
-\end{frame}
-
 % the learned K562 network predicts knockdowns; figs/out/10_k562_knockdown_pred_{1,2}.pdf
 \begin{frame}{A Learned Model Is Only as Good as Its Graph}
 \centering
@@ -377,26 +240,26 @@ do(Education = 13): 0.394
 \begin{frame}{Hands-On: Fitting and Simulating}
 \centering
 \handson{05\_fitting\_and\_simulating.ipynb}{
-  \item \S1--2: count the census tables; priors for sparse cells
-  \item \S3, \S5--7: fit the gene network; simulate, with and without do
-  \item \S8: predict knockdowns from the fitted network
-  \item Later (\S4, \S8): EM for a hidden phase; all knockdowns
+  \item Now (\S1): count the census tables
+  \item Now (\S5--6): simulate the census; find the missing arrow
+  \item At home (\S2--4): priors, gene regressions, EM
+  \item At home (\S7--8): simulate with do; predict knockdowns
 }
 
 \note{
   \begin{itemize}
-    \item Live (about 20 minutes). Counting by hand with pandas: 2,359 of
+    \item Live (about 8 minutes). Counting by hand with pandas: 2,359 of
           the 12,198 people aged 30--44 have education 13, 0.193, the table
-          entry. A stronger BDeu prior: equivalent sample size 500 gives
-          the one-person cell 0.109 and the effect 0.046; 5,000 gives 0.368
-          and 0.035.
-    \item Simulating given education: 0.163 vs.\ 0.404 (seeing); setting it:
-          0.160 vs.\ 0.394 (doing).
-    \item RPS19 has no children in the learned graph, so the fitted model
-          predicts no change; the knockdown cells show every ribosomal gene
-          dropping.
-    \item At home: EM finds the same phase from every start (r = 0.49);
-          all ribosomal knockdowns at once (end of \S8).
+          entry. A million simulated people: 0.163 of high-school graduates
+          earn over \$50K, as in the census; at levels 15--16 the model falls
+          short, and Sex $\to$ Education closes the gap.
+    \item At home: sparse cells and priors (BDeu with equivalent sample size
+          500 gives the one-person cell 0.109 and the effect 0.046; 5,000
+          gives 0.368 and 0.035); the gene network as regressions; EM finds
+          the same hidden phase from every start (r = 0.49); simulating with
+          \texttt{do}, 0.160 vs.\ 0.394; and the knockdown predictions:
+          RPS19 has no children in the learned graph, so the fitted model
+          predicts no change, yet every ribosomal gene drops.
   \end{itemize}
 }
 \end{frame}

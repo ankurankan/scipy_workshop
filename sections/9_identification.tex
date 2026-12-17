@@ -1,11 +1,12 @@
-% 9_identification.tex -- Part 2: Inference, identification (block 2:00-2:30)
+% 9_identification.tex -- Part 2: Inference, identification (block 2:10-2:35)
 % Included from main.tex via \input.
 % Why identification is needed (seeing data, doing question), what it is, the
-% adjustment idea on the census (seeing vs. doing for education); with everything observed it is easy,
-% hidden variables make it a question; then the rules, the two datasets, and
-% the hands-on; after it, what to do when no adjustment set exists (front
-% door, ID), which leads into estimation and sensitivity. Identification from
-% a learned graph is in appendix/backup_slides.tex.
+% adjustment idea on the census (seeing vs. doing for education); with everything observed,
+% adjust for the parents; then the back-door rules, the two datasets, and the hands-on.
+% Hidden causes are assumed away here and bounded by the sensitivity analysis; the slides
+% on what to do when no adjustment set exists (front door, ID) were cut on 2026-12-17
+% (cut_for_length.tex; notebook 06, section 7). Identification from a learned graph is
+% in appendix/backup_slides.tex.
 % Numbers for marketing and income come from notebooks/src/06_inference.py.
 
 \section{Part 2: Inference}
@@ -26,7 +27,7 @@
   \begin{scope}[visible on=<2->]
     \node[latvar,minimum width=1.2cm] (Ab) at (0,-1.6) {Ability};
     \draw[latcause] (Ab) -- (E); \draw[latcause] (Ab) -- (I);
-    \node[ann,font=\footnotesize,text=mpurp,anchor=west] at (0.75,-1.6) {not recorded: no table to fit};
+    \node[ann,font=\footnotesize,text=mpurp,anchor=west] at (0.75,-1.6) {not recorded: assumed away, then bounded};
   \end{scope}
   \node[cond,visible on=<2->] at (6.2,1.2)
     {\textbf{answerable from what we recorded?}\\[1pt]$\rightarrow$ \textcolor{mblue}{2. identification}};
@@ -39,9 +40,9 @@
 
 \note{
   \begin{itemize}
-    \item Welcome back. Part 1 ended with a fitted model that answers
-          what-if questions: simulating do(Education) on the census network
-          gave 0.160 for level 9 and 0.394 for level 13. Because
+    \item Welcome back. Part 1 ended with a fitted model that simulates
+          the census; with \texttt{do} it also answers what-if questions
+          (notebook 05, section 7). Because
           the learned Biology gene graph failed the knockdown check, Part 2
           carries Marketing and Income forward.
     \item The strip: answering a what-if question takes three steps. Part 1
@@ -54,11 +55,11 @@
           drives both education and income. The census has no ability column,
           so the model has no table for it; the fitted network silently
           assumes it does not exist. Second, that every table is right.
-    \item Identification checks the first, from the graph alone: given the
-          graph, including the causes we never recorded, can the recorded
-          variables answer the question, and by which formula? It takes the
-          graph as given; a common cause the graph leaves out is the job of
-          sensitivity analysis (step 3). Estimation handles the second: use
+    \item Identification checks the first, from the graph alone: can the
+          recorded variables answer the question, and by which formula? It
+          takes the graph as given. We assume ability away, as the census
+          graph does, and at the end of Part 2 a sensitivity analysis asks
+          how strong it would have to be to change the answer. Estimation handles the second: use
           the whole fitted model, or estimate only the terms the formula
           needs.
     \item The running question: how much would income change if we changed
@@ -235,7 +236,8 @@
     \item So with everything observed there is nothing left to identify;
           the question is which set to use. The parents are one valid set,
           not the only one: which recorded variables may we use, and which
-          not? (Parents that are never recorded come after the hands-on.)
+          not? (A parent that is never recorded, such as ability: the
+          sensitivity analysis at the end of Part 2.)
   \end{itemize}
 }
 \end{frame}
@@ -353,10 +355,10 @@
           occupation). Conditioning on both shuts every one, so
           $Z = \{\text{Age}, \text{Sex}\}$. Occupation is a descendant of
           education: never in $Z$. The causal paths (green) stay open.
-    \item Adjustment covers most practical cases, so we stay with it for
-          the two datasets and the hands-on. What to do when no such set
-          exists (the front door, the general ID algorithm) comes after the
-          hands-on.
+    \item Adjustment covers most practical cases, and it is the only
+          identification strategy we use today. When no adjustment set
+          exists, pgmpy's \texttt{Frontdoor} and \texttt{ID} go further
+          (notebook 06, section 7).
   \end{itemize}
 }
 \end{frame}
@@ -412,7 +414,8 @@ print([s.get_role("adjustment") for s in sets])
           after education.
     \item Valid under this graph, which has no node for ability: \{Age,
           Sex\} assumes no hidden common cause of education and income.
-          After the hands-on we add one and see what is left.
+          The sensitivity analysis at the end of Part 2 asks how strong one
+          would have to be to matter.
   \end{itemize}
 }
 \end{frame}
@@ -559,8 +562,8 @@ print([s.get_role("adjustment") for s in sets])
           gives 0.034, 38\% below the valid estimate.
     \item Overlay 3: ``valid'' means valid under this graph, which has no
           hidden common cause. If ability raises both education and income,
-          no recorded set is valid (after the hands-on), and the sensitivity
-          analysis asks how strong it would have to be to matter.
+          no recorded set is valid; the sensitivity analysis at the end of
+          Part 2 asks how strong it would have to be to matter.
   \end{itemize}
 }
 \end{frame}
@@ -569,17 +572,17 @@ print([s.get_role("adjustment") for s in sets])
 \begin{frame}{Hands-On: Identification}
 \centering
 \handson{06\_inference.ipynb}{
-  \item \S1--4: back-door paths; \texttt{Adjustment} finds the sets
-  \item \S5: targeted campaign, adjust for past spending and recency
-  \item \S5--6: bad controls, visit (for purchases) and occupation
-  \item Later (\S7): front door and ID when no set exists
+  \item Now (\S1--4): back-door paths; \texttt{Adjustment} finds the sets
+  \item Now (\S5): the targeted campaign, naive vs.\ adjusted
+  \item At home (\S5--6): bad controls, visit and occupation
 }
 
 \note{
   \begin{itemize}
-    \item Live (about 15 minutes). Targeted subsample: naive 0.106,
+    \item Live (about 8 minutes). Targeted subsample: naive 0.106,
           adjusted for \{past spending, recency\} 0.060, experiment 0.061.
-    \item Purchases: adjusted 0.0036, adding the mediator \emph{visit}
+    \item At home, the bad controls of ``Income: Good and Bad Controls''.
+          Purchases: adjusted 0.0036, adding the mediator \emph{visit}
           gives $-0.0003$ (experiment 0.0050).
     \item Education $\to$ income: the valid set \{Age, Sex\} gives 0.054
           (\{Age\} alone, not valid, also 0.054); adding occupation 0.038;
@@ -588,196 +591,3 @@ print([s.get_role("adjustment") for s in sets])
 }
 \end{frame}
 
-% ============================================================ beyond adjustment (after the hands-on; skip first if time is short)
-
-% latent DAGs; Adjustment(variant="all") on pgmpy dev: [['Test score']] and found = False
-\begin{frame}{Where the Hidden Cause Sits Decides If Adjustment Works}
-\centering
-\begin{tikzpicture}[var/.append style={minimum width=1.4cm}]
-  \draw[panel] (0,-1.0) rectangle (5.8,3.2);
-  \node[font=\small\bfseries] at (2.9,2.85) {Ability acts through a test};
-  \node[latvar] (U1) at (2.9,2.1) {Ability};
-  \node[var,alt=<2->{obsvar}{}] (Z1) at (0.9,1.2) {Test score};
-  \node[var] (X1) at (0.9,0.0) {Education};
-  \node[var] (Y1) at (4.9,0.0) {Income};
-  \draw[latcause] (U1) -- (Z1); \draw[latcause] (U1) -- (Y1);
-  \draw[cause] (Z1) -- (X1); \draw[cause] (X1) -- (Y1);
-  \node[visible on=<2->,font=\small\bfseries,text=posgreen] at (2.9,-0.65) {adjust for test score};
-  \draw[panel] (6.4,-1.0) rectangle (12.2,3.2);
-  \node[font=\small\bfseries] at (9.3,2.85) {Ability acts directly};
-  \node[latvar] (U2) at (9.3,2.1) {Ability};
-  \node[var] (X2) at (7.3,0.0) {Education};
-  \node[var] (Y2) at (11.3,0.0) {Income};
-  \draw[latcause] (U2) -- (X2); \draw[latcause] (U2) -- (Y2);
-  \draw[cause] (X2) -- (Y2);
-  \node[visible on=<3->,font=\small\bfseries,text=mred] at (9.3,-0.65) {no recorded variable works};
-\end{tikzpicture}
-
-\vspace{1em}
-\visible<4->{\takeaway{Adjustment needs a recorded variable on every back door}}
-
-\note{
-  \begin{itemize}
-    \item Ability is never recorded (dashed, purple). Two illustrative
-          graphs for the same story; where the hidden variable sits is the
-          point.
-    \item Left: suppose admission depends on a test score, and ability
-          affects education only through that score. Education's only
-          parent, the test score, is recorded, so the back-door criterion
-          still works: adjusting for it shuts the back door
-          Education $\leftarrow$ Test score $\leftarrow$ Ability
-          $\rightarrow$ Income. pgmpy, with Ability marked latent, returns
-          \{Test score\}.
-    \item Right: ability is a hidden parent of education. The parents rule
-          cannot be applied, and no other recorded variable lies on the back
-          door: no adjustment set exists; pgmpy returns
-          \texttt{found = False}.
-    \item Same hidden variable, different graphs, different answers: that
-          is why identification needs the graph. Before the hands-on we
-          assumed no hidden ability (the income graph has no Ability node).
-          If ability acts directly, as on the right, what is left? Next
-          slide.
-  \end{itemize}
-}
-\end{frame}
-
-% what is left when adjustment fails; leads into the front door, ID and sensitivity analysis
-\begin{frame}{When No Adjustment Set Exists}
-\centering
-\begin{tikzpicture}[opt/.style={stage,text width=4.6cm,minimum height=1.25cm}]
-  % the problem: the right-hand graph of "Where the Hidden Cause Sits Decides If Adjustment Works"
-  \draw[panel] (-0.4,-1.0) rectangle (4.6,2.4);
-  \node[var,minimum width=1.3cm] (E) at (0.7,0) {Education};
-  \node[var,minimum width=1.3cm] (I) at (3.5,0) {Income};
-  \node[latvar] (A) at (2.1,1.5) {Ability};
-  \draw[cause] (E) -- (I);
-  \draw[latcause] (A) -- (E); \draw[latcause] (A) -- (I);
-  \pic at ([yshift=0.42cm]A.north) {valve=open};
-  \node[font=\small\bfseries,text=mred] at (2.1,-0.65) {no adjustment set};
-  % the options
-  \node[opt,visible on=<2->] (o1) at (9.2,2.3) {\textbf{A recorded mediator}\\[1pt]front door, ID algorithm};
-  \node[opt,visible on=<3->] (o2) at (9.2,0.7) {\textbf{An instrument}\\[1pt]shifts education, unrelated to ability,\\acts on income only via education};
-  \node[opt,visible on=<4->,draw=mpurp!70,fill=mpurp!6] (o3) at (9.2,-0.9) {\textbf{Sensitivity analysis}\\[1pt]how strong must ability be?};
-  \draw[->,very thick,black!35,visible on=<2->] (4.6,0.7) -- (o1.west);
-  \draw[->,very thick,black!35,visible on=<3->] (4.6,0.7) -- (o2.west);
-  \draw[->,very thick,black!35,visible on=<4->] (4.6,0.7) -- (o3.west);
-\end{tikzpicture}
-\source{Instrument example: D. Card, \emph{Using geographic variation in college proximity to estimate the return to schooling}, 1995.}
-
-\note{
-  \begin{itemize}
-    \item The right-hand graph of the last slide: if ability raises both
-          education and income and nobody recorded it, no adjustment set
-          exists. That is not yet the end. Three ways on.
-    \item A recorded mediator: adjustment is only one way of rewriting the
-          doing question, but not for this graph: here even the ID algorithm
-          proves that no formula exists (two slides on). A formula needs more
-          recorded structure, such as a mediator that carries the whole
-          effect, as tar does for smoking: then the front door works (next
-          slide).
-    \item An instrument: something that shifts education, is unrelated to
-          ability, and affects income in no other way. Card used growing up
-          near a college. This needs
-          extra assumptions and a different estimator; we do not cover it
-          today.
-    \item Or we estimate anyway, with \{Age, Sex\} as if ability were
-          absent, and ask how strong the hidden common cause would have to
-          be to change the conclusion: the sensitivity analysis after
-          estimation, at the end of Part 2.
-  \end{itemize}
-}
-\end{frame}
-
-% Pearl 2009, Secs. 3.3.2-3.3.3 (hypothetical example); pgmpy Frontdoor on the latent DAG returns ['Tar']
-\begin{frame}{The Front Door: Identification Without Adjustment}
-\begin{columns}[c]
-\begin{column}{0.44\textwidth}
-  \centering
-  \begin{tikzpicture}[var/.append style={minimum width=1.4cm}]
-    \node[latvar] (G) at (1.9,1.5) {Genotype};
-    \node[var] (S) at (0,0) {Smoking};
-    \node[var] (T) at (1.9,-1.2) {Tar};
-    \node[var] (C) at (3.8,0) {Cancer};
-    \begin{scope}[on background layer]
-      \draw[line width=4pt,line cap=round,line join=round,opacity=0.35,posgreen,visible on=<2->]
-        (S.center) -- (T.center) -- (C.center);
-    \end{scope}
-    \draw[latcause] (G) -- (S); \draw[latcause] (G) -- (C);
-    \draw[cause] (S) -- (T); \draw[cause] (T) -- (C);
-  \end{tikzpicture}
-\end{column}
-\begin{column}{0.54\textwidth}
-  \begin{itemize}
-    \item No set shuts Smoking $\leftarrow$ Genotype $\rightarrow$ Cancer
-    \item<2-> But the effect passes only through tar
-    \item<2-> And nothing hidden touches tar
-  \end{itemize}
-  \begin{block}<3->{Front-door adjustment}
-    \[ P(c \mid \cdo(s)) = \sum_{t} P(t \mid s) \sum_{s'} P(c \mid t, s')\, P(s') \]
-  \end{block}
-\end{column}
-\end{columns}
-\source{J. Pearl, \emph{Causality}, 2nd ed., 2009, Secs.\ 3.3.2--3.3.3 (the genotype theory, a hypothetical example).}
-
-\note{
-  \begin{itemize}
-    \item Fisher's objection again: a genotype that causes both smoking and
-          cancer, never measured. Every back door runs through it, so no
-          adjustment set exists.
-    \item Overlay 2, Pearl's front door: suppose smoking affects cancer only
-          through tar deposits (the green path), and the genotype does not
-          affect tar directly. Then chain
-          two identified pieces: the effect of smoking on tar (no back door),
-          and the effect of tar on cancer (its back door through smoking is
-          shut by adjusting for smoking).
-    \item The formula multiplies the two. pgmpy's \texttt{Frontdoor} finds
-          \{Tar\} from the graph with Genotype marked latent.
-    \item Caveat: the assumptions are strong and rarely hold exactly; the
-          example is Pearl's illustration, not a real analysis.
-  \end{itemize}
-}
-\end{frame}
-
-% pgmpy dev: ID algorithm on an ADMG (<> = hidden common cause); output checked by check_snippets.py
-\begin{frame}[fragile]{The ID Algorithm: A Formula, or Proof There Is None}
-\begin{lstlisting}[name=idalg]
-from pgmpy.base import ADMG
-from pgmpy.identification import ID
-
-smoking = ADMG(edge_list=[("Smoking", "Tar", "->"),
-                          ("Tar", "Cancer", "->"),
-                          ("Smoking", "Cancer", "<>")],
-               exposures={"Smoking"}, outcomes={"Cancer"})
-print(ID().identify(smoking).to_latex())
-
-ability = ADMG(edge_list=[("Education", "Income", "->"),
-                          ("Education", "Income", "<>")],
-               exposures={"Education"}, outcomes={"Income"})
-print(ID().identify(ability))
-\end{lstlisting}
-\begin{lstlisting}[style=output,basicstyle=\ttfamily\scriptsize]
-\sum_{Tar} P(Tar \mid Smoking) \left[ \sum_{Smoking} P(Smoking) P(Cancer \mid Smoking, Tar) \right]
-False
-\end{lstlisting}
-
-\note{
-  \begin{itemize}
-    \item Adjustment and the front door are special cases. The ID algorithm
-          (Shpitser and Pearl 2006, built on the do-calculus) is complete for
-          nonparametric identification: whenever the effect can be computed
-          from observed data without functional-form assumptions, it returns
-          the formula; otherwise it proves that it cannot.
-    \item An ADMG (acyclic directed mixed graph) writes a hidden common cause
-          as a bidirected edge \texttt{<>} instead of drawing the hidden node.
-    \item Smoking: it returns the front-door formula of the previous slide
-          (the inner \texttt{Smoking} is a summation index $s'$, not the
-          exposure value).
-          Education with ability acting directly: \texttt{False}, no formula
-          exists, whatever data we collect on these variables.
-    \item \texttt{ID} is in pgmpy's development branch; it ships with the
-          next release.
-    \item When an effect is identifiable, identification hands us a formula.
-          Turning a formula into a number is the next section.
-  \end{itemize}
-}
-\end{frame}

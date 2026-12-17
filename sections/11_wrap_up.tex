@@ -1,4 +1,4 @@
-% 11_wrap_up.tex -- Wrap-up (block 2:50-3:00); unnumbered, not in the outline
+% 11_wrap_up.tex -- Wrap-up (block 2:55-3:05); unnumbered, not in the outline
 % Included from main.tex via \input.
 
 \section*{Wrap-up}
@@ -70,47 +70,6 @@
 }
 \end{frame}
 
-% recap: the workflow on each dataset (numbers from notebooks 03-06)
-\begin{frame}{Three Steps, Three Datasets}
-\centering
-\workflowstrip{0}
-
-\vspace{1.2em}
-\begin{tabular}{@{}llll@{}}
-  & \textbf{1. Model} & \textbf{2. Identification} & \textbf{3. Estimation} \\ \hline
-  \onslide<2->{Marketing & one arrow added & spending, recency & 0.060, network 0.057 (truth 0.061)} \\
-  \onslide<3->{Income & \begin{tabular}[t]{@{}l@{}}Age $\to$ Occupation\\Sex $\to$ Education\end{tabular} & age, sex & 0.054 per level, robustness 0.30} \\
-  \onslide<4->{Biology & hidden cell cycle & none: graph failed & \begin{tabular}[t]{@{}l@{}}knockdowns: PC 40\%, correlation 53\%\\validate with interventions\end{tabular}}
-\end{tabular}
-
-\note{
-  \begin{itemize}
-    \item The same three steps on every dataset.
-    \item Marketing: one test of the hand-drawn graph was borderline
-          ($p = 0.011$), and one arrow fixed it; adjusting for past spending and recency recovered the
-          experiment's effect from targeted data (0.060 vs.\ 0.061); querying
-          the fitted network gives 0.057.
-    \item Income: checking the graph added Age $\to$ Occupation, simulating
-          it added Sex $\to$ Education; adjust for age and sex; under
-          the graph, one more education level raises the chance of earning over
-          \$50K by 5.4 points. To explain it away, a hidden cause would have to
-          explain 30\% of the residual variance of both education and income
-          (robustness value 0.30). The fitted census network gives the whole
-          curve: almost flat before high school, steep after (the same with
-          or without Sex $\to$ Education).
-    \item Biology: the graph had to be learned, and a hidden common cause (the
-          cell cycle) misled discovery; the knockdowns confirmed 40\% of the
-          PC graph's predicted responses, and plain correlation did better
-          (53\%). With the graph failing that check, we did not go on to
-          identification. Fitted as a linear Gaussian network, it predicted
-          only 30 of 65 clear responses among ribosomal genes: a fitted
-          model inherits its graph's mistakes. The lesson: validate with
-          interventions; neither learned graph predicts the cell-cycle
-          knockdowns (PC: 0 of 32).
-  \end{itemize}
-}
-\end{frame}
-
 
 % the classes used today, under the step they serve (names from notebooks 03-06)
 \begin{frame}{The Three Steps in pgmpy}
@@ -123,8 +82,8 @@
   \node[wf,right=of w2] (w3) {\textbf{3. Estimation}\\[1pt]a number, and how robust};
   \draw[->,very thick,black!30] (w1) -- (w2);
   \draw[->,very thick,black!30] (w2) -- (w3);
-  \node[cls] at ([yshift=-0.3cm]w1.south) {DAG, ADMG\\PC, HillClimbSearch\\ExpertKnowledge\\ImpliedCIs, FisherC\\.fit(), .simulate(do=)};
-  \node[cls,visible on=<2->] at ([yshift=-0.3cm]w2.south) {Adjustment\\Frontdoor\\ID};
+  \node[cls] at ([yshift=-0.3cm]w1.south) {DAG\\PC, HillClimbSearch\\ExpertKnowledge\\ImpliedCIs, FisherC\\.fit(), .simulate(do=)};
+  \node[cls,visible on=<2->] at ([yshift=-0.3cm]w2.south) {Adjustment\\{\rmfamily\color{black!55}valid adjustment sets}};
   \node[cls,visible on=<3->] at ([yshift=-0.3cm]w3.south) {CausalInference\\DoubleMLRegressor\\{\rmfamily\color{black!55}sensitivity: by hand}};
 \end{tikzpicture}
 
@@ -133,17 +92,19 @@
 
 \note{
   \begin{itemize}
-    \item A map of the tools, in the order of the workflow.
-    \item Step 1, the causal model: \texttt{DAG} (or \texttt{ADMG} with
-          hidden causes) for a graph drawn by hand; \texttt{PC} and
+    \item Each answer came from the same three steps: build the causal
+          model, identify, estimate. A map of the tools, in that order.
+    \item Step 1, the causal model: \texttt{DAG} for a graph drawn by
+          hand; \texttt{PC} and
           \texttt{HillClimbSearch}, with \texttt{ExpertKnowledge} or
           \texttt{ExpertInLoop}, to learn one; \texttt{ImpliedCIs} and
           \texttt{FisherC} to check it; then a Bayesian network's
           \texttt{.fit()} for the parameters and \texttt{.simulate(do=...)}
           to ask what-if questions.
-    \item Overlay 2, identification: \texttt{Adjustment} (back-door sets),
-          \texttt{Frontdoor}, and \texttt{ID} for any graph with hidden
-          causes. Each returns the formula, or says none exists.
+    \item Overlay 2, identification: \texttt{Adjustment} finds and checks
+          back-door sets. With hidden causes in the graph (an \texttt{ADMG}),
+          \texttt{Frontdoor} and \texttt{ID} go further: notebook 06,
+          section 7.
     \item Overlay 3, estimation: \texttt{CausalInference.query(do=...)} on
           the fitted network, or scikit-learn-style regressors that take the
           adjustment set (\texttt{NaiveAdjustmentRegressor},

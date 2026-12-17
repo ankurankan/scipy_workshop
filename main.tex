@@ -315,14 +315,15 @@
 % #1 = section to highlight (0: none). Rows must match the \section titles.
 \newcommand{\workshopschedule}[1]{%
   \begin{tikzpicture}[x=0.04cm,y=0.6cm]
-    % 2026-12-11: section 2 grew from 20 to 25 minutes (reworked around what a graph
-    % can do); later rows shift by 5 until the compression round takes it back.
-    % The time ranges in the section files' header comments are not updated.
-    \foreach \a/\b/\l/\s [count=\i] in {0/20/{When Prediction Misleads}/1,
-                                        20/45/{Answering ``What If?'' with Causal Graphs}/2,
-                                        45/110/{Part 1: Building the Causal Model}/3,
-                                        110/125/{Break}/-1,
-                                        125/175/{Part 2: Inference}/4,
+    % 2026-12-17 (timing round): rows follow the speaker-script estimate after the cuts
+    % (speaker_script.md: Section 1 with the opening 23 min, Section 2 26, Part 1 65,
+    % Part 2 42, wrap-up 7; 178 in all, after the latent-variable slides were cut),
+    % rounded to 5 minutes. The section files' header comments use the same times.
+    \foreach \a/\b/\l/\s [count=\i] in {0/25/{When Prediction Misleads}/1,
+                                        25/50/{Answering ``What If?'' with Causal Graphs}/2,
+                                        50/115/{Part 1: Building the Causal Model}/3,
+                                        115/130/{Break}/-1,
+                                        130/175/{Part 2: Inference}/4,
                                         175/185/{Wrap-up}/0} {
       \ifnum\s=-1 \def\tc{black!40}\def\bc{black!12}%
       \else\ifnum#1=0 \def\tc{black}\def\bc{black!45}%

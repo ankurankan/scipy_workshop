@@ -255,8 +255,7 @@ CELLS = [
         Only the collider can be told apart, so PC orients the colliders and what
         follows from them, and leaves the rest undirected: the 9 undirected edges of
         the gene network. The remaining directions need knowledge or interventions.
-        On real data discovery is harder still (slide "Discovery Is Hard on Real
-        Data"): weak dependences mislead the tests, and benchmarks on simulated data
+        On real data discovery is harder still: weak dependences mislead the tests, and benchmarks on simulated data
         overstate accuracy. Data alone rarely settle the graph: add what you know.
     """),
 
@@ -463,8 +462,7 @@ CELLS = [
     md("""
         **A language model as the expert** *(optional: needs `pip install litellm` and
         an API key)*. pgmpy's `LLMPairwise` asks a language model, through LiteLLM,
-        which of two variables causes the other (slide "A Language Model as the
-        Expert"). It sees only the names and the descriptions below, never the data,
+        which of two variables causes the other. It sees only the names and the descriptions below, never the data,
         and it always picks a direction: it cannot answer "don't know". Set
         `USE_LLM = True` with `litellm` installed and a provider key (for the default
         model, `GEMINI_API_KEY`; see the LiteLLM documentation for others), then
@@ -489,7 +487,7 @@ CELLS = [
     worked(
         """Make the expert give one wrong answer: income causes
         marriage (`("Income", "Married")`). Does the loop object? Which other
-        arrows change? (slide "One Wrong Answer Changes the Graph")""",
+        arrows change?""",
         '''
         wrong = [("Income", "Married")]
         wrong_graph = expert_in_loop(TimeOrderExpert(wrong=wrong))
@@ -511,8 +509,8 @@ CELLS = [
         ## 6. A hidden common cause: TPX2 and NUF2
 
         Section 0 found TPX2 and NUF2 correlated in the control cells, yet
-        silencing either one leaves the other unchanged (slide "Two Knockdowns
-        Disagree About One Arrow"). Both are mitotic genes: they rise and fall with
+        silencing either one leaves the other unchanged (slide "Correlated Genes
+        Without a Causal Link"). Both are mitotic genes: they rise and fall with
         the phase of the cell cycle, which nobody measured. Treat each knockdown as a context variable, as in JCI, and
         look at four independences. (`../appendix/07_gene_knockdowns.ipynb` works
         through this pair with the knockdowns in more detail.)
@@ -560,8 +558,8 @@ CELLS = [
         knockdown.)"""),
     md("""
         A hidden common cause fits all four tests: TPX2 ← cell-cycle phase → NUF2.
-        PC assumes every common cause is measured. **FCI** (Fast Causal Inference;
-        slide "FCI: Discovery That Allows Hidden Causes") does not: its output marks
+        PC assumes every common cause is measured. **FCI** (Fast Causal Inference)
+        does not: its output marks
         each edge end with what the data can say, and on these data (with randomized
         exogenous knockdowns) it would report TPX2 ↔ NUF2, "a hidden common cause, no
         effect either way", alongside the design edge between the two knockdown flags.
@@ -571,8 +569,8 @@ CELLS = [
     md("""
         ## 7. Validating the learned graph
 
-        Where a graph came from does not change how we check it (slide "The Same
-        Checks for Any Graph"). Against data: the independences it implies, all at
+        Where a graph came from does not change how we check it (slide "Scores Can
+        Disagree with Interventions"). Against data: the independences it implies, all at
         once with Fisher's C, and its score on held-out data. Notebook 03 ran these
         checks on the hand-drawn income graph (three implied independences fail, and
         Age → Occupation is missing). Here we check the learned gene network, next to
@@ -690,8 +688,8 @@ CELLS = [
         ## 8. With a reference graph: the Sachs proteins
 
         When a trusted reference graph exists (a simulation, or here the Sachs
-        consensus), compare edges as well (a note of the slide "The Same Checks for
-        Any Graph"): the structural Hamming distance (SHD: edge insertions,
+        consensus), compare edges as well (a note of the slide "Scores Can Disagree
+        with Interventions"): the structural Hamming distance (SHD: edge insertions,
         deletions and reversals) and confusion matrices for adjacencies and
         orientations. Every pgmpy discovery estimator has both kinds of check:
         `.score(true_graph=...)` against a reference graph and `.score(X=...)`
