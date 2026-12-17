@@ -14,11 +14,11 @@ ABOUT = """
 The five studies of Section 1. Each predictive model answers a **predictive
 question** accurately; the decision we wanted needs a **causal question**:
 
-1. **Kidney stones**: whose treatment worked? vs. what if we assign A or B?
-2. **Berkeley admissions**: are women admitted less? vs. direct, or via department?
+1. **Kidney stones**: did puncture succeed more? vs. should we switch patients to puncture?
+2. **Berkeley admissions**: are women admitted less? vs. do the panels discriminate against women?
 3. **Birth weight**: which small babies died? vs. does smoking harm babies?
-4. **Hormone therapy**: do users die less? vs. would prescribing hormones help?
-5. **Signalling proteins**: which protein predicts Erk? vs. which protein controls it?
+4. **Hormone therapy**: do users die less? vs. will prescribing hormones protect women?
+5. **Signalling proteins**: which protein predicts Erk? vs. will inhibiting Akt lower Erk?
 
 In the session (about 3 minutes): the environment check (section 0) and kidney
 stones (section 1). Sections 2-5 are for after the session (about 15 minutes).
@@ -58,7 +58,7 @@ CELLS = [
     '''),
 
     md("""
-        ## 1. Should we choose puncture over open surgery? *(in the session, 3 min)*
+        ## 1. Should we switch patients to puncture? *(in the session, 3 min)*
 
         700 kidney-stone patients treated with either open surgery (`treatment = A`,
         350 patients) or percutaneous nephrolithotomy, a small-puncture procedure
@@ -134,7 +134,7 @@ CELLS = [
         *creates* the wrong sign instead."""),
 
     md("""
-        ## 2. Was Berkeley biased against women? *(after the session)*
+        ## 2. Do admissions panels discriminate against women? *(after the session)*
 
         UC Berkeley graduate admissions, fall 1973, six largest departments: 4,526
         applicants (Bickel, Hammel and O'Connell, *Science* 1975; table as in
@@ -175,7 +175,7 @@ CELLS = [
         admission gap (`-14.2 pp`). Worked analysis: `../appendix/03_berkeley_admissions.ipynb`."""),
 
     md("""
-        ## 3. Does smoking protect low-weight babies? *(after the session)*
+        ## 3. Does smoking harm babies? *(after the session)*
 
         The 3.0 million US births of 1991 with the mother's smoking recorded (NCHS
         linked birth/infant death file, via NBER), as counts by smoking, low birth
@@ -208,7 +208,7 @@ CELLS = [
         *collider*."""),
 
     md("""
-        ## 4. Does hormone therapy protect women? *(after the session)*
+        ## 4. Will prescribing hormones protect women? *(after the session)*
 
         1,017 women aged 50–79 from NHANES 1999–2002, linked to 15-year
         mortality (`../data/hormone_therapy.csv`). The model adjusts for age and 8

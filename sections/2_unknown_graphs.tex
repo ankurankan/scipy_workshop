@@ -6,7 +6,7 @@
 
 
 % after the five examples: the question each model answered vs. the one we asked
-\begin{frame}{Predictive vs.\ Causal Questions}
+\begin{frame}{Each Model Answered a Different Question}
 \centering
 \renewcommand{\arraystretch}{1.5}
 \begin{tabular}{@{}lll@{}}
@@ -14,7 +14,7 @@
   & {\color{black!55}\textbf{Prediction}} & \uncover<2->{\textbf{Causal}} \\
   & {\color{black!55}(the model answered)} & \uncover<2->{(we asked)} \\
   \midrule
-  Kidney stones & {\color{black!55}Whose treatment worked?} & \uncover<2->{Should we switch patients to puncture?} \\
+  Kidney stones & {\color{black!55}Did puncture succeed more?} & \uncover<2->{Should we switch patients to puncture?} \\
   Berkeley & {\color{black!55}Are women admitted less?} & \uncover<2->{Do the panels discriminate against women?} \\
   Birth weight & {\color{black!55}Which small babies died?} & \uncover<2->{Does smoking harm babies?} \\
   Hormone therapy & {\color{black!55}Do users die less?} & \uncover<2->{Will prescribing hormones protect women?} \\
@@ -66,7 +66,7 @@
 \centering
 \handson{01\_when\_prediction\_misleads.ipynb}{
   \item Now (\S0--1): setup check; kidney stones (add stone size)
-  \item Later (\S2--5): Berkeley, birth weight, hormones, proteins
+  \item At home (\S2--5): Berkeley, birth weight, hormones, proteins
   \item Optional: more worked examples in \texttt{appendix/}
 }
 
@@ -74,14 +74,14 @@
   \begin{itemize}
     \item Notebook 01 runs the models of all five examples, with a
           one-line change for each: add stone size (kidney stones), add
-          department (Berkeley), drop the weight filter (birth weight), add
-          the risks one group at a time (hormone therapy), and compare the
+          department (Berkeley), drop the weight filter (birth weight), drop
+          the risks to see the crude ratio (hormone therapy), and compare the
           drug-treated cells (proteins).
     \item Do only the kidney-stones example live (about 3 minutes): adding
           \texttt{size} flips \texttt{treatment[T.B]} from $+0.046$ to
-          $-0.054$ (open surgery A wins by 5.4 points). Section~0 checks the
+          $-0.054$ (open surgery A wins by 5.4 points). \S0 checks the
           environment and pre-caches the \texttt{pgmpy} datasets used later.
-    \item Sections 2--5 are for after the session. Two more examples, not shown today,
+    \item \S2--5 are for after the session. Two more examples, not shown today,
           have full worked notebooks in \texttt{appendix/}: yeast knockouts
           (causal discovery beats Lasso at finding the genes that matter)
           and chest X-ray pneumonia (a hospital shortcut that does not

@@ -99,8 +99,9 @@ def fig_01_kidney_simpson():
         ax1.set_xticks([0, 1])
         ax1.set_xticklabels(["A: open", "B: puncture"])
         ax1.set_yticks([])  # every point carries its value
-        ax1.set_title("Success rate", fontsize=9.5, fontweight="bold", loc="left",
-                      pad=4, color=S.INK)
+        S.despine(ax1, left=True)  # the spine would run through the left labels
+        ax1.set_title("Success rate" + (" (bars: 95% CI)" if stage >= 2 else ""),
+                      fontsize=9.5, fontweight="bold", loc="left", pad=4, color=S.INK)
 
         # Overall (naive)
         alpha_ov = 1.0 if stage == 1 else 0.55
@@ -108,23 +109,27 @@ def fig_01_kidney_simpson():
         ls_ov = "-" if stage == 1 else "--"
         ax1.plot([0, 1], [ov_A[0], ov_B[0]], color=S.SLATE_DK, lw=lw_ov, ls=ls_ov,
                  marker="o", ms=5.5, alpha=alpha_ov, zorder=4)
-        ax1.text(-0.09, ov_A[0], f"{ov_A[0]:.0%}", ha="right", va="center",
+        # one decimal, so the two rates subtract to the 4.6-point gap
+        ax1.text(-0.09, ov_A[0], f"{ov_A[0]:.1%}", ha="right", va="center",
                  fontsize=9.5, fontweight="bold", color=S.SLATE_DK, alpha=alpha_ov)
-        ax1.text(1.09, ov_B[0], f"{ov_B[0]:.0%}", ha="left", va="center",
+        ax1.text(1.09, ov_B[0], f"{ov_B[0]:.1%}", ha="left", va="center",
                  fontsize=9.5, fontweight="bold", color=S.SLATE_DK, alpha=alpha_ov)
         if stage == 1:
             ax1.text(1.62, ov_B[0], "all", ha="left", va="center",
                      fontsize=9.5, color=S.SLATE, clip_on=False)
+        else:  # keep the faded overall line labelled once the strata appear
+            ax1.text(0.5, (ov_A[0] + ov_B[0]) / 2 + 0.02, "all", ha="center", va="bottom",
+                     fontsize=9.5, color=S.SLATE, alpha=alpha_ov)
         if stage == 1:
-            ax1.annotate("B +4.6 pp", xy=(0.5, 0.805), xytext=(0.5, 0.90),
+            ax1.annotate("B +4.6 pts", xy=(0.5, 0.805), xytext=(0.5, 0.90),
                          ha="center", fontsize=9.5, fontweight="bold", color=S.CORAL,
                          arrowprops=dict(arrowstyle="->", color=S.CORAL, lw=1.2))
 
         if stage >= 2:
             # Small & Large strata: A wins in both (grey vs. mblue)
             for rA, rB, lbl, col, dy_lbl in [
-                (sm_A, sm_B, "small:\nA +6.4 pp", S.SLATE_DK, 0.0),
-                (lg_A, lg_B, "large:\nA +4.3 pp", S.MBLUE, -0.012),
+                (sm_A, sm_B, "small:\nA +6.4 pts", S.SLATE_DK, 0.0),
+                (lg_A, lg_B, "large:\nA +4.3 pts", S.MBLUE, -0.012),
             ]:
                 ax1.plot([0, 1], [rA[0], rB[0]], color=col, lw=2.3, marker="o", ms=5.5, zorder=5)
                 for x, r in [(0, rA), (1, rB)]:
@@ -250,7 +255,7 @@ def fig_03_ucb_mediator():
         ys = [7.2, 5.6, 4.6, 3.6, 2.6, 1.6, 0.6]
         ylabels = ["All", "A", "B", "C", "D", "E", "F"]
 
-        ax1.set_xlim(0, 0.96)
+        ax1.set_xlim(-0.12, 1.04)  # room for the labels beside the outer dots
         ax1.set_ylim(-0.1, 8.0)
         ax1.set_xticks([0, 0.4, 0.8])
         ax1.set_xticklabels(["0%", "40%", "80%"])
@@ -264,11 +269,13 @@ def fig_03_ucb_mediator():
         ax1.plot([ov_f, ov_m], [ys[0], ys[0]], color=S.SLATE, lw=2.8, zorder=3)
         ax1.scatter([ov_m], [ys[0]], color=S.SLATE_DK, s=62, zorder=5, label="Men")
         ax1.scatter([ov_f], [ys[0]], color=S.MBLUE, s=62, zorder=5, label="Women")
-        ax1.text(ov_m + 0.03, ys[0], f"{ov_m:.0%}", va="center", ha="left",
+        # one decimal, so the two rates subtract to (within rounding) the 14.2-point gap;
+        # offset so the labels clear the dots
+        ax1.text(ov_m + 0.07, ys[0], f"{ov_m:.1%}", va="center", ha="left",
                  fontsize=9.2, fontweight="bold", color=S.SLATE_DK)
-        ax1.text(ov_f - 0.03, ys[0], f"{ov_f:.0%}", va="center", ha="right",
+        ax1.text(ov_f - 0.07, ys[0], f"{ov_f:.1%}", va="center", ha="right",
                  fontsize=9.2, fontweight="bold", color=S.MBLUE)
-        ax1.text((ov_f + ov_m) / 2, ys[0] + 0.45, "−14.2 pp", va="bottom", ha="center",
+        ax1.text((ov_f + ov_m) / 2, ys[0] + 0.45, "−14.2 pts", va="bottom", ha="center",
                  fontsize=9.5, fontweight="bold", color=S.INK)
 
         if stage == 2:
@@ -278,9 +285,9 @@ def fig_03_ucb_mediator():
                 ax1.scatter([rm], [y], color=S.SLATE_DK, s=46, zorder=5)
                 ax1.scatter([rf], [y], color=S.MBLUE, s=46, zorder=5)
                 if d == "A":
-                    ax1.text(rf + 0.03, y, f"{rf:.0%}", va="center", ha="left",
+                    ax1.text(rf + 0.06, y, f"{rf:.0%}", va="center", ha="left",
                              fontsize=9.5, color=S.MBLUE, fontweight="bold")
-                    ax1.text(rm - 0.03, y, f"{rm:.0%}", va="center", ha="right",
+                    ax1.text(rm - 0.06, y, f"{rm:.0%}", va="center", ha="right",
                              fontsize=9.5, color=S.SLATE_DK)
 
         ax1.legend(loc="upper left", ncol=2, bbox_to_anchor=(-0.02, 1.19),
@@ -1531,16 +1538,17 @@ def fig_20_sachs_drugs():
         (0.0, "Mek inhibitor\n(U0126)", "u0126", S.POSGREEN, 2),
     ]
     for stage in (1, 2):
-        fig, ax = plt.subplots(figsize=(4.9, 2.9))
-        fig.subplots_adjust(left=0.33, right=0.95, top=0.90, bottom=0.22)
-        ax.set_xlim(-0.85, 0.40)
+        # 2026-12-16: drawn near the size it is shown (4.8 cm high), labels about 8.5 pt
+        fig, ax = plt.subplots(figsize=(3.4, 2.0))
+        fig.subplots_adjust(left=0.37, right=0.96, top=0.93, bottom=0.30)
+        ax.set_xlim(-0.95, 0.40)
         ax.set_ylim(-0.6, 1.6)
         ax.axvline(0, color=S.SLATE_DK, lw=1.0, zorder=2)
         ax.grid(axis="x", color=S.GRID, linewidth=0.7)
         ax.set_axisbelow(True)
-        ax.set_xticks([-0.6, -0.4, -0.2, 0.0, 0.2, 0.4])
-        ax.set_xticklabels(["−0.6", "−0.4", "−0.2", "0", "+0.2", "+0.4"])
-        ax.set_xlabel("Change in Erk vs. cells without a drug\n(ln(x + 10) scale)")
+        ax.set_xticks([-0.6, -0.3, 0.0, 0.3])
+        ax.set_xticklabels(["−0.6", "−0.3", "0", "+0.3"])
+        ax.set_xlabel("Change in log Erk\nvs. cells without a drug")
         shown = [r for r in rows if r[4] <= stage]
         for y, _, drug, col, _ in shown:
             diff, half = shift(drug)

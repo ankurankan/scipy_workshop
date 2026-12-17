@@ -4,7 +4,7 @@
 % Opening: Pearl's ladder of causation and the data-generating mechanism; the
 % workshop's scope is rung 2. Subsection Causal Graphs: what a causal
 % graph is (Kidney stones), what its missing arrows claim (Berkeley), one table per node,
-% the tables as a simulator, seeing versus doing, graph surgery (Example 1 answered).
+% the tables as a simulator, seeing versus doing, graph surgery (Example 1 confirmed).
 % The code of the seeing-versus-doing slide continues the simulator (listing name=sim).
 
 \section{Answering ``What If?'' with Causal Graphs}
@@ -42,7 +42,7 @@
     \node[nt] at (11.6,3.6) {$P(r_{t'} \mid t, \neg r)$};
   \end{scope}
 \end{tikzpicture}
-\par\vspace{0.2em}{\footnotesize\color{black!55} $t$: procedure (open surgery / puncture),\quad $t'$: alternative procedure,\quad $r$: success}
+\par\vspace{0.2em}{\footnotesize\color{black!55} $T, R$: procedure, success;\quad $t, r$: their values ($t'$: the other procedure);\quad $\cdo(t)$: set $T{=}t$}
 
 \vspace{0.5em}
 \visible<4->{\takeaway{A causal model lets us climb the ladder}}
@@ -177,6 +177,8 @@
 
 \note{
   \begin{itemize}
+    \item Section~1 drew a graph for each example, informally. This slide
+          makes them precise, starting with Example~1's.
     \item A node is a variable. An arrow says the variable at its head
           listens to the one at its tail: its value is set, in part, by it.
           Stone size affects which treatment the surgeon picks and how likely
@@ -233,10 +235,10 @@
           and drawing an arrow is cheap: it only says ``this effect may
           exist, of any size, including zero'' (though its direction rules
           out reverse causation).
-    \item Overlay 2: Example~2's graph leaves one arrow out, Gender
-          $\to$ Admitted. That missing arrow is the very claim the university
-          feared being sued over: within a department, the panels treat men
-          and women alike.
+    \item Overlay 2: in Section~1, Example~2's graph drew Gender $\to$
+          Admitted with a question mark (``direct?''). Leaving that arrow out
+          is the very claim the university feared being sued over: within a
+          department, the panels treat men and women alike.
     \item Overlay 3: a claim can be checked. With no direct arrow, admission
           rates of men and women must match within every department. The test
           rejects exact equality ($\chi^2 = 18.3$, 6 df, $p = 0.005$), entirely
@@ -448,12 +450,12 @@ doing:  0.83
 }
 \end{frame}
 
-% the truncated factorization; Example 1 answered
+% the truncated factorization; Example 1's answer confirmed by the graph
 \begin{frame}{An Intervention Is Graph Surgery}
 \begin{columns}[T]
 \begin{column}{0.48\textwidth}
   \centering
-  \textbf{Observed}\\[0.6em]
+  {\color{black!60}\textbf{Data world:} doctors chose}\vphantom{$\cdo(T{=}A)$}\\[0.6em]
   \begin{tikzpicture}
     \node[var] (S) at (0,1.2) {Stone size};
     \node[var] (T) at (-1.7,0) {Treatment};
@@ -464,7 +466,7 @@ doing:  0.83
 \begin{column}{0.48\textwidth}
 \begin{uncoverenv}<2->
   \centering
-  \alt<5->{\textbf{Randomized trial: same surgery}}{\textbf{After} $\cdo(T{=}A)$}\vphantom{$\cdo(T{=}A)$}\\[0.6em]
+  \alt<5->{\textbf{Randomized trial: a coin makes the cut}}{{\color{mred}\textbf{New world:} we assign, $\cdo(T{=}A)$}}\vphantom{$\cdo(T{=}A)$}\\[0.6em]
   \begin{tikzpicture}
     \node[var] (S) at (0,1.2) {Stone size};
     \node[intvar,minimum width=2.3cm] (T) at (-1.7,0) {\alt<5->{Treatment}{Treatment = A}};
@@ -486,7 +488,7 @@ doing:  0.83
   $P(R{=}1 \mid \cdo(T{=}B)) = .510 \times .867 + .490 \times .688 = .779$
 \end{block}
 \vspace{0.4em}
-\visible<4->{\takeaway{Example 1, answered (under this graph): open surgery beats puncture by 5.4 points}}
+\visible<4->{\takeaway{An intervention cuts the arrows into the treatment; every other table stays}}
 \source{Data: C.\,R. Charig et al., \emph{BMJ} 1986, Tables I--II; as a Simpson's paradox in S.\,A. Julious and M.\,A. Mullee, \emph{BMJ} 1994 ($n = 700$).}
 
 \note{
@@ -499,16 +501,22 @@ doing:  0.83
           tables are reused. Average open surgery's success rates over the
           population's stone sizes: $.510 \times .931 + .490 \times .730 =
           .833$. Doing the same for puncture B gives $.779$: open surgery
-          beats puncture by $+5.4$ percentage points (close to the adjusted
-          regression's $0.054$ in Section~1; the two coincide here, not in
-          general).
-    \item Overlay 4: Example~1 answered. The naive model said puncture was
-          4.6 points better; under intervention open surgery is 5.4 points
-          better.
+          beats puncture by $+5.4$ percentage points (equal, to three
+          decimals, to the adjusted regression's $0.054$ in Section~1; they
+          coincide here, not in general).
+    \item The headers reuse Section~1's two worlds: the data world, where
+          doctors chose, and the new world each decision box pointed to,
+          where we assign. Graph surgery is how we compute in the new world.
+    \item Overlay 4, the rule: an intervention cuts the arrows into the
+          treatment and keeps every other table. It confirms Example~1's
+          answer. The naive model
+          said puncture was 4.6 points better; under intervention open surgery
+          is 5.4 points better, the same as comparing within stone size. The
+          answer now rests on a stated graph, not on a choice of covariates.
     \item Overlay 5: a randomized trial does the exact same surgery with a
-          coin: the coin becomes the only parent of Treatment. The randomized
-          emails of Part~2 (and the WHI hormone trial at the end of this
-          section) are a coin like this.
+          coin: the coin becomes the only parent of Treatment. Example~4's
+          WHI trial (``a coin chose'', Section~1) and the randomized emails of
+          Part~2 are a coin like this.
     \item General form: $P(v \mid \cdo(x)) = \prod_{V_i \notin X} P(v_i \mid
           \mathrm{pa}_i)$ for $v$ consistent with $x$.
   \end{itemize}

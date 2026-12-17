@@ -39,9 +39,9 @@
 \vspace{2em}
 \begin{minipage}{0.76\textwidth}
 \begin{itemize}\setlength{\itemsep}{9pt}
-  \item<2-> Features are clues: correlation suffices
+  \item<2-> Exploits correlation between the features $X$ and the outcome $Y$
   \item<2-> Goal: maximize held-out predictive score
-  \item<2-> Assumption: test data share the \alert{same $P(X, Y)$}
+  \item<2-> Assumption: new inputs come from the \alert{same $P(X, Y)$}
 \end{itemize}
 \end{minipage}
 
@@ -122,7 +122,7 @@
 \begin{frame}{Example 1: The Model Says Switch to Puncture}
 \vfill
 {\centering
-\examplepipe{A: 78\% success\\B: 83\% success}
+\examplepipe{A: 78.0\% success\\B: 82.6\% success}
             {regression}{}
             {Puncture (B):\\4.6 points\\higher success}
             {Should we switch\\patients to\\puncture?}
@@ -138,7 +138,7 @@
           model on the counts (notebook~01, \S1): success is 78.0\% for open
           surgery (A) vs.\ 82.6\% for small puncture (B), a $+4.6$-point edge
           for B. The data world: doctors chose who got which procedure. For
-          the predictive question (``whose treatment worked in past
+          the predictive question (``did puncture succeed more in past
           charts?''), the model is completely right.
     \item Overlay 2: the decision acts in a new world, where we assign the
           procedure. Slide 4's assumption---the same world---no longer
@@ -168,8 +168,8 @@
   \begin{itemize}\setlength{\itemsep}{6pt}
     \item<2-> Small stones: A wins ($93\%$ vs.\ $87\%$)
     \item<2-> Large stones: A wins ($73\%$ vs.\ $69\%$)
-    \item<3-> Large share: $75\%$ in A, $23\%$ in B
-    \item<3-> Adding \texttt{size} flips B to $-5.4$\,pp
+    \item<3-> A's patients: $75\%$ large (B: $23\%$)
+    \item<3-> Add stone size: B now $-5.4$ points
   \end{itemize}
 \end{column}
 \end{columns}
@@ -215,7 +215,7 @@
 
 % ============================================================ Example 2: Mechanism
 % UCB admissions, the study; the prediction and the twist are the next two frames
-\begin{frame}{Example 2: Was Berkeley Biased Against Women?}
+\begin{frame}{Example 2: Do Admissions Panels Discriminate Against Women?}
 \framesubtitle{Habit: read one gap as one effect}
 \begin{columns}[c]
 \begin{column}{0.50\textwidth}
@@ -265,7 +265,7 @@
 \begin{frame}{Example 2: The Model Says the Panels Discriminate}
 \vfill
 {\centering
-\examplepipe{Admitted:\\men 45\%\\women 30\%}
+\examplepipe{Admitted:\\men 44.5\%\\women 30.4\%}
             {regression}{}
             {Women: 14.2\\points lower}
             {Do the panels\\discriminate\\against women?}
@@ -311,8 +311,8 @@
   \begin{itemize}\setlength{\itemsep}{6pt}
     \item<2-> 4 of 6 depts: women admitted more
     \item<2-> $93\%$ of women applied to C--F
-    \item<3-> Within depts (direct): $+1.8$\,pp
-    \item<3-> Overall (total): $-14.2$\,pp
+    \item<3-> Within depts (direct): $+1.8$ points
+    \item<3-> Overall (total): $-14.2$ points
   \end{itemize}
 \end{column}
 \end{columns}
@@ -322,13 +322,12 @@
 
 \note{
   \begin{itemize}
-    \item Overlay 1: overall across all six departments, men 45\% vs.\ women
-          30\% ($-14.2$ points).
+    \item Overlay 1: overall across all six departments, men 44.5\% vs.\
+          women 30.4\% ($-14.2$ points).
     \item Overlay 2: department by department, women did \emph{better} in
           four of six (A: 82\% vs.\ 62\%; B, D, F by 1--5 points) and
-          slightly worse in two (C, E). Controlling for department flips the
-          gap to $+1.8$ points in favour of women (a weighted average over
-          departments; the per-department gaps are in the figure).
+          slightly worse in two (C, E); the per-department gaps are in the
+          figure.
     \item On the right: 51\% of men applied to high-admission departments A
           and B ($>60\%$ admitted), whereas 93\% of women applied to crowded
           departments C--F ($\leq 37\%$ admitted).
@@ -339,10 +338,11 @@
     \item Overlay 3: unlike Example~1 (where stone size preceded treatment),
           here department choice sits \emph{between} gender and admission (a
           \emph{mediator}). Adjusting for department isolates \emph{direct}
-          committee bias ($+1.8$\,pp), if men and women applying to the same
+          committee bias ($+1.8$ points in favour of women, a weighted
+          average over departments), if men and women applying to the same
           department are equally qualified (Bickel et al.'s assumption);
           leaving it out measures the
-          \emph{total} admission gap ($-14.2$\,pp, including upstream steering
+          \emph{total} admission gap ($-14.2$ points, including upstream steering
           into crowded fields). Both numbers answer real, different causal
           questions.
     \item Overlay 4, the answer to ``do the panels discriminate against
@@ -359,7 +359,7 @@
 % habit backfires. The study; the prediction is the next frame. Section 2 explains it with a
 % collider ("Collider: Why Restricting to Small Babies Was Wrong").
 \begin{frame}{Example 3: Does Smoking Harm Babies?}
-\framesubtitle{Habit: compare like with like}
+\framesubtitle{Habit: compare like with like, as in Example 1}
 \begin{columns}[c]
 \begin{column}{0.50\textwidth}
 \begin{itemize}\setlength{\itemsep}{12pt}
@@ -430,12 +430,13 @@
 \end{frame}
 
 
-% Birth weight, the twist: all babies vs. low-weight babies, and the graph with a
-% second cause of low weight (numbers: notebook 01, section 3; defects: the 2.87M
-% births with all anomaly boxes, as on Section 2's collider slide)
+% Birth weight, the twist: all babies vs. low-weight babies, and the graph with other
+% causes of low weight, the same graph as Section 2's "One Move, Three
+% Verdicts" (numbers: notebook 01, section 3; defects: the 2.87M births with all
+% anomaly boxes, as on Section 2's collider slide)
 \begin{frame}{Example 3: Low Weight Has Causes Deadlier Than Smoking}
-\begin{columns}[c]
-\begin{column}{0.48\textwidth}
+\begin{columns}[b]
+\begin{column}{0.43\textwidth}
   \centering
   {\footnotesize deaths per 1,000 babies}\\[0.6em]
   \begin{tabular}{@{}lcc@{}}
@@ -451,26 +452,25 @@
     \item<2-> Low weight only: the sign flips
   \end{itemize}
 \end{column}
-\begin{column}{0.48\textwidth}
+\begin{column}{0.55\textwidth}
   \centering
   \visible<3->{\begin{tikzpicture}
-    \node[var] (S) at (0,1.3) {Smoking};
-    \node[var] (L) at (1.6,0) {Low weight};
-    \node[var] (D) at (3.3,1.3) {Defects};
-    \node[var] (X) at (4.9,0) {Death};
-    \node[latvar] (O) at (3.3,-1.3) {Other causes};
-    \draw[cause] (S) -- (L); \draw[cause] (D) -- (L);
-    \draw[cause] (D) -- (X); \draw[cause] (L) -- (X);
-    \draw[latcause] (O) -- (L); \draw[latcause] (O) -- (X);
+    \node[var] (L) at (0,1.4) {Low weight};
+    \node[var] (S) at (-1.7,0) {Smoking};
+    \node[var] (D) at (1.7,0) {Death};
+    \node[latvar] (O) at (1.9,2.5) {Other causes};
+    \draw[cause] (S) -- (L); \draw[cause] (L) -- (D); \draw[cause] (S) -- (D);
+    \draw[latcause] (O) -- (L);
+    \draw[latcause] (O) -- (D);
   \end{tikzpicture}}\par\vspace{1.3em}
   \begin{itemize}\setlength{\itemsep}{6pt}
-    \item<3-> Small, non-smoker: other cause likelier
-    \item<3-> Defect: 284 deaths per 1k (none: 60)
+    \item<3-> Non-smoker's small baby: other cause likelier
+    \item<3-> Small, with a defect: 284 deaths per 1k
   \end{itemize}
 \end{column}
 \end{columns}
 \vspace{1.1em}
-\visible<4->{\takeaway{Restricting to small babies created the reversal: non-smokers' small babies had deadlier causes}}
+\visible<4->{\takeaway{Smoking does harm babies: restricting to small babies created the reversal}}
 \source{Data: NCHS 1991 linked births (via NBER); defects: the 2.87M births with anomalies recorded; S. Hern\'andez-D\'iaz et al., \emph{AJE} 2006.}
 
 \note{
@@ -481,12 +481,14 @@
     \item Overlay 2: among low-weight babies the comparison flips: 60.1 vs.\
           74.9 (RR 0.80). Filtering to low weight did not fix the estimate,
           it \emph{created} the paradox.
-    \item Overlay 3, the graph (informal for now): a baby can be small
-          because the mother smoked, or for another reason: a birth defect
-          (recorded) or causes nobody recorded (the purple dashed node). A
-          small baby needs a reason: if the mother did not smoke, another
-          cause becomes likelier, and these causes are often deadlier.
-    \item Defects show the mechanism: among low-weight babies they are
+    \item Overlay 3, the graph (informal for now): smoking harms babies
+          directly and by making them small. But a baby can also be small
+          for other reasons (the purple dashed node): birth defects,
+          malnutrition, infection, mostly not recorded. A small baby needs a
+          reason: if the mother did not smoke, another cause becomes
+          likelier, and these causes are often deadlier.
+    \item Defects are one of these causes that the birth records do
+          capture. They show the mechanism: among low-weight babies they are
           slightly commoner for non-smokers (48.0 vs.\ 44.5 per 1,000) and
           deadly (284 vs.\ 60 deaths per 1,000 with and without one). But
           they explain only a small part of the gap: without a recorded
@@ -537,7 +539,9 @@
   \begin{itemize}
     \item Question type: comparison. Habit under test, pushed further: if one
           covariate is good, record every risk factor you can and adjust for
-          all of them.
+          all of them. Unlike Example~3's filter, which smoking itself
+          caused, these risks come before the choice to take hormones, like
+          stone size in Example~1. Is adjusting for them enough?
     \item The study: NHANES 1999--2002, 1,017 women aged 50--79 without
           heart disease or stroke: 358 (35\%) taking hormones now, 659 who
           never took them (past users left out), followed for 15 years
@@ -558,7 +562,7 @@
 {\centering
 \examplepipe{Deaths:\\users 62 of 358\\never 207 of 659}
             {regression}{+ age, 8 risks}
-            {Users: 31\%\\fewer deaths}
+            {Users: death\\risk ratio 0.69}
             {Will prescribing\\hormones\\protect women?}
             {women chose hormones}
             {we prescribe them}\par}
@@ -570,8 +574,10 @@
     \item Overlay 1: a Poisson regression on the 0/1 outcome (notebook~01,
           \S4) estimates the risk ratio after age and the eight risks: 0.69
           (95\% CI 0.54--0.89 with robust standard errors; the plain fit
-          gives 0.51--0.94). The data world: women chose hormones.
-    \item Overlay 2: read as a recommendation: hormones cut deaths by 31\%.
+          gives 0.51--0.94; crude, 0.55). The data world: women chose
+          hormones.
+    \item Overlay 2: read as a recommendation: hormones cut the risk of
+          death by about a third.
           Prescribing is a new world: doctors decide who takes them. In the
           1990s, the Nurses' Health Study made the same call for heart
           disease (RR 0.39), and by 1999 about 15 million US women a year
@@ -594,13 +600,13 @@
     \toprule
     Study & Ratio \\
     \midrule
-    NHANES: women chose & 0.69 \\
-    WHI: a coin chose & \alert<2->{0.98} \\
+    NHANES: women chose & \textcolor<2->{mred}{0.69} \\
+    WHI: a coin chose & \textcolor<2->{posgreen}{0.98} \\
     \bottomrule
   \end{tabular}\par\vspace{1em}
   \begin{itemize}\setlength{\itemsep}{6pt}
     \item<2-> Trial: no fewer deaths
-    \item<2-> Heart disease: up 29\% (HR 1.29)
+    \item<2-> Heart disease: up 29\% in the trial
   \end{itemize}
 \end{column}
 \begin{column}{0.48\textwidth}
@@ -614,12 +620,12 @@
   \end{tikzpicture}}\par\vspace{1.3em}
   \begin{itemize}\setlength{\itemsep}{6pt}
     \item<3-> Hidden: no column records it
-    \item<4-> The coin cuts its arrow into Hormones
+    \item<4-> The coin cuts the arrow into Hormones
   \end{itemize}
 \end{column}
 \end{columns}
 \vspace{1.1em}
-\visible<4->{\takeaway{Women who chose hormones differed in ways no column recorded}}
+\visible<4->{\takeaway{Prescribing would not cut deaths: users differed in ways no column recorded}}
 \source{NHANES 1999--2002 ($n = 1{,}017$), adjusted risk ratio; WHI trial (estrogen + progestin): J.\,E. Rossouw et al., \emph{JAMA} 2002 ($n = 16{,}608$), hazard ratio.}
 
 \note{
@@ -639,11 +645,14 @@
           causes, adjusted RR 0.63) says users differed in ways the eight
           risks did not capture. For the nurses, Hern\'an et al.\ (2008)
           found that timing (new vs.\ long-term users) explained most of the
-          gap; Section~2 has the details.
+          gap; details in \texttt{appendix/05\_hormone\_therapy.ipynb}.
     \item Overlay 4: in the trial a coin, not the woman, decided who took
           hormones, so health-seeking no longer reaches Hormones (the faded
           arrow; red marks a variable we set). Section~2 shows why the eight
           recorded risks could not do the same.
+    \item Overlay 4, the answer to ``will prescribing hormones protect
+          women?'': no. When a coin chose, deaths did not fall (0.98); the
+          0.69 came from which women chose hormones, not from the hormones.
   \end{itemize}
 }
 \end{frame}
@@ -691,8 +700,11 @@
           reagents, most aimed at a single molecule (e.g.\ U0126 at Mek). All
           cells got the standard anti-CD3/CD28 stimulation except under PMA
           and b2cAMP.
-    \item The question for a biologist: which molecule should a drug target
-          to lower Erk?
+    \item Erk, Mek and Akt are kinases: proteins that switch other proteins
+          on. In T cells Erk relays the activation signal from the receptor,
+          and drugs that block its pathway (Mek inhibitors) are used against
+          some cancers. The question for a biologist: which molecule should a
+          drug target to lower Erk?
   \end{itemize}
 }
 \end{frame}
@@ -750,14 +762,14 @@
     \draw[cause,visible on=<3->] (E) -- (A);
     \node[ann,font=\footnotesize,text=mred] (ai) at (4,1.25) {Akt inhibitor};
     \draw[inh,mred] (ai) -- (A);
-    \node[ann,font=\footnotesize,text=posgreen,visible on=<2->] (u) at (0,1.25) {U0126};
+    \node[ann,font=\footnotesize,text=posgreen,visible on=<2->] (u) at (0,1.25) {Mek inhibitor};
     \draw[inh,posgreen,visible on=<2->] (u) -- (M);
   \end{tikzpicture}
   \par\vspace{1.3em}
   \begin{itemize}\setlength{\itemsep}{6pt}
     \item Akt inhibitor: Erk does not fall
     \item<2-> Mek inhibitor: Erk falls
-    \item<3-> Reference: Mek $\to$ Erk $\to$ Akt
+    \item<3-> Reference graph: Mek $\to$ Erk $\to$ Akt
   \end{itemize}
 \end{column}
 \end{columns}
