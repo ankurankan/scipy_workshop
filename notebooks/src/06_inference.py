@@ -887,28 +887,19 @@ CELLS = [
         Every what-if answer takes three steps, **causal model → identification →
         estimation**, and a sensitivity check of the result:
 
-        1. **Identification:** the graph, not the data, decides what to adjust for:
-           {log_history, recency} for the targeted campaign, {Age, Sex} for
-           education. Mediators and colliders are bad controls: adding `visit` took
-           the email's effect on purchases from +0.0036 to −0.0003, and "adjust for
-           everything" cut the education estimate by 38%.
-        2. **Hidden causes:** with ability acting directly on education, no
-           adjustment set exists and the ID algorithm finds no formula; with a
-           recorded mediator that carries the whole effect, the front door still
-           identifies it.
-        3. **Estimation:** with the right adjustment set, regression (0.060), IPW
-           (0.058) and double ML (0.060) move from the naive 0.106 to the
-           experiment's 0.061. The fitted network answers any query (0.057 with 8
-           bins) but trusts every table, its binning included.
-        4. **Education:** one more level raises the probability of earning over
-           \\$50K by about 5 points (regression 0.054, double ML 0.051, fitted network
-           0.048); the do-curve rises 0.015 per level up to level 8 and 0.061 from
-           high school on.
-        5. **Sensitivity:** without recency, a confounder as strong as past spending
-           lowers the email estimate from 0.0845 to 0.043, and recency's actual
-           strength gives 0.060. For education the robustness value is 0.30: a hidden
-           cause would have to explain 30% of the residual variance of both education
-           and income.
+        1. **Identification:** the graph decides what to adjust for: {log_history,
+           recency} for the campaign, {Age, Sex} for education. Mediators and colliders
+           are bad controls: "adjust for everything" cut the education estimate by 38%.
+        2. **Hidden causes:** when no adjustment set exists, the ID algorithm finds a
+           formula if there is one (the front door) and says so when there is none.
+        3. **Estimation:** with the right adjustment set, regression, IPW and double ML
+           (0.058–0.060) move from the naive 0.106 to the experiment's 0.061.
+        4. **Education:** one more level raises the chance of earning over \\$50K by
+           about 5 points; the do-curve rises 0.015 per level up to level 8 and 0.061
+           from high school on.
+        5. **Sensitivity:** a hidden cause would have to explain 30% of the residual
+           variance of both education and income to remove its effect (robustness
+           value 0.30).
 
         The case studies in `../appendix/` apply the same workflow to more real data.
     """),

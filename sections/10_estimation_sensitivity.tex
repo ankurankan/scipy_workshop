@@ -255,7 +255,7 @@ P(Income = 1 | do(Education = 13)) = 0.394
   \begin{itemize}
     \item The census network of Part 1, asked the do-question at every
           education level: one fit, sixteen queries.
-    \item Linear regression gives one number, 0.054 per level (grey line,
+    \item Linear regression gives one number, 0.054 per level (dashed line,
           drawn through the curve's weighted mean); double ML gives 0.051. The
           curve shows where the effect is: almost flat before high school,
           steep after (note \texttt{educ-num} is an ordinal credential code,
@@ -321,8 +321,8 @@ P(Income = 1 | do(Education = 13)) = 0.394
           non-smokers'.
     \item This argument moved the debate from ``there could be a confounder''
           to ``how strong would it have to be?''. Its risk-ratio version,
-          the E-value (17.5 for $\mathit{RR} = 9$), is take-home section 12
-          of notebook 06; the regression version is the next slide.
+          the E-value (17.5 for $\mathit{RR} = 9$), is section 12 of
+          notebook 06, for later; the regression version is the next slide.
   \end{itemize}
 }
 \end{frame}
@@ -359,12 +359,13 @@ P(Income = 1 | do(Education = 13)) = 0.394
     \item Each contour shows the bias-adjusted estimate; the dashed red curve
           is where the estimate hits zero. The \emph{robustness value} (RV) is
           the strength, equal on both axes, that brings the effect to zero.
-    \item Left, a test where we know the answer: hide \texttt{recency} in the
+    \item The plot, a test where we know the answer: hide \texttt{recency} in the
           targeted campaign. Without it, the estimate jumps to 0.085 (39\% too
           high; RV = 0.09). Benchmarking a hidden confounder as strong as
           \texttt{log\_history} gives 0.043 (blue dot); actual recency (green
           dot) sits right on the 0.060 contour, matching the experiment (0.061).
-    \item Right, Income (\{Age, Sex\}): RV = 0.30---a hidden cause must
+    \item The bullet, Income (\{Age, Sex\}; its plot is in notebook 06,
+          section 13): RV = 0.30---a hidden cause must
           explain 30\% of the residual variance of both education and income
           to kill the effect. Benchmarking against observed age barely moves
           it (0.054 $\to$ 0.053), because age explains under 1\% of education.

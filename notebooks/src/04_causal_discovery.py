@@ -2,7 +2,7 @@
 
 Follows the slides of sections/7_causal_discovery.tex in order: the TPX2/NUF2 knockdown
 hook, PC on unperturbed cells, what independences alone cannot determine (two
-kidney-stone graphs, Markov equivalence), knowledge in discovery (time tiers on
+census graphs, Markov equivalence), knowledge in discovery (time tiers on
 the census, drug indicators on the Sachs proteins, an expert or a language model
 in the loop), a hidden common cause (TPX2 and NUF2), and validation of the
 learned gene network against held-out cells and knockdowns.
@@ -19,7 +19,7 @@ TITLE = "Causal Discovery"
 ABOUT = """
 When no one can draw the graph, learn it from data. We start with the TPX2/NUF2
 CRISPR knockdown puzzle, learn a 19-gene network from unperturbed cells, see what
-data alone cannot decide (two graphs of the kidney-stone patients), and add
+data alone cannot decide (two census graphs), and add
 knowledge: time order on the census, drug indicators on the Sachs proteins, and an
 expert (or a language model) in the loop. Two knockdowns then reveal a hidden
 common cause that PC cannot represent, and we check the learned gene network
@@ -115,6 +115,36 @@ CELLS = [
     md("""
         ## 1. From data: a gene network from unperturbed cells
 
+        First, PC on the smallest case where we know the answer (slide "How PC Learns
+        a Graph"): three variables of the marketing experiment. PC starts with every
+        pair linked, removes the link of every pair that a test finds independent
+        (alone or given the third variable), and orients a collider X → Y ← Z when Y
+        was not needed to separate X and Z.
+    """),
+    code('''
+        mkt = pd.read_csv("../data/hillstrom.csv")
+        three = pd.DataFrame({"email": (mkt.segment != "No E-Mail").astype(float),
+                              "log_history": np.log(mkt.history),  # past spending
+                              "visit": mkt.visit.astype(float)})
+        test = Pearsonr(data=three)
+        for x, y, z in [("email", "log_history", []), ("email", "visit", []),
+                        ("log_history", "visit", []), ("email", "log_history", ["visit"])]:
+            test(X=x, Y=y, Z=z, significance_level=0.01)
+            print(f"{x} ⟂ {y} | {z}: p = {test.p_value_:.3g}")
+        pc3 = PC(ci_test="pearsonr", significance_level=0.01, show_progress=False).fit(three)
+        print("separating sets:", pc3.separating_sets_)
+        print("directed edges:", sorted(pc3.causal_graph_.directed_edges))
+    '''),
+    md("""
+        Email and past spending are independent (p = 0.75): the coin ignored spending,
+        so PC removes that link. The other two pairs stay dependent (p < 1e-60). The
+        empty set separated email and past spending, without visit, so visit is a
+        collider: email → visit ← log_history, the arrows drawn by hand in notebook 03.
+        (Given visit, the two should become dependent; here that dependence is too
+        weak to detect, p = 0.27, and PC does not need it: it orients from the
+        separating set. Read the directions from `directed_edges`: `edges()` of a PDAG
+        does not keep them.)
+
         For five census variables we could draw the graph by hand and check it. For
         the 622 genes of the Perturb-seq screen no one can (slide "Can the Data Draw
         the Graph?"); our extract keeps 19 of them. So we learn the network with the
@@ -144,7 +174,7 @@ CELLS = [
         The graph splits into the two modules: cell-cycle genes connect to cell-cycle
         genes and ribosomal genes to ribosomal genes, with no edge between them. The
         data recover the coarse structure of the biology. 9 of the 59 edges stay
-        undirected (bold on the slide "From Data: Causal Discovery"): they form a
+        undirected (red on the slide "From Data: Causal Discovery"): they form a
         3-clique and a 4-clique in the ribosome, encoding $6 \\times 24 = 144$
         Markov-equivalent DAGs that share the same independences (section 2).
         `return_type="dag"` picks one arbitrary member of that class; predicted

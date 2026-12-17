@@ -47,6 +47,76 @@
 }
 \end{frame}
 
+% PC on the smallest case with a known answer: three marketing variables (64,000
+% customers). Numbers: notebook 04, section 1 (Pearson tests; PC at alpha = 0.01
+% returns Email -> Visit <- Past spending; separating set of Email and spending: empty).
+\begin{frame}{How PC Learns a Graph}
+\begin{columns}[c]
+\begin{column}{0.44\textwidth}
+  \centering
+  \begin{tikzpicture}[var/.append style={minimum width=1.6cm}]
+    \node[var] (E) at (0,2.0) {Email};
+    \node[var] (H) at (4.0,2.0) {Past spending};
+    \node[var] (V) at (2.0,0) {Visit};
+    \draw[thick,black!45,visible on=<1>] (E) -- (H);
+    \draw[thick,dashed,black!25,visible on=<2->] (E) -- node[text=mred,font=\Large\bfseries]{$\times$} (H);
+    \draw[thick,black!45,visible on=<-2>] (E) -- (V);
+    \draw[thick,black!45,visible on=<-2>] (H) -- (V);
+    \draw[cause,visible on=<3->] (E) -- (V);
+    \draw[cause,visible on=<3->] (H) -- (V);
+  \end{tikzpicture}
+\end{column}
+\begin{column}{0.54\textwidth}
+  \renewcommand{\arraystretch}{1.2}
+  \visible<2->{\begin{tabular}{@{}lr@{}}
+    \toprule
+    Test (64,000 customers) & $p$ \\
+    \midrule
+    \alert<2>{Email $\ci$ Past spending} & \alert<2>{$.75$} \\
+    Email $\ci$ Visit & $< 10^{-60}$ \\
+    Past spending $\ci$ Visit & $< 10^{-60}$ \\
+    \bottomrule
+  \end{tabular}}
+  \vspace{0.8em}
+  \begin{itemize}
+    \item Start: every pair linked
+    \item<2-> Independent pair: remove the link
+    \item<3-> Visit did not separate them: a collider
+  \end{itemize}
+\end{column}
+\end{columns}
+\vspace{1em}
+\visible<4->{\takeaway{PC recovers the hand-drawn arrows: Email $\to$ Visit $\leftarrow$ Past spending}}
+\source{Data: Hillstrom email experiment; partial-correlation tests; notebook 04, section 1. P.~Spirtes and C.~Glymour, \emph{Soc.\ Sci.\ Comput.\ Rev.} 1991 (PC).}
+
+\note{
+  \begin{itemize}
+    \item Before 19 genes, the smallest case where we know the answer: three
+          variables of the marketing graph we just checked. PC is the
+          algorithm we will run on the genes.
+    \item Step 1: start with every pair linked, no directions.
+    \item Overlay 2. Test each pair, first alone, then given the third
+          variable. Email and past spending are independent ($p = .75$): the
+          coin assigned emails regardless of spending. Remove that link. Email
+          and Visit, and past spending and Visit, stay dependent, alone and
+          given the third variable (every $p < 10^{-60}$).
+    \item Overlay 3. Orient. Email and past spending were separated without
+          Visit. In a chain or a fork, Visit would be needed to separate them;
+          only a collider leaves them independent on their own. So Email
+          $\to$ Visit $\leftarrow$ Past spending.
+    \item Overlay 4. These are the arrows we drew by hand. In pgmpy,
+          \texttt{PC(ci\_test="pearsonr").fit(data)} returns exactly this
+          graph (notebook 04, section 1). With many variables PC conditions on
+          larger sets, and some edges cannot be oriented: next.
+    \item If asked: a collider should also make Email and past spending
+          dependent given Visit. Here that dependence is too weak to detect
+          ($p = .27$; partial correlation $-0.004$), because each arrow is
+          weak. PC does not need that test: it orients from the separating
+          set.
+  \end{itemize}
+}
+\end{frame}
+
 % Biology hook (moved cleanly here from Section 1 so K562 runs as one uninterrupted
 % arc through Discovery and Fitting): TPX2 and NUF2.
 \begin{frame}{Biology: Which Gene Regulates Which?}
@@ -191,16 +261,17 @@ NUF2 without TPX2: -45%
 \only<2->{\includegraphics[width=0.96\textwidth,height=5.25cm,keepaspectratio]{figs/out/06_k562_network_2.pdf}}
 
 \vspace{0.2em}
-{\color{black!55}PC (independence tests) on 3,000 unperturbed cells: 59 edges\visible<2->{, 9 undirected (red)}}
+{\color{black!55}PC (independence tests) on 3,000 unperturbed cells: 59 edges\visible<2->{, 9 undirected (red)}}\\[1pt]
+{\color{black!55}\visible<3->{The other family, hill climbing: search for the graph with the best score (BIC)}}
 
 \vspace{0.2em}
-\visible<3->{\takeaway{From data alone: which genes are linked, but not always which way}}
+\visible<4->{\takeaway{From data alone: which genes are linked, but not always which way}}
 
 \note{
   \begin{itemize}
     \item The gene network no one could draw by hand, learned from data.
-          PC, a constraint-based algorithm: start from the complete graph on
-          the 19 genes, delete an edge whenever the two genes are independent
+          PC as on ``How PC Learns a Graph'', now on 19 genes: start from the
+          complete graph, delete an edge whenever two genes are independent
           given some set of at most three other genes (Pearson partial
           correlation test at $\alpha = 0.001$), then orient the colliders
           and what follows from them.
@@ -215,10 +286,71 @@ NUF2 without TPX2: -45%
           DAGs). PC returns a class of graphs (a CPDAG), not one graph; the
           next slides show why. \texttt{return\_type="dag"} picks one arbitrary
           member of the class, as notebook 04 does.
-    \item The score-based alternative, hill climbing, scores whole graphs
-          instead (Gaussian BIC); the validation slides compare the two. Both
+    \item Overlay 3, the other family. Score-based search, here hill
+          climbing: start from an empty graph, add, remove or reverse one
+          arrow at a time while the score improves. The score (Gaussian BIC)
+          rewards fit to the data and penalizes every extra parameter. The
+          validation slides compare the two families. Both
           assume faithfulness: every independence in the data comes from the
           graph (backup slide in \texttt{appendix/backup\_slides.tex}).
+  \end{itemize}
+}
+\end{frame}
+
+\begin{frame}{What Independences Alone Cannot Determine}
+\centering
+\begin{tikzpicture}[scale=0.92,every node/.style={transform shape},var/.append style={minimum width=0.7cm}]
+  % left: three Markov-equivalent graphs
+  \draw[panel] (0,-0.5) rectangle (6.2,3.3);
+  \node[font=\small\bfseries] at (3.1,2.85) {Same independences: $X \ci Z \mid Y$};
+  \foreach \y/\type/\lab in {2.0/chain/chain, 1.0/rchain/chain, 0.0/fork/fork} {
+    \node[var] (X\type) at (1.0,\y) {$X$};
+    \node[var] (Y\type) at (2.5,\y) {$Y$};
+    \node[var] (Z\type) at (4.0,\y) {$Z$};
+    \node[ann,anchor=west] at (4.6,\y) {\lab};
+  }
+  \draw[cause] (Xchain) -- (Ychain); \draw[cause] (Ychain) -- (Zchain);
+  \draw[cause] (Yrchain) -- (Xrchain); \draw[cause] (Zrchain) -- (Yrchain);
+  \draw[cause] (Yfork) -- (Xfork); \draw[cause] (Yfork) -- (Zfork);
+
+  % right: collider, distinguishable
+  \draw[panel,fill=mred!4,draw=mred!40] (6.8,-0.5) rectangle (11.4,3.3);
+  \node[font=\small\bfseries,align=center] at (9.1,2.65) {$X \ci Z$, but $X \not\ci Z \mid Y$};
+  \node[var] (Xc) at (7.6,1.0) {$X$};
+  \node[var] (Yc) at (9.1,1.0) {$Y$};
+  \node[var] (Zc) at (10.6,1.0) {$Z$};
+  \draw[cause] (Xc) -- (Yc); \draw[cause] (Zc) -- (Yc);
+  \node[ann] at (9.1,0.0) {collider};
+\end{tikzpicture}
+
+\vspace{0.3em}
+\begin{itemize}\setlength{\itemsep}{1pt}
+  \item<2-> \textbf{Markov equivalence}: observational independences identify a \emph{class} of graphs (a CPDAG)
+  \item<2-> PC orients colliders and arrows forced by avoiding new colliders or cycles (Meek's rules)
+  \item<3-> Remaining directions need \alert{knowledge}, \alert{interventions}, or functional-form assumptions
+\end{itemize}
+\vspace{0.2em}
+\visible<4->{\takeaway{Independences fix the skeleton and colliders; the rest stays undirected}}
+\source{T. Verma and J. Pearl, UAI 1990 (Markov equivalence); C. Meek, UAI 1995 (orientation rules).}
+
+\note{
+  \begin{itemize}
+    \item Why did 9 edges of the gene network stay undirected?
+    \item Left: a chain, the reversed chain, and a fork all imply the exact
+          same conditional independence ($X \ci Z \mid Y$). Graphs with the
+          same skeleton and the same unshielded colliders are \emph{Markov
+          equivalent} (Verma and Pearl 1990): no independence test on
+          observational data can tell them apart.
+    \item Right: a collider implies the opposite ($X \ci Z$ marginally,
+          $X \not\ci Z \mid Y$). So PC detects unshielded colliders from the
+          data, then propagates forced orientations via Meek's rules (e.g.\
+          if $X \to Y - Z$ and $X, Z$ are not adjacent, orient $Y \to Z$ to
+          avoid creating a new collider) and outputs a completed PDAG (CPDAG).
+    \item Orienting the remaining undirected edges requires domain knowledge,
+          interventions, or parametric/functional-form assumptions (such as
+          non-Gaussian noise in LiNGAM).
+    \item Next: does an undirected edge matter for a question? Two census
+          graphs that the data cannot tell apart.
   \end{itemize}
 }
 \end{frame}
@@ -277,65 +409,10 @@ NUF2 without TPX2: -45%
           people would not help. Domain knowledge can: schooling is finished
           before the job it leads to (red arrow). Adult education exists, but
           the census records the highest degree, mostly settled before work.
-    \item The next slide shows which arrows the data can orient and which
-          they cannot.
-  \end{itemize}
-}
-\end{frame}
-
-\begin{frame}{What Independences Alone Cannot Determine}
-\centering
-\begin{tikzpicture}[scale=0.92,every node/.style={transform shape},var/.append style={minimum width=0.7cm}]
-  % left: three Markov-equivalent graphs
-  \draw[panel] (0,-0.5) rectangle (6.2,3.3);
-  \node[font=\small\bfseries] at (3.1,2.85) {Same independences: $X \ci Z \mid Y$};
-  \foreach \y/\type/\lab in {2.0/chain/chain, 1.0/rchain/chain, 0.0/fork/fork} {
-    \node[var] (X\type) at (1.0,\y) {$X$};
-    \node[var] (Y\type) at (2.5,\y) {$Y$};
-    \node[var] (Z\type) at (4.0,\y) {$Z$};
-    \node[ann,anchor=west] at (4.6,\y) {\lab};
-  }
-  \draw[cause] (Xchain) -- (Ychain); \draw[cause] (Ychain) -- (Zchain);
-  \draw[cause] (Yrchain) -- (Xrchain); \draw[cause] (Zrchain) -- (Yrchain);
-  \draw[cause] (Yfork) -- (Xfork); \draw[cause] (Yfork) -- (Zfork);
-
-  % right: collider, distinguishable
-  \draw[panel,fill=mred!4,draw=mred!40] (6.8,-0.5) rectangle (11.4,3.3);
-  \node[font=\small\bfseries,align=center] at (9.1,2.65) {$X \ci Z$, but $X \not\ci Z \mid Y$};
-  \node[var] (Xc) at (7.6,1.0) {$X$};
-  \node[var] (Yc) at (9.1,1.0) {$Y$};
-  \node[var] (Zc) at (10.6,1.0) {$Z$};
-  \draw[cause] (Xc) -- (Yc); \draw[cause] (Zc) -- (Yc);
-  \node[ann] at (9.1,0.0) {collider};
-\end{tikzpicture}
-
-\vspace{0.3em}
-\begin{itemize}\setlength{\itemsep}{1pt}
-  \item<2-> \textbf{Markov equivalence}: observational independences identify a \emph{class} of graphs (a CPDAG)
-  \item<2-> PC orients colliders and arrows forced by avoiding new colliders or cycles (Meek's rules)
-  \item<3-> Remaining directions need \alert{knowledge}, \alert{interventions}, or functional-form assumptions
-\end{itemize}
-\vspace{0.2em}
-\visible<4->{\takeaway{Independences fix the skeleton and colliders; the rest stays undirected}}
-\source{T. Verma and J. Pearl, UAI 1990 (Markov equivalence); C. Meek, UAI 1995 (orientation rules).}
-
-\note{
-  \begin{itemize}
-    \item Why did 9 edges of the gene network stay undirected, and why did
-          both census graphs fit equally well?
-    \item Left: a chain, the reversed chain, and a fork all imply the exact
-          same conditional independence ($X \ci Z \mid Y$). Graphs with the
-          same skeleton and the same unshielded colliders are \emph{Markov
-          equivalent} (Verma and Pearl 1990): no independence test on
-          observational data can tell them apart.
-    \item Right: a collider implies the opposite ($X \ci Z$ marginally,
-          $X \not\ci Z \mid Y$). So PC detects unshielded colliders from the
-          data, then propagates forced orientations via Meek's rules (e.g.\
-          if $X \to Y - Z$ and $X, Z$ are not adjacent, orient $Y \to Z$ to
-          avoid creating a new collider) and outputs a completed PDAG (CPDAG).
-    \item Orienting the remaining undirected edges requires domain knowledge,
-          interventions, or parametric/functional-form assumptions (such as
-          non-Gaussian noise in LiNGAM).
+    \item This is Markov equivalence (``What Independences Alone Cannot
+          Determine'') with a question attached: the direction the data cannot
+          decide is the one the answer depends on. Next: how much this matters
+          on real data, and how knowledge helps.
   \end{itemize}
 }
 \end{frame}
@@ -350,7 +427,7 @@ NUF2 without TPX2: -45%
   \midrule
   \visible<1->{Simulations may overstate accuracy by 10\% to over 50\%} & \visible<1->{Constantinou et al.\ 2021} \\
   \visible<2->{Some successes on simulated DAGs are a scaling artefact} & \visible<2->{Reisach et al.\ 2021} \\
-  \visible<3->{Real knockdowns: GIES barely beat observational GES} & \visible<3->{CausalBench 2025} \\
+  \visible<3->{Real knockdowns: GIES did not beat observational GES} & \visible<3->{CausalBench 2025} \\
   \visible<4->{Weak dependences mislead the tests PC relies on} & \visible<4->{Uhler et al.\ 2013} \\
   \bottomrule
 \end{tabular}
@@ -619,6 +696,8 @@ NUF2 without TPX2: -45%
 
 % hidden common cause in real data: TPX2 and NUF2 (notebook 04, section 6)
 \begin{frame}{Two Knockdowns Disagree About One Arrow}
+{\centering\color{black!55}Back to the pair from the start of this block\par}
+\vspace{0.4em}
 \begin{columns}[c]
 \begin{column}{0.52\textwidth}
   \centering
@@ -662,7 +741,7 @@ NUF2 without TPX2: -45%
 
 \note{
   \begin{itemize}
-    \item Back to TPX2 and NUF2 from the start of the workshop:
+    \item Back to TPX2 and NUF2 from the start of this block:
           correlated in control cells ($r = 0.27$), yet silencing either one
           leaves the other unchanged. Treat each knockdown as a context
           variable, as in JCI.
@@ -830,8 +909,10 @@ NUF2 without TPX2: -45%
   \item<2-> The score prefers hill climbing
   \item<3-> The knockdowns prefer PC
   \item<4-> Correlation beats both: 53\%
-  \item<5-> Check against interventions, not only scores
+  \item<5-> Ribosome: 65 of 90 pairs respond; a DAG allows $\le 45$
 \end{itemize}
+\vspace{0.4em}
+\visible<6->{\takeaway{Check against interventions, not only scores}}
 \source{Score vs.\ accuracy: Constantinou et al., IJAR 2021. Causal vs.\ non-causal methods: Chevalley et al.\ (CausalBench), Commun.\ Biol.\ 2025.}
 
 \note{
@@ -847,12 +928,16 @@ NUF2 without TPX2: -45%
           responses each graph predicts (precision), PC's are confirmed for 30
           of 75 (using one arbitrary DAG from its 144-DAG equivalence class),
           hill climbing's for 34 of 145, below the base rate of 26\%.
-    \item A non-causal baseline, ``genes correlated with the target
-          respond'', is right for 55 of 104, mostly ribosomal genes. Why does
-          correlation win here? 65 of 90 ribosomal pairs respond (implying at
-          least 20 bidirectional pairs from cyclic ribosome co-dependence),
-          whereas any 10-node DAG has at most 45 ancestor--descendant pairs.
+    \item Overlay 4. A non-causal baseline, ``genes correlated with the
+          target respond'', is right for 55 of 104, mostly ribosomal genes.
           Neither graph predicts the cell-cycle knockdowns (0 of 32 for PC).
+    \item Overlay 5, why correlation wins. Among the 10 ribosomal genes, 65
+          of the 90 ordered (knockdown, gene) pairs respond. A DAG cannot
+          predict both A $\to$ B and B $\to$ A, so it allows at most
+          $\binom{10}{2} = 45$ of them: at least 20 pairs respond in both
+          directions (cyclic co-dependence in ribosome assembly). Correlation
+          is symmetric and predicts both. This is not a win for seeing over
+          doing: the true system has cycles, which a DAG cannot represent.
     \item The same two lessons as the literature: a better score is not a
           more accurate graph (Constantinou et al.), and causal methods need
           not beat non-causal ones on real data (CausalBench). Interventions
@@ -888,7 +973,7 @@ NUF2 without TPX2: -45%
           of 28 pairs, 9 arrows, none against time; with one wrong answer
           (Income $\to$ Married) the loop also adds Sex $\to$ Income. Each
           run takes well under a second. Optional: a language model as the expert
-          (needs an API key). Take-home: the learned graph
+          (needs an API key). At home: the learned graph
           gives the adjustment sets \{Age, Race, Native\}, \{Age, Sex,
           Race\} and \{Age, Sex, Race, Native\} for education and income;
           hours and marital status are downstream of education because the
@@ -903,7 +988,7 @@ NUF2 without TPX2: -45%
           (40\%, base rate 26\%); none of its 32 cell-cycle predictions holds.
     \item Knockdowns (\S7, live): BIC prefers hill climbing (23\% confirmed),
           while PC gets 40\% and the live correlation baseline gets 53\%.
-          Take-home: the empty graph as a data-metric baseline (\S7); metrics
+          At home: the empty graph as a data-metric baseline (\S7); metrics
           against the Sachs reference graph (\S8); \texttt{GridSearchCV} with
           held-out BIC (\S9) and faithfulness (\S10), both backup slides in
           \texttt{appendix/backup\_slides.tex}.

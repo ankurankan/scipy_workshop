@@ -23,6 +23,11 @@
 \begin{tikzpicture}[cond/.style={anchor=west,font=\footnotesize,align=left}]
   \incomegraphsmall
   \draw[cause] (A) -- (O); \draw[cause] (S) -- (E);
+  \begin{scope}[visible on=<2->]
+    \node[latvar,minimum width=1.2cm] (Ab) at (0,-1.6) {Ability};
+    \draw[latcause] (Ab) -- (E); \draw[latcause] (Ab) -- (I);
+    \node[ann,font=\footnotesize,text=mpurp,anchor=west] at (0.75,-1.6) {not recorded: no table to fit};
+  \end{scope}
   \node[cond,visible on=<2->] at (6.2,1.2)
     {\textbf{answerable from what we recorded?}\\[1pt]$\rightarrow$ \textcolor{mblue}{2. identification}};
   \node[cond,visible on=<3->] at (6.2,-0.1)
@@ -45,8 +50,10 @@
           (\emph{The Book of Why}, Introduction): assumptions and a query go
           in, an estimand and then an estimate come out.
     \item Each answer trusts two things. First, that the variables we
-          recorded can answer the question at all: a graph may contain causes
-          nobody measured. Second, that every table is right.
+          recorded can answer the question at all. Overlay 2: suppose ability
+          drives both education and income. The census has no ability column,
+          so the model has no table for it; the fitted network silently
+          assumes it does not exist. Second, that every table is right.
     \item Identification checks the first, from the graph alone: given the
           graph, including the causes we never recorded, can the recorded
           variables answer the question, and by which formula? It takes the
@@ -71,29 +78,32 @@
 \begin{column}{0.5\textwidth}
   \centering
   \begin{tikzpicture}[var/.append style={minimum width=1.6cm}]
-    \node[var,draw=posgreen,fill=posgreen!8,text=posgreen] (C) at (0,1.6) {Coin};
+    \node[var,draw=posgreen,fill=posgreen!8,text=posgreen] (C) at (0,1.25) {Coin};
     \node[var] (E) at (0,0) {Email};
     \node[var] (V) at (3.6,0) {Visit};
-    \node[var] (H) at (3.6,1.6) {Past spending};
+    \node[var] (H) at (3.6,1.25) {Past spending};
     \draw[->,thick,posgreen] (C) -- (E);
     \draw[cause] (E) -- (V);
     \draw[cause] (H) -- (V);
     \draw[thick,dashed,black!25] (H) -- node[text=mred,font=\Large\bfseries]{$\times$} (E);
   \end{tikzpicture}
-  \par\vspace{1em}
+  \par\vspace{0.5em}
   \begin{itemize}
-    \item A coin decides who gets an email
+    \item An A/B test: a coin assigns emails
     \item<2-> No back door into Email
-    \item<3-> Difference in means: the effect
+    \item<3-> Difference in means: the average effect
   \end{itemize}
 \end{column}
 \begin{column}{0.48\textwidth}
   \centering
-  \includegraphics[width=\linewidth,height=5.25cm,keepaspectratio]{figs/out/11_hillstrom_rct.pdf}
+  \includegraphics[width=\linewidth,height=4.1cm,keepaspectratio]{figs/out/11_hillstrom_rct.pdf}
 \end{column}
 \end{columns}
 
-\vspace{0.3em}
+\begin{block}<3->{Average causal effect}
+  \centering
+  $P(\text{Visit} \mid \cdo(\text{Email})) - P(\text{Visit} \mid \cdo(\text{no email})) = .167 - .106 = .061$
+\end{block}
 \visible<4->{\takeaway{Most questions cannot be randomized: schooling, medical triage, last year's campaign}}
 \source{K. Hillstrom, \emph{MineThatData E-Mail Analytics and Data Mining Challenge}, 2008 (64,000 customers).}
 
@@ -103,8 +113,15 @@
           (three equal arms: men's email, women's email, or none---so 2/3 got
           an email), so nothing about the customer (past spending, how recently
           they bought) can point into Email: there is no back door.
+    \item This is an A/B test, the experiment every product team runs: a
+          coin picks arm A (email) or arm B (no email).
     \item Then seeing equals doing: the difference in visit rates between the
           two groups, 16.7\% vs.\ 10.6\%, is the causal effect, +6.1 points.
+    \item Overlay 3, the quantity Part 2 estimates: the average causal
+          effect. Email everyone, email no one, and compare the visit rates
+          of the two new worlds. With a coin, each arm is a small copy of one
+          of those worlds, so the difference in means estimates it
+          directly.
     \item This is the coin in the graph-surgery slide (and the WHI trial of
           Section~2). We will use this number as the truth later.
     \item But the experiment is the exception. We cannot assign years of
@@ -403,6 +420,58 @@ print([s.get_role("adjustment") for s in sets])
 % ============================================================ the two datasets
 % numbers: notebooks/src/06_inference.py (targeted subsample, seed 3; effect on visits)
 
+% how the marketing benchmark is built (restored and adapted from cut_for_length.tex,
+% "Breaking the Randomization"). Numbers: notebook 06, section 5 (targeted(), seed 3).
+\begin{frame}{A Targeted Campaign With a Known Answer}
+\centering
+\begin{tikzpicture}[node distance=1.5cm,st/.style={stage,text width=3.0cm}]
+  \node[st] (rct) {\textbf{Experiment}\\[1pt]64,000 customers,\\a coin chose};
+  \node[st,below=0.7cm of rct,draw=posgreen!70,fill=posgreen!7] (truth) {\textbf{True effect}\\[1pt]$+6.1$ points};
+  \draw[->,very thick,black!35] (rct) -- (truth);
+  \begin{scope}[visible on=<2->]
+    \node[st,right=of rct,draw=mred!70,fill=mred!6] (sub) {\textbf{Targeted campaign}\\[1pt]32,034 customers,\\best ones emailed};
+    \draw[->,very thick,black!35] (rct) -- node[above,ann]{subsample} (sub);
+  \end{scope}
+  \begin{scope}[visible on=<3->]
+    \node[st,right=of sub] (est) {\textbf{Estimators}\\[1pt]naive, adjusted, ML};
+    \draw[->,very thick,black!35] (sub) -- (est);
+    \draw[<->,thick,dashed,black!50] (truth.east) -| node[pos=0.25,above,ann]{compare} (est.south);
+  \end{scope}
+\end{tikzpicture}
+
+\vspace{0.6em}
+\begin{itemize}
+  \item<2-> Kept: emailed customers who spent more, others who spent less
+  \item<2-> Emailed spent \$356 last year on average; the others \$131
+  \item<3-> Each method must find $+6.1$ again
+\end{itemize}
+\vspace{1.2em}
+\visible<4->{\takeaway{Data world: the team chose. Question: email everyone or no one?}}
+\source{Targeted campaign: a subsample of the Hillstrom experiment, kept with a probability that depends on email, past spending and recency; notebook 06, section 5.}
+
+\note{
+  \begin{itemize}
+    \item How do we test methods meant for observational data? We need a
+          case where we know the answer. The experiment gives it: a coin
+          chose, so the difference in means, $+6.1$ points, is the truth.
+    \item Overlay 2. We break the randomization by subsampling. Each
+          customer is kept with a probability that depends on a ``best
+          customer'' score (high past spending, recent purchase) and on the
+          email: emailed customers are kept when the score is high, the others
+          when it is low. 32,034 of the 64,000 are kept; 67\% are emailed, as
+          in the experiment, but the emailed ones spent \$356 last year on
+          average against \$131.
+    \item This is last year's targeted campaign: the data world, where the
+          marketing team chose whom to email. The question is about a new
+          world: email everyone, or no one.
+    \item Overlay 3. Every estimator runs on the targeted campaign, and must
+          find $+6.1$ again. (Strictly, adjusting recovers the effect among
+          the customers kept; it matches the experiment because the email
+          works about equally well across spending and recency.)
+  \end{itemize}
+}
+\end{frame}
+
 \begin{frame}{Marketing: Identification With and Without Randomization}
 \begin{columns}[c]
 \begin{column}{0.5\textwidth}
@@ -436,10 +505,10 @@ print([s.get_role("adjustment") for s in sets])
     \item The experiment: a coin chose who got an email, nothing points into
           Email, and the valid adjustment set is empty. The effect on visits
           is $+0.061$.
-    \item To mimic a real campaign we keep a subsample in which the emailed
-          customers are mostly the best ones: high past spending, recent
-          purchase (average past spending \$356 vs.\ \$131). Now past
-          spending and recency point into Email: two back doors.
+    \item Overlay 2, the targeted campaign of ``A Targeted Campaign With a
+          Known Answer'': the emailed customers are mostly the best ones
+          (high past spending, recent purchase). Now past spending and
+          recency point into Email: two back doors.
     \item The naive comparison gives $+0.106$, 74\% too high: emailed
           customers would have visited more anyway.
     \item pgmpy finds the minimal set \{past spending, recency\} (columns

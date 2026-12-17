@@ -100,6 +100,7 @@ old numbers map as 01, 02 -> 01; 03, 04 -> 02; 05, 06 -> 03; 07 -> 04; 08 -> 05;
 | 42 | GES, `ExhaustiveSearch` and `SP` take no expert knowledge | missing feature | n/a | missing | the material uses PC, hill climbing and `ExpertInLoop` | **yes**: note of "Expert Knowledge Narrows the Search", nb 04 §3 |
 | 43 | `is_dconnected(include_latents=)` removed without a deprecation | API, breaking change | no | yes (#3775) | argument dropped (appendix 04, 05) | no: material updated; matters for the release |
 | 44 | CI tests ignore missing values: `PillaiTrace` crashes, `Pearsonr` says "dependent" | bug, crash / wrong result | | yes | unknown occupations labelled `unknown` (nb 03, 06) | **yes**: census code, nb 03 §5 |
+| 45 | `PDAG.edges()` loses direction: `C -> A` listed as `('A', 'C')` | bug, wrong result |  | yes (`a00c37ed`) | read `directed_edges` / `undirected_edges` | no: the material reads `directed_edges` or uses `return_type="dag"` |
 
 Notebook (nb) numbers in the last two columns are the current ones (six notebooks);
 § is a notebook section. Backticked file names are deck files in `sections/`.
@@ -1473,6 +1474,29 @@ Datasets tagged `has_missing_data` (now `adult`) go straight into these tests.
 **Suggested fix.** Check the columns of each test for missing values. Either raise a
 `ValueError` naming them, or drop the incomplete rows for that test (test-wise
 deletion) with a warning. Test: the repro above.
+
+### 45. `PDAG.edges()` loses the direction of directed edges
+
+**Relevance (2026-12-17): low.** Found while checking the new slide "How PC Learns a
+Graph" (PC on email, past spending and visit of the Hillstrom data): `edges()` listed
+`('visit', 'log_history')` while `directed_edges` said `log_history -> visit`. The
+material reads `directed_edges` or uses `return_type="dag"`, so nothing is affected.
+
+```python
+from pgmpy.base import PDAG
+p = PDAG(edge_list=[("B", "A", "->"), ("C", "A", "->")])
+list(p.edges())        # [('B', 'A'), ('A', 'C')]  -- C -> A shown as ('A', 'C')
+p.directed_edges       # {('B', 'A'), ('C', 'A')}  -- correct
+```
+
+**What happens.** `PDAG` is built on `_CoreGraph`, an `nx.MultiGraph`, so `edges()`
+returns unordered node pairs in storage order; the direction lives only in the edge
+data (`{'C': '-', 'A': '>'}`). A user who knows `DAG.edges()` (where `(u, v)` means
+`u -> v`) reads the wrong direction without an error.
+
+**Suggested fix.** Either make `edges()` on `PDAG` (and `ADMG`, `MAG`, `PAG`) return
+directed edges as `(tail, head)`, or document prominently that `edges()` is
+unordered and point to `directed_edges`. Test: the repro above.
 
 ---
 

@@ -220,7 +220,9 @@ income_graph = DAG([
     Education $\ci$ Sex & \visible<2->{$.027$} & \visible<2->{.0002} \\
     \bottomrule
   \end{tabular}}
-  \vspace{0.6em}
+  \par\vspace{0.2em}
+  {\footnotesize\color{black!55}\visible<2->{$n = 32{,}561$: read the effect size, not only $p$}}
+  \vspace{0.4em}
   \begin{itemize}
     \item<2-> All three tests fail
     \item<3-> \alt<3>{\alert{Which one is a missing arrow?}}{Largest: add \textcolor{posgreen}{Age $\to$ Occupation}}
@@ -257,8 +259,7 @@ income_graph = DAG([
           notebook 05 treats education as 16 categories and its simulation check
           shows where the difference hides.
     \item Passing every test would still not prove the graph; a failed test
-          tells us where to look. Hand-drawing and checking worked for 5
-          variables; next, what about 622 genes?
+          tells us where to look. Next, the same check on the marketing graph.
   \end{itemize}
 }
 \end{frame}
@@ -275,7 +276,8 @@ income_graph = DAG([
 
 \note{
   \begin{itemize}
-    \item Live (about 20 minutes): two worked examples, income first. Ask
+    \item Live (about 20 minutes): two worked examples, income first; the
+          debrief follows on the next two slides, in the same order. Ask
           the room which failure is a missing arrow before they read the
           notebook's answer.
     \item Income: all three implied independences fail; Age
@@ -292,3 +294,76 @@ income_graph = DAG([
 
 % debrief of the income example: the rest of the graph-check slide
 \againframe<4->{graphcheck}
+
+% debrief of the marketing example (notebook 03, section 7; numbers from its output).
+% The graph Part 2 uses (frames on identification) is a part of this one.
+\begin{frame}{Marketing: The Weakest Claim Points to an Arrow}
+\begin{columns}[c]
+\begin{column}{0.47\textwidth}
+  \centering
+  \begin{tikzpicture}[var/.append style={minimum width=1.3cm}]
+    \node[var] (N) at (0,2.3) {New customer};
+    \node[var] (R) at (2.45,2.3) {Recency};
+    \node[var] (H) at (4.9,2.3) {Past spending};
+    \node[intvar] (E) at (0,0.5) {Email};
+    \node[var] (V) at (2.45,0.5) {Visit};
+    \node[var] (P) at (4.9,0.5) {Purchase};
+    \draw[cause] (N) -- (R); \draw[cause] (R) -- (H);
+    \draw[cause] (N) to[bend left=22] (H);
+    \draw[cause] (N) -- (V); \draw[cause] (R) -- (V); \draw[cause] (H) -- (V);
+    \draw[cause] (E) -- (V); \draw[cause] (V) -- (P);
+    \draw[->,very thick,posgreen,visible on=<3->] (H) -- (P);
+  \end{tikzpicture}
+  \par\vspace{0.5em}
+  {\footnotesize\color{black!55} red border: assigned by a coin\qquad\visible<3->{\textcolor{posgreen}{green: added}}}
+\end{column}
+\begin{column}{0.51\textwidth}
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{@{}lr@{}}
+    \toprule
+    Implied by the graph & $p$ \\
+    \midrule
+    Email $\ci$ each earlier variable (3) & .47--.92 \\
+    \alert<2>{Past spending $\ci$ Purchase $\mid$ Visit} & \alert<2>{.011} \\
+    Three more & .06--.14 \\
+    \midrule
+    Whole graph (Fisher's $C$) & \alt<3->{.070 $\to$ .36}{\alert<2>{.070}} \\
+    \bottomrule
+  \end{tabular}
+  \vspace{0.6em}
+  \begin{itemize}
+    \item The randomization claims pass
+    \item<2-> Weakest: spenders buy more once they visit
+    \item<3-> Add that arrow: the whole graph fits
+  \end{itemize}
+\end{column}
+\end{columns}
+\vspace{0.4em}
+\visible<3->{\takeaway{A weak claim and domain knowledge agree: Past spending $\to$ Purchase}}
+\source{Data: Hillstrom email experiment (64,000 customers); partial-correlation tests (\texttt{ImpliedCIs}, \texttt{FisherC}); notebook 03, section 7.}
+
+\note{
+  \begin{itemize}
+    \item The marketing graph, drawn by hand from time order: whether the
+          customer is new, recency and past spending were recorded before the
+          email; the email was assigned by a coin, so nothing points into it;
+          buying needs a visit first. Part~2 uses the part of this graph around
+          Email and Visit.
+    \item Seven missing arrows, seven testable claims, on the 64,000
+          customers (partial correlations; past spending enters as its
+          logarithm). The three randomization claims, email independent of
+          each earlier variable, pass ($p = .92, .47, .75$).
+    \item Overlay 2. The weakest claim is past spending independent of
+          purchase given a visit ($p = .011$): among customers who visited,
+          big past spenders buy more often. Fisher's $C$ combines a basis of
+          the claims into one $p$-value for the whole graph: .070, which on
+          its own would not reject at 5\%.
+    \item Overlay 3. Domain knowledge agrees with the weak claim, so add Past
+          spending $\to$ Purchase: Fisher's $C$ rises to .36 (exactly .356),
+          and every remaining claim passes. The jump is measured on the same
+          data, so treat it with caution; and passing never proves a graph.
+    \item Hand-drawing and checking worked for a handful of variables; next,
+          what about 622 genes?
+  \end{itemize}
+}
+\end{frame}

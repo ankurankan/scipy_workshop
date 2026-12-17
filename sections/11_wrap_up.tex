@@ -3,6 +3,73 @@
 
 \section*{Wrap-up}
 
+% closes the loop of "Three Causal Questions" (5_three_questions.tex): same panels,
+% the ? replaced by the answer. Numbers: notebooks 04 (section 7) and 06 (sections 1, 10, 13).
+\begin{frame}{Answers to the Three Questions}
+\centering
+\begin{tikzpicture}
+  \foreach \x/\t in {0/Marketing, 5.0/Biology, 10.0/Society} {
+    \draw[panel] (\x,0) rectangle ++(4.6,5.0);
+    \node[font=\bfseries] at (\x+2.3,4.6) {\t};
+  }
+  % marketing
+  \node[ann,font=\footnotesize] at (2.3,3.65) {If we email everyone,\\do more customers\\visit the website?};
+  \node[intvar] (E) at (1.1,1.5) {Email};
+  \node[var] (P) at (3.5,1.5) {Visit};
+  \node[var] (H) at (2.3,0.45) {Past spending};
+  \draw[cause] (E) -- node[above=3pt,font=\bfseries,alt=<2->{posgreen}{mred}]{\alt<2->{$+6.1$}{?}} (P);
+  \draw[cause] (H) -- (P);
+  % biology
+  \node[ann,font=\footnotesize] at (7.3,3.65) {If a gene is silenced,\\which other genes\\respond?};
+  \node[intvar] (G1) at (6.2,2.0) {Gene A};
+  \node[var] (G2) at (8.4,2.0) {Gene B};
+  \node[var] (G3) at (6.2,0.6) {Gene C};
+  \node[var] (G4) at (8.4,0.6) {Gene D};
+  \draw[cause] (G1) -- (G2);
+  \draw[cause] (G2) -- (G4);
+  \draw[cause,black!30,dashed] (G1) -- node[left,font=\large\bfseries,mred]{?} (G3);
+  % society
+  \node[ann,font=\footnotesize] at (12.3,3.65) {Does education raise income,\\or do graduates differ\\in other ways?};
+  \node[var] (Ed) at (11.1,1.5) {Education};
+  \node[var] (In) at (13.5,1.5) {Income};
+  \node[latvar] (Ab) at (12.3,0.45) {Ability};
+  \draw[cause] (Ed) -- node[above=3pt,font=\bfseries,alt=<4->{posgreen}{mred}]{\alt<4->{$+5.4$}{?}} (In);
+  \draw[latcause] (Ab) -- (Ed);
+  \draw[latcause] (Ab) -- (In);
+  % the answers
+  \node[font=\footnotesize,align=center,visible on=<2->] at (2.3,-0.55)
+    {\textbf{Yes}: $+6.1$ points of visits\\targeted data, adjusted: $+6.0$};
+  \node[font=\footnotesize,align=center,visible on=<3->] at (7.3,-0.55)
+    {\textbf{Partly}: 40\% of predictions\\(base 26\%); a hidden cause misled};
+  \node[font=\footnotesize,align=center,visible on=<4->] at (12.3,-0.55)
+    {\textbf{Yes}: $+5.4$ points per level\\unless a hidden cause explains 30\%};
+\end{tikzpicture}
+
+\vspace{0.3em}
+\visible<5->{\takeaway{Each answer comes with the assumption it rests on}}
+
+\note{
+  \begin{itemize}
+    \item The three questions from the start of Part 1, now with answers.
+    \item Overlay 2, marketing. Yes: emailing everyone raises the visit rate
+          by 6.1 points (10.6\% to 16.7\%). We know it from the experiment,
+          and the graph recovered it from targeted data: adjusting for past
+          spending and recency gave 0.060. It rests on the coin, or, for the
+          targeted data, on the graph.
+    \item Overlay 3, biology. Partly: of the responses the learned PC graph
+          predicts, 40\% happen (the base rate is 26\%), and plain
+          correlation does better (53\%). The hidden cell cycle misled
+          discovery, and only the knockdowns could tell us. It rests on
+          interventions.
+    \item Overlay 4, society. Under our graph, one more education level
+          raises the chance of earning over \$50K by 5.4 points. It rests on
+          the graph having no hidden cause: one that explained 30\% of the
+          residual variance of both education and income would erase it
+          (robustness value 0.30).
+  \end{itemize}
+}
+\end{frame}
+
 % recap: the workflow on each dataset (numbers from notebooks 03-06)
 \begin{frame}{Three Steps, Three Datasets}
 \centering
@@ -45,6 +112,96 @@
 \end{frame}
 
 
+% the classes used today, under the step they serve (names from notebooks 03-06)
+\begin{frame}{The Three Steps in pgmpy}
+\centering
+\begin{tikzpicture}[node distance=0.9cm,
+    cls/.style={font=\ttfamily,align=center,anchor=north},
+    wf/.style={stage,minimum height=1.2cm}]
+  \node[wf] (w1) {\textbf{1. Causal model}\\[1pt]graph, then parameters};
+  \node[wf,right=of w1] (w2) {\textbf{2. Identification}\\[1pt]can the data answer it?};
+  \node[wf,right=of w2] (w3) {\textbf{3. Estimation}\\[1pt]a number, and how robust};
+  \draw[->,very thick,black!30] (w1) -- (w2);
+  \draw[->,very thick,black!30] (w2) -- (w3);
+  \node[cls] at ([yshift=-0.3cm]w1.south) {DAG, ADMG\\PC, HillClimbSearch\\ExpertKnowledge\\ImpliedCIs, FisherC\\.fit(), .simulate(do=)};
+  \node[cls,visible on=<2->] at ([yshift=-0.3cm]w2.south) {Adjustment\\Frontdoor\\ID};
+  \node[cls,visible on=<3->] at ([yshift=-0.3cm]w3.south) {CausalInference\\DoubleMLRegressor\\{\rmfamily\color{black!55}sensitivity: by hand}};
+\end{tikzpicture}
+
+\vspace{0.8em}
+\visible<4->{\takeaway{Every class we used today; notebooks 03--06 show each one at work}}
+
+\note{
+  \begin{itemize}
+    \item A map of the tools, in the order of the workflow.
+    \item Step 1, the causal model: \texttt{DAG} (or \texttt{ADMG} with
+          hidden causes) for a graph drawn by hand; \texttt{PC} and
+          \texttt{HillClimbSearch}, with \texttt{ExpertKnowledge} or
+          \texttt{ExpertInLoop}, to learn one; \texttt{ImpliedCIs} and
+          \texttt{FisherC} to check it; then a Bayesian network's
+          \texttt{.fit()} for the parameters and \texttt{.simulate(do=...)}
+          to ask what-if questions.
+    \item Overlay 2, identification: \texttt{Adjustment} (back-door sets),
+          \texttt{Frontdoor}, and \texttt{ID} for any graph with hidden
+          causes. Each returns the formula, or says none exists.
+    \item Overlay 3, estimation: \texttt{CausalInference.query(do=...)} on
+          the fitted network, or scikit-learn-style regressors that take the
+          adjustment set (\texttt{NaiveAdjustmentRegressor},
+          \texttt{DoubleMLRegressor}). pgmpy has no sensitivity analysis yet;
+          notebook 06 does it by hand in a few lines.
+  \end{itemize}
+}
+\end{frame}
+
+% decision guide: which route to a causal answer (promised in the proposal)
+\begin{frame}{Choosing an Approach}
+\centering
+\begin{tikzpicture}[q/.style={font=\small\bfseries,align=center,text width=4.4cm},
+    a/.style={font=\small,align=left,anchor=west},
+    ex/.style={font=\footnotesize,text=black!55,anchor=west},
+    lab/.style={font=\footnotesize,text=black!55}]
+  \node[q] (q1) at (0,3.0) {Can you run an experiment?};
+  \node[a] (a1) at (3.4,3.0) {Randomize, compare means};
+  \node[ex] at (a1.east) {(marketing)};
+  \draw[cause] (q1) -- node[lab,above]{yes} (a1);
+  \begin{scope}[visible on=<2->]
+    \node[q] (q2) at (0,1.5) {Few variables, a clear time order?};
+    \node[a] (a2) at (3.4,1.5) {Draw the graph, test its claims};
+    \node[ex] at (a2.east) {(income)};
+    \draw[cause] (q1) -- node[lab,right]{no} (q2);
+    \draw[cause] (q2) -- node[lab,above]{yes} (a2);
+  \end{scope}
+  \begin{scope}[visible on=<3->]
+    \node[q] (q3) at (0,0) {Many variables};
+    \node[a] (a3) at (3.4,0) {Learn the graph with knowledge, check it};
+    \node[ex] at (a3.east) {(genes)};
+    \draw[cause] (q2) -- node[lab,right]{no} (q3);
+    \draw[cause] (q3) -- (a3);
+  \end{scope}
+\end{tikzpicture}
+
+\vspace{1.2em}
+\visible<4->{\takeaway{With a graph: identify, estimate, then bound a hidden cause}}
+
+\note{
+  \begin{itemize}
+    \item For your own question, three routes, in order of preference.
+    \item If you can run an experiment, run it: a coin removes every back
+          door, and the difference in means is the effect (marketing).
+    \item Overlay 2. If not, and the problem has a few variables with a
+          clear time order, draw the graph from what you know, and test the
+          independences it claims (income).
+    \item Overlay 3. With many variables, learn the graph, adding every
+          piece of knowledge you have (time order, which variables were
+          intervened on), and check it against interventions where you can
+          (genes).
+    \item Overlay 4. Either graph then goes through the same steps:
+          identification, estimation, and a sensitivity analysis for the
+          hidden causes the graph may have missed.
+  \end{itemize}
+}
+\end{frame}
+
 \begin{frame}{Common Pitfalls}
 \centering
 \begin{tikzpicture}[pit/.style={draw=mred!50,fill=mred!4,rounded corners=5pt,thick,
@@ -52,7 +209,7 @@
                                 inner sep=7pt,font=\footnotesize}]
   \node[pit] at (0,1.35) {%
     {\small\bfseries\color{mred} 1. Bad controls}\\[3pt]
-    Controlling for mediators (\texttt{Occupation}, \texttt{visit}) or
+    Controlling for mediators (\texttt{Occupation}) or
     colliders (\texttt{Low weight}) biases the estimate---income drops 30--38\%.};
   \node[pit,visible on=<2->] at (6.6,1.35) {%
     {\small\bfseries\color{mred} 2. Trusting a learned graph blindly}\\[3pt]
@@ -76,8 +233,8 @@
     \item Four traps that recur in applied work, each tied to an example we
           ran today.
     \item Bad controls: ``control for everything'' cuts education's estimated
-          effect by 38\% and erases the email's effect on purchases. Draw the
-          graph before choosing covariates.
+          effect by 38\%, and comparing only low-weight babies made smoking look
+          protective. Draw the graph before choosing covariates.
     \item Learned graphs: PC and hill climbing both looked reasonable on
           observational K562 cells, yet missed cyclic ribosomal biology and
           turned the hidden cell cycle into false arrows.
@@ -132,7 +289,7 @@
   \textbf{In this repository}
   {\footnotesize
   \begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}\setlength{\parsep}{0pt}
-    \item \texttt{notebooks/01}--\texttt{06}: worked examples, incl.\ sections for after the session
+    \item \texttt{notebooks/01}--\texttt{06}: worked examples, run end to end
     \item \texttt{appendix/01}--\texttt{09}: 9 worked case studies (Cage, Whickham,
           Berkeley, birth weight, hormone therapy, IPL, K562, yeast, pneumonia)
     \item \texttt{appendix/backup\_slides.tex}: faithfulness, potential

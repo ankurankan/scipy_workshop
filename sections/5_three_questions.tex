@@ -39,9 +39,14 @@
   \draw[cause] (Ed) -- node[above,font=\large\bfseries,mred]{?} (In);
   \draw[latcause] (Ab) -- (Ed);
   \draw[latcause] (Ab) -- (In);
+  % callbacks to the examples of Sections 1-2
+  \foreach \x/\t in {2.3/{as in Example 4's trial:\\a coin chose},
+                     7.3/{as in Example 5's drugs:\\a targeted intervention},
+                     12.3/{as in Example 4's users:\\a hidden cause}}
+    \node[ann,font=\footnotesize,visible on=<2->] at (\x,-0.55) {\t};
 \end{tikzpicture}
 
-\vspace{0.5em}
+\vspace{0.3em}
 All three ask: \alert{what happens if we intervene?}\\[2pt]
 {\footnotesize\color{black!55} red border: intervened in the data\qquad dashed: unrecorded}
 
@@ -60,6 +65,11 @@ All three ask: \alert{what happens if we intervene?}\\[2pt]
           both education and income.
     \item All three ask what happens if we intervene: the ``what if?'' of
           the title.
+    \item Overlay 2, the bridge from the five examples: the email was
+          assigned by a coin, as in Example~4's trial, so the experiment gives
+          the true effect; a knockdown is a targeted intervention, like
+          Example~5's drugs; and education has a hidden cause, ability, as
+          hormone use had health-seeking in Example~4.
   \end{itemize}
 }
 \end{frame}
