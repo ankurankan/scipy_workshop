@@ -6,10 +6,16 @@ census graphs, Markov equivalence), knowledge in discovery (time tiers on
 the census, drug indicators on the Sachs proteins, an expert or a language model
 in the loop), a hidden common cause (TPX2 and NUF2), and validation of the
 learned gene network against held-out cells and knockdowns.
-Sections 8-10: the Sachs graphs against a reference graph (a note of "The Same Checks
-for Any Graph"), discovery in a scikit-learn pipeline and faithfulness (slides in appendix/backup_slides.tex).
+Sections 8-10: the Sachs graphs against a reference graph (a note of "Scores Can
+Disagree with Interventions"), discovery in a scikit-learn pipeline and faithfulness
+(slides in appendix/backup_slides.tex).
 2026-12-17: paper details, session markers and the take-home removed; plotting code in
 plot(...) cells; the notebook ends with a summary.
+2026-12-18: the TPX2/NUF2 code slide was merged into the slide "Will Knocking Down
+TPX2 Lower NUF2?" without its code, so section 0 carries that code as a plain cell; the
+slide "Expert Knowledge Narrows the Search" was cut, and sections 3-4 stay as at-home
+material. FCI is on pgmpy's development branch since
+2026-12-16 (after the pinned commit), so section 6 runs it only when it is installed.
 """
 from _cells import code, md, plot, slide, worked
 
@@ -21,7 +27,7 @@ When no one can draw the graph, learn it from data. We start with the TPX2/NUF2
 CRISPR knockdown puzzle, learn a 19-gene network from unperturbed cells, see what
 data alone cannot decide (two census graphs), and add
 knowledge: time order on the census, drug indicators on the Sachs proteins, and an
-expert (or a language model) in the loop. Two knockdowns then reveal a hidden
+expert (or a language model) in the loop. Two knockdowns then point to a hidden
 common cause that PC cannot represent, and we check the learned gene network
 against held-out cells and against knockdowns. Sections 8-10 compare the protein
 graphs with a reference graph, tune discovery in a scikit-learn pipeline, and show
@@ -60,9 +66,16 @@ CELLS = [
         hand (193,131 pairs). Take one correlated pair from a Perturb-seq screen of
         K562 cells, in which CRISPR silenced one gene in each cell (`knockdown`;
         `"none"` in the control cells): `TPX2` and `NUF2`. What does a predictive
-        model on unperturbed cells say? (Code from the slide.)
+        model on unperturbed cells say?
     """),
-    slide("7_", "Will Knocking Down TPX2 Lower NUF2?"),
+    code('''
+        # one row per cell: normalized TPX2 and NUF2
+        g = pd.read_csv("../data/k562_tpx2_nuf2.csv")
+        ctrl = g[g.knockdown == "none"]  # unperturbed
+        fit = smf.ols("NUF2 ~ I(TPX2 > 0)", data=ctrl).fit()
+        drop = fit.params["Intercept"] / ctrl.NUF2.mean() - 1
+        print(f"NUF2 without TPX2: {drop:+.0%}")
+    '''),
     worked(
         """Test the prediction on the 212 cells where CRISPR silenced `TPX2`, and
         check the reverse direction on the 404 cells where `NUF2` was silenced.""",
@@ -75,11 +88,13 @@ CELLS = [
         print(f"TPX2 silenced -> NUF2: {chg_nuf2:+.0%} (Welch t = {t_nuf2:.1f}, log scale)")
         print(f"NUF2 silenced -> TPX2: {chg_tpx2:+.0%} ({len(kd_nuf2)} cells)")
         ''',
-        """Seeing predicted $-45\\%$, yet silencing TPX2 moves NUF2 by only $-2\\%$
-        ($t = -0.7$) and silencing NUF2 moves TPX2 by $+3\\%$ (plot below). Neither
-        gene causes the other: both are mitotic genes driven by an unrecorded
-        cell-cycle phase (section 6 revisits this with FCI; full analysis in
-        `../appendix/07_gene_knockdowns.ipynb`)."""),
+        """Seeing predicted $-45\\%$ (cells without TPX2 against all control cells),
+        yet silencing TPX2 moves NUF2 by only $-2\\%$ ($t = -0.7$) and silencing NUF2
+        moves TPX2 by $+3\\%$ (plot below). Neither knockdown changes the other gene
+        detectably, so the data give no support for an arrow either way. Both are
+        mitotic genes that rise and fall with the cell-cycle phase, which nobody
+        recorded: a hidden common cause (section 6 tests this with the knockdowns as
+        context variables; full analysis in `../appendix/07_gene_knockdowns.ipynb`)."""),
     plot('''
         # Plot: change in the partner gene, seeing vs. doing
         fig, ax = plt.subplots(figsize=(5.4, 2.5))
@@ -119,7 +134,10 @@ CELLS = [
         a Graph"): three variables of the marketing experiment. PC starts with every
         pair linked, removes the link of every pair that a test finds independent
         (alone or given the third variable), and orients a collider X → Y ← Z when Y
-        was not needed to separate X and Z.
+        was not needed to separate X and Z. Its arrows are causal claims only under
+        its assumptions: no cycles, no hidden common cause of two measured variables,
+        and *faithfulness* (every real arrow shows up as a dependence; section 10).
+        Section 6 shows what a hidden common cause does to PC.
     """),
     code('''
         mkt = pd.read_csv("../data/hillstrom.csv")
@@ -174,8 +192,8 @@ CELLS = [
         The graph splits into the two modules: cell-cycle genes connect to cell-cycle
         genes and ribosomal genes to ribosomal genes, with no edge between them. The
         data recover the coarse structure of the biology. 9 of the 59 edges stay
-        undirected (red on the slide "From Data: Causal Discovery"): they form a
-        3-clique and a 4-clique in the ribosome, encoding $6 \\times 24 = 144$
+        undirected (red on the slide "PC Finds Two Gene Modules, Leaves Nine Edges
+        Undirected"): they form a 3-clique and a 4-clique in the ribosome, encoding $6 \\times 24 = 144$
         Markov-equivalent DAGs that share the same independences (section 2).
         `return_type="dag"` picks one arbitrary member of that class; predicted
         descendants within those cliques depend on which member is picked. That graph
@@ -263,8 +281,7 @@ CELLS = [
         ## 3. Knowledge narrows the search: time order on the census
 
         pgmpy takes what we know as an `ExpertKnowledge` object, which PC, hill climbing,
-        MMHC and `ExpertInLoop` accept (GES does not yet; slide "Expert Knowledge Narrows
-        the Search"): tiers of time
+        MMHC and `ExpertInLoop` accept (GES does not yet): tiers of time
         order (`temporal_order`; nothing causes what came before it), arrows that
         cannot or must exist (`forbidden_edges`, `required_edges`), and variables
         that nothing in the data causes (`root_nodes`). For the census we are sure of
@@ -331,8 +348,7 @@ CELLS = [
     md("""
         ## 4. Interventions are knowledge too: drugs on the Sachs proteins
 
-        The second row of the slide "Expert Knowledge Narrows the Search". 11
-        signalling molecules (9 proteins, plus the lipids PIP2 and PIP3) measured in
+        11 signalling molecules (9 proteins, plus the lipids PIP2 and PIP3) measured in
         7,466 single T cells from nine conditions, one 0/1 column each in
         `sachs.interventions`: the standard stimulation (`cd3_cd28`) and eight
         treatments, most of them a drug that inhibits or activates one molecule. The
@@ -420,13 +436,15 @@ CELLS = [
         Propose, an Expert Orients"). In each round it
         tests every pair of variables given the current graph, takes the strongest
         association the graph does not explain, and asks an expert which way the
-        arrow points. It stops when the graph explains every association. The expert
-        can answer "don't know"; the pair is then left out.
+        arrow points. The expert can answer "don't know"; the pair is then left out.
+        It stops when no eligible change remains: every association above the
+        threshold is either explained by the graph or belongs to a pair the expert
+        left out.
 
         Our expert knows only the time order, and does not know within a tier. The
         tests are Pearson's partial correlation, as for PC above, with a threshold of
         $|r| \\geq 0.1$ on the test's effect size, so negative associations count too
-        (sex and marriage, $r = -0.42$).
+        (sex and marriage, $r = -0.43$).
     """),
     code('''
         class TimeOrderExpert:
@@ -509,10 +527,12 @@ CELLS = [
         ## 6. A hidden common cause: TPX2 and NUF2
 
         Section 0 found TPX2 and NUF2 correlated in the control cells, yet
-        silencing either one leaves the other unchanged (slide "Correlated Genes
-        Without a Causal Link"). Both are mitotic genes: they rise and fall with
-        the phase of the cell cycle, which nobody measured. Treat each knockdown as a context variable, as in JCI, and
-        look at four independences. (`../appendix/07_gene_knockdowns.ipynb` works
+        silencing either one changes the other by no detectable amount (slide "Will
+        Knocking Down TPX2 Lower NUF2?"). Both are mitotic genes: they rise and fall
+        with the phase of the cell cycle, which nobody measured. Treat each
+        knockdown as a context variable, as in JCI, and look at four independences.
+        (Each flag is 0 in the control cells *and* in the cells where the other gene
+        was silenced.) (`../appendix/07_gene_knockdowns.ipynb` works
         through this pair with the knockdowns in more detail.)
     """),
     code('''
@@ -529,8 +549,9 @@ CELLS = [
             print(f"{x} ⟂ {y} | {z}: {independent} (r = {test.statistic_:+.3f}, p = {test.p_value_:.2g})")
     '''),
     md("""
-        Silencing TPX2 leaves NUF2 alone, but given TPX2 the two are dependent:
-        the pattern of a collider, silence_TPX2 → TPX2 ← NUF2. The NUF2 knockdown
+        The test finds no dependence between silencing TPX2 and NUF2, but given
+        TPX2 the two are dependent: the pattern of a collider,
+        silence_TPX2 → TPX2 ← NUF2. The NUF2 knockdown
         shows the mirror image, silence_NUF2 → NUF2 ← TPX2. (The two knockdown flags
         are themselves weakly dependent, $r = -0.027$, since a cell has at most one
         knockdown; the marginal tests pass because the knockdown cells are a small
@@ -550,20 +571,40 @@ CELLS = [
         print("undirected:", sorted(found.undirected_edges))
         ''',
         """PC keeps one of the two colliders and reports NUF2 → TPX2. But silencing
-        NUF2 does not change TPX2 (silence_NUF2 ⟂ TPX2, p = 0.72 above), so that arrow
-        is refuted by the experiment, and the opposite arrow is refuted by the TPX2
-        knockdown (p = 0.81). No
-        DAG over these four variables fits all four tests. (The undirected edge
+        NUF2 changes TPX2 by no detectable amount (silence_NUF2 ⟂ TPX2, p = 0.72
+        above), so the experiment gives that arrow no support, and the TPX2
+        knockdown gives the opposite arrow none (p = 0.81). A non-significant test
+        does not prove an effect is zero, but if both independences hold, no DAG
+        over these four variables fits all four results. (The undirected edge
         between the two knockdown flags reflects the design: a cell has at most one
         knockdown.)"""),
     md("""
         A hidden common cause fits all four tests: TPX2 ← cell-cycle phase → NUF2.
         PC assumes every common cause is measured. **FCI** (Fast Causal Inference)
-        does not: its output marks
-        each edge end with what the data can say, and on these data (with randomized
-        exogenous knockdowns) it would report TPX2 ↔ NUF2, "a hidden common cause, no
-        effect either way", alongside the design edge between the two knockdown flags.
-        FCI is not in pgmpy yet.
+        does not: it returns a partial ancestral graph (PAG) whose edge ends say
+        what the data can tell, an arrowhead (`>`), a tail, or a circle (`o`,
+        undecided). `TPX2 <-> NUF2` reads "a hidden common cause, and neither
+        causes the other". pgmpy's development branch has `FCI` since 2026-12-16,
+        after the version pinned for this workshop; with an older pgmpy the cell
+        below says so and does nothing.
+    """),
+    code('''
+        try:
+            from pgmpy.causal_discovery import FCI
+        except ImportError:
+            print("This pgmpy has no FCI yet (it is on the development branch since 2026-12-16).")
+        else:
+            pag = FCI(ci_test="pearsonr", significance_level=0.01,
+                      show_progress=False).fit(kd_pair).causal_graph_
+            for u, v, marks in pag.edges(data=True):
+                print(f"{u} {marks[u].replace('>', '<')}-{marks[v]} {v}")
+    '''),
+    md("""
+        With pgmpy dev, FCI returns `TPX2 <-> NUF2`: what PC could not represent.
+        Each knockdown flag gets an edge `o->` into its own target (the circle
+        leaves open whether something hidden also affects the flag; FCI does not
+        use our knowledge that the knockdowns were assigned). Unlike PC above, it
+        drops the weak design edge between the two flags.
     """),
 
     md("""
@@ -586,8 +627,9 @@ CELLS = [
         print(f"PC {len(learned.edges())} edges, hill climbing {len(climbed.edges())} edges")
         for name, est in [("PC", pc), ("hill climbing", hill)]:
             fisher = est.score(X=held_out, metric=FisherC(ci_test="pearsonr", show_progress=False))
-            print(f"{name:14s} BIC {est.score(X=held_out, metric='structure_score'):,.0f}, "
-                  f"Fisher's C p = {fisher:.3f}")
+            bic = est.score(X=held_out, metric="structure_score")
+            p_text = f"p = {fisher:.3f}" if fisher >= 0.001 else "p < 0.001"
+            print(f"{name:14s} BIC {bic:,.0f}, Fisher's C {p_text}")
     '''),
     md("""
         BIC prefers hill climbing (-21,062 against -21,138 for PC), and Fisher's C
@@ -737,13 +779,20 @@ CELLS = [
         without them 0.50, and the graph from the unperturbed cells 0.29 (after
         `to_dag()` has oriented its 3 undirected edges arbitrarily): as in section 4,
         the indicators remove wrong arrows.
+
+        The cell warns about one graph. PC's output from all cells without the
+        indicators has no DAG that keeps its directed edges and colliders, so
+        `to_dag()` orients its two undirected edges arbitrarily and creates a new
+        collider, jnk → pip3 ← pip2. That row's SHD (25) and orientation scores
+        (0.50) describe this fallback DAG, not PC's output; for that graph, compare
+        the adjacencies and the arrows PC itself directed (section 4: 15 directed,
+        4 as in the consensus).
     """),
 
     md("""
         ## 9. Discovery in a scikit-learn pipeline
 
-        pgmpy's discovery algorithms are scikit-learn estimators (slide
-        "Discovery Inside a scikit-learn Pipeline" in `appendix/backup_slides.tex`): `fit`, `score`,
+        pgmpy's discovery algorithms are scikit-learn estimators: `fit`, `score`,
         `get_params`/`set_params`, `clone`. They can be the last step of a
         `Pipeline` and be tuned with `GridSearchCV`, which scores each candidate on
         held-out folds. The raw intensities (`sachs_continuous`: the same cells before
@@ -833,9 +882,9 @@ CELLS = [
         2. **Knowledge orients what the data cannot:** with time tiers, no census edge
            points back in time (4 of 16 did without them). The expert loop accepted a
            wrong answer (Income → Married) and added arrows to fit around it.
-        3. **Two knockdowns reveal a hidden common cause:** silencing TPX2 or NUF2
-           leaves the other unchanged ($p = 0.81$ and $0.72$); PC still picks a
-           direction, FCI would report TPX2 ↔ NUF2.
+        3. **Two knockdowns point to a hidden common cause:** silencing TPX2 or NUF2
+           changes the other by no detectable amount ($p = 0.81$ and $0.72$); PC
+           still picks a direction, while FCI (pgmpy dev) reports TPX2 ↔ NUF2.
         4. **A better score is not a better causal graph:** BIC prefers hill climbing,
            but the knockdowns confirm 40% of PC's predicted responders and 23% of hill
            climbing's (base rate 26%; plain correlation 53%).

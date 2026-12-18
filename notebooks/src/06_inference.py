@@ -10,6 +10,9 @@ the education effect and its do-curve, Cornfield's question as an E-value, and a
 sensitivity analysis for both.
 2026-12-17: paper details, session markers and the take-home removed; plotting code in
 plot(...) cells; the notebook ends with a summary.
+2026-12-18: the slides "Income: Good and Bad Controls" and "The Fitted Model Gives the
+Whole Curve" were cut; sections 6 and 11 stay as at-home material. The hidden
+confounder of section 13 is U (Z is an adjustment set elsewhere).
 """
 from _cells import code, md, plot, slide, worked
 
@@ -42,7 +45,7 @@ CELLS = [
         from pgmpy.parameter_estimator import DiscreteMLE
         from pgmpy.prediction import DoubleMLRegressor, NaiveAdjustmentRegressor
 
-        RED, BLUE, PURPLE, GREEN = "#DC2626", "#2563EB", "#7C3AED", "#0F766E"  # shared semantic palette
+        RED, BLUE, GREEN = "#DC2626", "#2563EB", "#0F766E"  # red: misleading, blue: estimates, green: truth
     '''),
     md("""
         The two datasets, prepared as in notebook 03: the Hillstrom email experiment
@@ -340,6 +343,9 @@ CELLS = [
         The income graph `income` of section 4. The exposure is `Education` (level
         1-16), the outcome `Income` (1 = over \\$50K). Occupation lies on a causal path
         from education to income, and it is also a collider between age and sex.
+        Hours worked is not in the 5-node graph; we treat it as a consequence of
+        education, like occupation (the census time tiers of notebook 04 put it after
+        education).
     """),
     worked(
         """Estimate the effect of one more education level on the
@@ -608,10 +614,13 @@ CELLS = [
         ''',
         """Double ML gives 0.060, against the true 0.061. All adjusted estimators move
         from the naive 0.106 to the right neighbourhood: regression 0.060, IPW 0.058.
-        G-computation with boosting (0.052) falls just below the experiment's
-        interval (0.055 to 0.066): the regularized model smooths away part of the
-        email effect, the bias that DML's cross-fitting and residualization are
-        designed to remove.
+        (The boosted estimates change in the third decimal across scikit-learn
+        versions: with scikit-learn 1.10, double ML gives 0.061 and g-computation
+        0.051.) G-computation with boosting (0.052) falls just below the experiment's
+        interval (0.055 to 0.066) on this subsample; section 10 repeats it on other
+        subsamples to see whether that is bias or noise. (Regularized flexible
+        models *can* smooth away part of an effect; reducing that bias is what DML's
+        cross-fitting and residualization are designed for.)
         The adjustment set did most of the work; the estimator decides the rest."""),
 
     md("""
@@ -628,8 +637,7 @@ CELLS = [
     plot('''
         # Plot: every estimate against the experiment and its 95% interval
         names = list(estimates)
-        colours = [RED if n == "naive" else PURPLE if ("ML" in n or "boosting" in n) else BLUE
-                   for n in names]
+        colours = [RED if n == "naive" else BLUE for n in names]
         fig, ax = plt.subplots(figsize=(6, 0.5 * len(names) + 1))
         ax.axvspan(*truth_ci, color=GREEN, alpha=0.2)
         ax.axvline(truth, color=GREEN, label="experiment")
@@ -639,9 +647,10 @@ CELLS = [
         ax.legend(loc="lower right")
     '''),
     worked(
-        """Seed 3 is one draw of the subsample. Repeat the naive, regression and DML
-        estimates for seeds 0-9. How much do they vary, and is the bias of the naive
-        estimate an accident of one draw?""",
+        """Seed 3 is one draw of the subsample. Repeat the naive, regression,
+        g-computation and DML estimates for seeds 0-9. How much do they vary? Is the
+        bias of the naive estimate, or the low g-computation estimate, an accident of
+        one draw?""",
         '''
         rows = []
         for seed in range(10):
@@ -650,9 +659,13 @@ CELLS = [
             dml_s = DoubleMLRegressor(causal_graph=email_graph,
                                       nuisance_estimators=HistGradientBoostingRegressor(random_state=0),
                                       rng=0).fit(Xs, ys)
+            boost_s = NaiveAdjustmentRegressor(
+                causal_graph=email_graph, estimator=HistGradientBoostingRegressor(random_state=0)).fit(Xs, ys)
             rows.append({
                 "naive": ys[Xs.email == 1].mean() - ys[Xs.email == 0].mean(),
                 "regression": NaiveAdjustmentRegressor(causal_graph=email_graph).fit(Xs, ys).estimator_.coef_[0],
+                "g-computation": (boost_s.predict(Xs.assign(email=1)).mean()
+                                  - boost_s.predict(Xs.assign(email=0)).mean()),
                 "double ML": dml_s.effect_est_.coef_[0],
             })
         print(pd.DataFrame(rows).agg(["mean", "std"]).round(4).to_string())
@@ -660,7 +673,9 @@ CELLS = [
         """Over ten subsamples the naive estimate is 0.105 on average with a standard
         deviation of 0.003: the bias is systematic. Regression (0.057) and DML
         (0.058) average close to the true 0.061, and vary by about 0.006 from draw
-        to draw, so seed 3 is a typical draw."""),
+        to draw. G-computation with boosting averages 0.061 too, but varies twice as
+        much (0.013): its 0.052 on seed 3 is a noisy draw, not a systematic bias.
+        DML's residualization buys stability here, not a different average."""),
     md("""
         **Income: no ground truth.** No experiment here: the answer rests entirely on
         the 5-node income graph from section 4, whose valid adjustment set is
@@ -701,8 +716,8 @@ CELLS = [
                                   / np.sum(weight * (level - e_bar) ** 2))
         print(curve.round(3).to_string())
         print(f"weighted mean point: level {e_bar:.2f}, P(Income = 1) {y_bar:.3f}")
-        print(f"per level: levels 1-8 {(curve[8] - curve[1]) / 7:.3f}, "
-              f"levels 9-16 {(curve[16] - curve[9]) / 7:.3f}")
+        print(f"average rise per level (end-point difference / 7): levels 1-8 "
+              f"{(curve[8] - curve[1]) / 7:.3f}, levels 9-16 {(curve[16] - curve[9]) / 7:.3f}")
         print(pd.Series(educ).round(4).to_string())
     '''),
     plot('''
@@ -719,14 +734,22 @@ CELLS = [
     md("""
         One more education level raises the probability of earning over \\$50K by
         about 5 points under every estimator: 0.054 from regression, 0.051 from
-        double ML, 0.048 from the fitted network. The network's slope is slightly
-        smaller because it cuts age into four groups, drops the 1,843 rows with unknown
-        occupation, enforces `Age ⟂ Sex` in its joint distribution, and weights the
-        levels differently. More useful is the curve itself (`educ-num` is an ordinal
-        credential code, which explains the flat steps at associate degrees 11–12 and
-        professional/doctorate 15–16): 0.015 per level up to level 8, 0.061 from high
-        school (9) on. A single linear slope hides that shape (though flexible Route 2
-        models with categorical `C(Education)` can estimate the curve too).
+        double ML, 0.048 from the fitted network. The three are not computed on the
+        same footing. Regression and double ML use all 32,561 records with age in
+        years; regression's slope is a variance-weighted average of the per-level
+        effects, and double ML's residualized slope weights them differently. The
+        network uses the 30,718 records with a recorded occupation, cuts age into
+        four groups, enforces `Age ⟂ Sex` in its joint distribution, and summarizes a
+        nonlinear curve by a frequency-weighted slope. Agreement to about 5 points is
+        reassuring; equality is not expected. And one step of `educ-num` is a
+        credential level, not a year of schooling or a fixed gain.
+
+        More useful is the curve itself (`educ-num` is an ordinal credential code,
+        which explains the flat steps at associate degrees 11–12 and
+        professional/doctorate 15–16): on average 0.015 per level from level 1 to 8,
+        and 0.061 per level from high school (9) to 16 (end-point differences divided
+        by 7). A single linear slope hides that shape (though flexible Route 2 models
+        with categorical `C(Education)` can estimate the curve too).
 
         The estimators agree because they share the same assumption: no common
         cause of education and income outside the adjustment set. Ability and
@@ -776,16 +799,19 @@ CELLS = [
         ## 13. Sensitivity analysis
 
         The sensitivity analysis of Cinelli and Hazlett describes a hidden confounder
-        $Z$ by two numbers: the share of the treatment's residual variance it explains,
-        $R^2_{D \\sim Z \\mid X}$, and the share of the outcome's residual variance,
-        $R^2_{Y \\sim Z \\mid D, X}$. For a linear regression, the bias it causes is
+        $U$ by two numbers: the share of the treatment's residual variance it explains,
+        $R^2_{D \\sim U \\mid X}$, and the share of the outcome's residual variance,
+        $R^2_{Y \\sim U \\mid D, X}$ (here $D$ is the treatment and $X$ the observed
+        covariates). For a linear regression, the bias it causes is
 
         $$|\\text{bias}| = \\text{se}(\\hat\\beta)\\,\\sqrt{\\text{df}}\\,
-          \\sqrt{\\frac{R^2_{Y \\sim Z \\mid D,X}\\; R^2_{D \\sim Z \\mid X}}{1 - R^2_{D \\sim Z \\mid X}}}.$$
+          \\sqrt{\\frac{R^2_{Y \\sim U \\mid D,X}\\; R^2_{D \\sim U \\mid X}}{1 - R^2_{D \\sim U \\mid X}}}.$$
 
-        The **robustness value** (RV) is the strength, equal on both sides, that
-        would bring the estimate to zero. To judge whether that is plausible, compare
-        it with the observed covariates (**benchmarking**): a confounder $k$ times as
+        The two strengths trade off: a weaker link to one side can be made up by a
+        stronger link to the other. The **robustness value** (RV) is the point on
+        that trade-off where both are equal: the equal-strength confounder that would
+        bring the estimate to zero. To judge whether that is plausible, compare it
+        with the observed covariates (**benchmarking**): a confounder $k$ times as
         strong as covariate $X_j$.
     """),
     code('''
@@ -837,30 +863,39 @@ CELLS = [
     '''),
     plot('''
         # Plot: the adjusted estimate for every confounder strength (contours), with the benchmarks
-        def contour_plot(fit, d, points, r2_max=(0.5, 0.5)):
-            """Adjusted estimate for every confounder strength, with labelled points."""
+        def contour_plot(fit, d, points, r2_max=(0.5, 0.5), rv=None):
+            """Adjusted estimate for every confounder strength, with labelled points
+            and, if it lies inside the plot, the robustness value rv."""
             r2_d, r2_y = np.meshgrid(np.linspace(0, r2_max[0], 200), np.linspace(0, r2_max[1], 200))
             est = adjusted_estimate(fit, d, r2_d, r2_y)
             fig, ax = plt.subplots(figsize=(5.5, 4.5))
             lines = ax.contour(r2_d, r2_y, est, levels=8, colors="grey", linewidths=0.8)
             ax.clabel(lines, fontsize=8)
             ax.contour(r2_d, r2_y, est, levels=[0], colors=RED, linestyles="--")
+            box = dict(boxstyle="round,pad=0.15", fc="white", ec="none", alpha=0.9)
             for label, (x, y) in points.items():
-                ax.scatter(x, y, color="black", zorder=3)
-                ax.annotate(f"{label}: {adjusted_estimate(fit, d, x, y):.3f}", (x, y),
-                            textcoords="offset points", xytext=(5, 5), fontsize=9)
+                ax.scatter(x, y, color="black", zorder=3, clip_on=False)
+                ax.annotate(f"{label}: {adjusted_estimate(fit, d, x, y):.3f}", (x, y), zorder=4,
+                            textcoords="offset points", xytext=(6, 6), fontsize=9, bbox=box)
+            if rv is not None and rv <= min(r2_max):
+                ax.scatter(rv, rv, marker="D", facecolor="white", edgecolor=RED, zorder=3)
+                ax.annotate(f"RV {rv:.2f} (equal strengths)", (rv, rv), zorder=4, color=RED,
+                            textcoords="offset points", xytext=(-8, -14), ha="right", fontsize=9, bbox=box)
             ax.set_xlabel("$R^2$ of the confounder with the treatment")
             ax.set_ylabel("$R^2$ of the confounder with the outcome")
             return ax
 
 
-        contour_plot(short, "email", points, r2_max=(0.4, 0.02))
+        contour_plot(short, "email", points, r2_max=(0.4, 0.02))  # RV (0.092, 0.092) lies above this range
     '''),
     md("""
-        Without recency the estimate is 0.0845, 39% too high. The robustness value is
-        0.09: a confounder explaining 9% of the residual variance of both email and
-        visits would remove the effect. A confounder as strong as purchase history
-        would lower it to 0.043. The real hidden confounder, recency, is somewhat
+        Without recency the estimate is 0.0845, 39% above the experiment's 0.061. The
+        robustness value is 0.09: a confounder explaining 9% of the residual variance
+        of both email and visits would remove the effect, and so would any other
+        point on the red zero contour (more of one, less of the other). A confounder
+        as strong as the linear term in purchase history would lower it to 0.043.
+        (The equal-strength point, 0.092 on both axes, lies above this plot: recency
+        is strong on the treatment side and weak on the outcome side.) The real hidden confounder, recency, is somewhat
         weaker; correcting for its actual strength gives 0.060, the estimate with
         recency included, close to the true 0.061. The benchmark bracketed the truth.
     """),
@@ -874,23 +909,30 @@ CELLS = [
         treatment_fit = smf.ols("Education ~ Age + Sex", data=census).fit()
         print(f"estimate {outcome_fit.params['Education']:.4f}, "
               f"robustness value {robustness_value(outcome_fit, 'Education'):.3f}")
+        f2 = outcome_fit.tvalues["Education"] ** 2 / outcome_fit.df_resid  # zero when R2_Y R2_D / (1 - R2_D) = f2
+        r2d = 0.5
+        print(f"also zero: R2_D = {r2d}, R2_Y = {f2 * (1 - r2d) / r2d:.3f}, adjusted = "
+              f"{adjusted_estimate(outcome_fit, 'Education', r2d, f2 * (1 - r2d) / r2d):.4f}")
         points = {f"1x {xj}": benchmark(outcome_fit, treatment_fit, xj) for xj in confounders}
         for label, (r2d, r2y) in points.items():
             print(f"{label:10s} R2_D = {r2d:.4f}, R2_Y = {r2y:.4f}, "
                   f"adjusted = {adjusted_estimate(outcome_fit, 'Education', r2d, r2y):.4f}")
         ''',
-        """The robustness value is 0.30: a hidden confounder would have to explain
-        30% of the residual variance of both education and income to remove the
-        effect. Each observed covariate
-        explains under 1% of education, so a confounder like age or sex barely moves
-        the estimate (0.054 → 0.053 for age). But that comparison is reassuring only if
-        the hidden confounder resembles the observed ones. Ability and family
-        background predict education far better than age does; whether they reach
-        30% is a substantive question, not a statistical one. Sensitivity analysis
+        """The robustness value is 0.30: a hidden confounder that explains 30% of
+        the residual variance of both education and income would remove the effect.
+        The two strengths trade off: one that explains 50% of education's residual
+        variance needs only 13% of income's. Each observed covariate explains under
+        1% of education, so a confounder as strong as the linear age term, or as
+        sex, barely moves the estimate (0.054 → 0.053 for age). But that comparison
+        is reassuring only if the hidden confounder resembles the observed ones.
+        Ability and family background predict education far better than age does;
+        whether they reach such strengths is a substantive question, not a
+        statistical one. Sensitivity analysis
         turns "there may be confounding" into a number that experts can argue about."""),
     plot('''
         # Plot: the income estimate for every confounder strength, with a confounder as strong as age
-        contour_plot(outcome_fit, "Education", {"1x Age": points["1x Age"]})
+        contour_plot(outcome_fit, "Education", {"1x Age": points["1x Age"]},
+                     rv=robustness_value(outcome_fit, "Education"))
     '''),
 
     md("""
@@ -907,11 +949,11 @@ CELLS = [
         3. **Estimation:** with the right adjustment set, regression, IPW and double ML
            (0.058–0.060) move from the naive 0.106 to the experiment's 0.061.
         4. **Education:** one more level raises the chance of earning over \\$50K by
-           about 5 points; the do-curve rises 0.015 per level up to level 8 and 0.061
-           from high school on.
-        5. **Sensitivity:** a hidden cause would have to explain 30% of the residual
-           variance of both education and income to remove its effect (robustness
-           value 0.30).
+           about 5 points; the do-curve rises on average 0.015 per level from level 1
+           to 8 and 0.061 per level from high school (9) to 16.
+        5. **Sensitivity:** a hidden cause explaining 30% of the residual variance of
+           both education and income would remove its effect (robustness value 0.30);
+           a weaker link to one side would need a stronger link to the other.
 
         The case studies in `../appendix/` apply the same workflow to more real data.
     """),

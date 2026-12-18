@@ -144,7 +144,7 @@ CELLS = [
         the plot, the black line falls while most grey lines are flat or rise.
 
         This reversal is Simpson's paradox, the same pattern as in the Whickham smoking
-        survey of the workshop notebooks. Both numbers describe the same data
+        survey (appendix notebook 02). Both numbers describe the same data
         correctly. Which one answers the question? Look first at where men and women
         applied.
     """),

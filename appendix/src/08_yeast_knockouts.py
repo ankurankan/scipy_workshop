@@ -63,6 +63,7 @@ CELLS = [
         import itertools
 
         import matplotlib.pyplot as plt
+        import networkx as nx
         import numpy as np
         import pandas as pd
         from scipy import stats
@@ -94,6 +95,11 @@ CELLS = [
         whenever deleting X changes Y significantly, by the same criterion; keep the 60
         genes with the most links. Each of the 60 is deleted in one strain and measured in
         every row, so every ordered pair (X, Y) has a measured effect.
+
+        The choice does use the deletions themselves, the results that serve as ground
+        truth below. The panel is enriched for genes whose deletions have effects, so
+        the comparison is **retrospective**: it scores the rankings on genes already
+        known to matter, which a new screen would not have.
     """),
     code('''
         data = pd.read_csv("../data/yeast_deletions.csv")
@@ -159,7 +165,9 @@ CELLS = [
         effect of X on Y.
 
         First, how good are these models as *predictors*? Each fit stores its
-        cross-validated error, which gives an out-of-sample $R^2$ for every gene.
+        cross-validated error, which gives an $R^2$ for every gene. The same folds also
+        chose the penalty, so this $R^2$ is a tuning estimate, slightly optimistic, not
+        a clean out-of-sample test.
     """),
     code('''
         z = centered / centered.std()  # z-scores
@@ -174,12 +182,12 @@ CELLS = [
             r2[y] = 1 - lasso.mse_path_.mean(axis=1).min() / z[y].var(ddof=0)
         predicted = {name: (c * ratio).abs() for name, c in coef.items()}  # in log2 units
         r2 = pd.Series(r2)
-        print(f"Lasso, cross-validated R² over the 60 genes: median {r2.median():.2f} "
+        print(f"Lasso, cross-validated R² (tuning estimate) over the 60 genes: median {r2.median():.2f} "
               f"(from {r2.min():.2f} to {r2.max():.2f})")
     '''),
     md("""
-        As predictors the models are good: for the median gene, Lasso explains 70% of
-        its variation in cultures it was not fitted on.
+        As predictors the models are good: for the median gene, Lasso's cross-validated
+        $R^2$ is 0.70.
 
         Now the test that matters for the decision. Take each method's 50 largest
         predicted effects and count how many are in the target set. Random guessing draws
@@ -246,6 +254,49 @@ CELLS = [
         (Section 2): a first sign that some arrows are wrong. Step 4 checks every arrow
         this way.
 
+        Is this PDAG a valid equivalence class (a CPDAG)? It is one if some DAG has
+        exactly PC's arrows and its *colliders* (a → c ← b with a and b not adjacent),
+        and orients each undirected edge one way or the other. With 12 undirected edges
+        there are 4,096 orientations to try:
+    """),
+    code('''
+        def colliders(arrows):
+            """The unshielded colliders a -> c <- b of a list of arrows (a, b not adjacent in the PDAG)."""
+            into = {}
+            for a, c in arrows:
+                into.setdefault(c, []).append(a)
+            return {(a, c, b) for c, parents in into.items() for a, b in itertools.combinations(sorted(parents), 2)
+                    if not (pdag.has_edge(a, b) or pdag.has_edge(b, a))}
+
+
+        arrows, undirected = sorted(pdag.directed_edges), sorted(pdag.undirected_edges)
+        extensions = 0
+        for flips in itertools.product([False, True], repeat=len(undirected)):
+            dag = arrows + [(v, u) if flip else (u, v) for (u, v), flip in zip(undirected, flips)]
+            if nx.is_directed_acyclic_graph(nx.DiGraph(dag)) and colliders(dag) == colliders(arrows):
+                extensions += 1
+        print(f"{2 ** len(undirected):,} orientations; DAGs with PC's arrows and colliders: {extensions}")
+        print("parents of REG1:", sorted(pdag.get_parents("REG1")), "| of CCR4:", sorted(pdag.get_parents("CCR4")))
+        for a, b in [("KEM1", "CCR4"), ("RME1", "REG1")]:
+            print(f"{a}, {b} adjacent: {pdag.has_edge(a, b) or pdag.has_edge(b, a)}")
+    '''),
+    md("""
+        None. Every orientation either creates a cycle or adds a collider that PC did
+        not find. One undirected edge shows why: CCR4 – REG1. Pointed into REG1, it
+        meets KEM1 → REG1, and KEM1 and CCR4 are not adjacent: a new collider. Pointed
+        into CCR4, it meets RME1 → CCR4, and RME1 and REG1 are not adjacent: again a
+        new collider. So no DAG fits PC's output: the conditional independence tests
+        contradict one another somewhere, as finite data and broken assumptions allow.
+        (pgmpy's `PDAG.to_dag()` warns when this happens.)
+
+        This matters for IDA below. Its **global** version enumerates the DAGs of the
+        class, and here there are none. Its **local** version looks only at X's
+        parents and undirected neighbours, so it runs on any PDAG; on a valid CPDAG it
+        returns the same distinct values as the global version (Maathuis, Kalisch and
+        Bühlmann 2009). Here there is no class for its estimates to range over: they
+        give a **local ranking**, a heuristic, not the possible effects over a set of
+        graphs.
+
         ### Step 2: IDA, the effect of X for every possible parent set
 
         If the graph were a known DAG, the total effect of X on Y in a linear Gaussian
@@ -257,10 +308,11 @@ CELLS = [
         PC leaves some edges undirected, so X's parents are known only in part. The
         **local** version of IDA tries every subset of X's undirected neighbours as extra
         parents, keeping a subset only if pointing it into X creates no new v-structure
-        (two parents of X that are not adjacent). Each valid parent set gives one
-        estimate; together they are the possible effects of X. Ranking by the smallest
-        absolute value is conservative: a pair ranks high only if every possible parent
-        set implies a large effect. A gene that is a parent of X gets effect 0, since X
+        (two parents of X that are not adjacent). Each such parent set gives one
+        estimate; on a valid CPDAG, together they are the possible effects of X, and
+        here they are its local candidates. Ranking by the smallest absolute value is
+        conservative: a pair ranks high only if every candidate parent set implies a
+        large effect. A gene that is a parent of X gets effect 0, since X
         cannot change its own cause. pgmpy has no IDA, so here is the local version, using
         the PDAG's `get_parents`, `get_neighbors` and `has_edge`:
     """),
@@ -318,14 +370,16 @@ CELLS = [
         ax.spines[["top", "right"]].set_visible(False)
     '''),
     md("""
-        IDA finds 13 true effects among its top 50 (*P* = 0.0009), against 10 for Lasso
-        and Elastic-net and 5.0 for random guessing, and it stays ahead at 100 (22 against
-        18 and 17) and 250 predictions (49 against 41 and 44). The order is the paper's,
-        and the regressions and random guessing land close to where they did there, but
-        IDA's lead is much smaller: 13 of 50 instead of 33. The settings differ (60 genes
-        instead of 5,361, 262 wild-type cultures instead of 63, a different compendium),
-        so the numbers are not directly comparable; still, the threefold advantage does
-        not carry over to these data.
+        The local IDA ranking finds 13 true effects among its top 50 (*P* = 0.0009),
+        against 10 for Lasso and Elastic-net and 5.0 for random guessing, and it stays
+        ahead at 100 (22 against 18 and 17) and 250 predictions (49 against 41 and 44).
+        The order is the paper's, and the regressions and random guessing land close to
+        where they did there, but IDA's lead is much smaller: 13 of 50 instead of 33.
+        The settings differ (60 genes instead of 5,361, 262 wild-type cultures instead
+        of 63, a different compendium, and a PDAG with no DAG behind it), so the
+        numbers are not directly comparable; still, the threefold advantage does not
+        carry over to these data. All of these counts are retrospective (Section 2):
+        the panel was chosen with the deletion results that score them.
 
         ## 5. How robust is the comparison?
 
@@ -401,14 +455,17 @@ CELLS = [
         ## 6. Take-home
 
         - **Good predictors are not good guides to interventions.** Lasso predicts a
-          gene in held-out cultures with a median $R^2$ of 0.70, yet only 10 of its 50
-          largest coefficients are real deletion effects, and none of its top five. A
-          coefficient "holding the other genes fixed" answers a question about seeing.
-        - **The causal ranking did better, but much less than published.** IDA found 13
-          of 50 (the paper, on other data: 33). In SD units it only tied Elastic-net, and
-          the unadjusted slope beat both. IDA is only as good as its graph, and most of
-          PC's arrows find no support in the deletions: hidden common causes, feedback,
-          and 60 of about 6,000 genes.
+          gene with a median cross-validated $R^2$ of 0.70 (a tuning estimate), yet only
+          10 of its 50 largest coefficients are real deletion effects, and none of its
+          top five. A coefficient "holding the other genes fixed" answers a question
+          about seeing.
+        - **The causal ranking did better, but much less than published.** Local IDA
+          found 13 of 50 (the paper, on other data: 33). In SD units it only tied
+          Elastic-net, and the unadjusted slope beat both. IDA is only as good as its
+          graph: PC's output here is not a valid equivalence class, so the ranking is
+          local, and most of PC's arrows find no support in the deletions (hidden
+          common causes, feedback, and 60 of about 6,000 genes). The comparison is
+          retrospective: the genes were chosen with the deletion results.
         - **Predictions can choose experiments, not replace them.** In log2 units every
           ranking holds two to three times as many real effects among its top 50 as a
           random one, so it is a better way to decide which deletions to make first, as

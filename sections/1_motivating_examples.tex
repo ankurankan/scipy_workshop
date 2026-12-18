@@ -1,19 +1,19 @@
-% 1_motivating_examples.tex -- Section 1: When Prediction Misleads, part 1 (0:00-0:25)
+% 1_motivating_examples.tex -- Section 1: When Prediction Misleads, part 1 (0:00-0:20)
 % The section continues in 2_unknown_graphs.tex.
 % Opens by recapping predictive ML (P(Y|X)), then shows where it fails; the contrast
 % between predictive and causal questions comes after the examples (2_unknown_graphs.tex).
-% Five research-backed examples, each a predictor that fits the data and a decision it
+% Three research-backed examples, each a predictor that fits the data and a decision it
 % gets wrong. Each has three frames: the study and its question (subtitle: the habit
 % under test), the model's answer (\examplepipe: data world vs. new world), and the
 % twist with an informal causal graph. They are the common examples of Sections 1-2
 % (2026-12-16; design: docs/superpowers/specs/2026-12-16-common-examples-design.md);
-% Section 2 makes the graphs of Examples 1-4 precise, Part 1 learns Example 5's graph:
+% Section 2 makes their graphs precise, one valve each:
 % 1. Kidney stones (Charig et al. BMJ 1986): intervention; fork;
 % 2. Berkeley admissions (Bickel et al. Science 1975): mechanism; chain;
-% 3. Birth weight (NCHS 1991; Hernandez-Diaz et al. AJE 2006): collider;
-% 4. Hormone therapy (NHANES 1999-2002 vs. WHI, JAMA 2002): hidden common cause;
-% 5. Signalling proteins (Sachs et al. Science 2005): discovery.
-% (Yeast knockouts and pneumonia X-rays moved to cut_for_length.tex on 2026-12-16.)
+% 3. Birth weight (NCHS 1991; Hernandez-Diaz et al. AJE 2006): collider.
+% (Yeast knockouts and pneumonia X-rays moved to cut_for_length.tex on 2026-12-16;
+% Examples 4, hormone therapy, and 5, signalling proteins, on 2026-12-17. Notebook 01
+% keeps both as at-home sections.)
 % Included from main.tex via \input.
 
 \section{When Prediction Misleads}
@@ -50,7 +50,7 @@
 
 \note{
   \begin{itemize}
-    \item A 30-second recap if you already use \texttt{scikit-learn},
+    \item A quick recap if you already use \texttt{scikit-learn},
           \texttt{statsmodels}, or deep learning---and an orientation if you
           are newer to ML.
     \item Supervised predictive ML takes past data $(\mathbf{x}, \mathbf{y})$ (in
@@ -60,11 +60,14 @@
     \item Three habits make predictive ML work: treat features as statistical
           clues, maximize the held-out score (for example by adding more
           informative features), and rely on train and test sharing the same
-          distribution $P(X, Y)$. Each example below tests one habit of this
-          kind, named in its subtitle, and fills in this pipeline: the world
-          its data came from, and the new world its decision acts in. The red
-          question mark at the crossing asks this slide's assumption: does the
-          new world share the data's $P(X, Y)$? Each twist slide answers it.
+          distribution $P(X, Y)$. For prediction that assumption is the right
+          one. Each example below tests one habit of this kind, named in its
+          subtitle, and fills in this pipeline: the world its data came from,
+          and the new world its decision acts in. A decision does not just
+          meet new inputs; it sets $X$. So the red question mark at the
+          crossing asks a sharper question, ``same $P(Y \mid X)$ when we
+          act?'': does the conditional the model learned from \emph{seeing}
+          $X$ still hold once we \emph{set} $X$? Each twist slide answers it.
     \item For spam filtering, weather forecasting, or next-token prediction,
           this works brilliantly---because reading the prediction does not
           rewrite the world. What happens the moment it does?
@@ -143,9 +146,10 @@
           the predictive question (``did puncture succeed more in past
           charts?''), the model is completely right.
     \item Overlay 2: the decision acts in a new world, where we assign the
-          procedure. Slide 4's assumption---the same world---no longer
-          holds: the question mark asks whether the new world shares the
-          data's $P(X, Y)$. Should we switch everyone to B?
+          procedure. The question mark asks ``same $P(Y \mid X)$ when we
+          act?'': will puncture still succeed 82.6\% of the time once we, not
+          the doctors, choose who gets it? The model's reasoning assumes so,
+          and then says to switch everyone to B.
   \end{itemize}
 }
 \end{frame}
@@ -177,7 +181,7 @@
 \end{column}
 \end{columns}
 \vspace{0.9em}
-\visible<4->{\takeaway{Puncture got the easier cases; at each stone size, open surgery succeeds more often}}
+\visible<4->{\takeaway{No: puncture got the easier cases; at each stone size, open surgery succeeds more often}}
 \source{C.\,R. Charig et al., \emph{BMJ} 1986; S.\,A. Julious and M.\,A. Mullee, \emph{BMJ} 1994; E.\,H. Simpson, \emph{JRSS-B} 1951.}
 
 \note{
@@ -196,14 +200,18 @@
           Simpson's paradox. The graph (informal for now; Section~2 makes it
           precise): stone size affects both which treatment a patient got and
           whether it succeeded.
-    \item Overlay 3, the answer to ``same $P(X, Y)$?'': no. If we assign the
-          procedure, both arms get the whole population's mix, 49\% large
-          stones (343 of 700). In the data world the case mix followed the
-          procedure; in the new world it does not, so the joint distribution
-          of procedure, stone size and success differs.
-    \item The whiskers are 95\% (Wilson) intervals. For large stones they
-          overlap (only 80 patients had B); the reversal holds at the point
-          estimates in both groups, and the formal answer comes in Section~2.
+    \item Overlay 3, the answer to ``same $P(Y \mid X)$ when we act?'': no.
+          In the data world the case mix followed the procedure: seeing B
+          mostly meant a small stone. If we assign the procedure, both arms
+          get the whole population's mix, 49\% large stones (343 of 700). If
+          stone size is the only difference between the arms, assigned
+          puncture succeeds 77.9\% of the time (assigned open surgery,
+          83.3\%): seeing B (82.6\%) is not assigning B.
+    \item The whiskers are 95\% (Wilson) intervals, and they overlap for
+          both stone sizes (small: A 85.8--96.8\%, B 82.1--90.2\%; large: A
+          67.3--78.0\%, B 57.9--77.8\%, only 80 patients had B). The reversal
+          holds at the point estimates in both groups, and the formal answer
+          comes in Section~2.
     \item The natural ML instinct is ``just add \texttt{size} as a feature!''
           Here that works: the coefficient on B flips from $+4.6$ to $-5.4$
           points (A wins). Stone size was known before the treatment was
@@ -223,7 +231,7 @@
 
 % ============================================================ Example 2: Mechanism
 % UCB admissions, the study; the prediction and the twist are the next two frames
-\begin{frame}{Example 2: Do Admissions Panels Discriminate Against Women?}
+\begin{frame}{Example 2: Do the Panels Discriminate Against Women?}
 \framesubtitle{Habit: read one gap as one effect}
 \begin{columns}[c]
 \begin{column}{0.50\textwidth}
@@ -261,8 +269,8 @@
           when the campus-wide numbers came out (44\% of men vs.\ 35\% of
           women admitted; Bickel, interviewed in the \emph{Wall Street
           Journal}, 2009).
-    \item The question for the university: do the admissions panels treat
-          women unfairly?
+    \item The question for the university, about its admissions panels: do
+          the panels discriminate against women?
   \end{itemize}
 }
 \end{frame}
@@ -273,7 +281,7 @@
 \begin{frame}{Example 2: The Model Says the Panels Discriminate}
 \vfill
 {\centering
-\examplepipe{Admitted:\\men 44.5\%\\women 30.4\%}
+\examplepipe{Admitted:\\men 44.52\%\\women 30.35\%}
             {regression}{}
             {Women: 14.2\\points lower}
             {Do the panels\\discriminate\\against women?}
@@ -286,14 +294,15 @@
 \note{
   \begin{itemize}
     \item Overlay 1: a regression of admission on gender (notebook~01, \S2).
-          Overall, 44.5\% of men were admitted (1,198 of 2,691) against
-          30.4\% of women (557 of 1,835), a $-14.2$-point gap. As a
+          Overall, 44.52\% of men were admitted (1,198 of 2,691) against
+          30.35\% of women (557 of 1,835), a $-14.2$-point gap (two decimals
+          so that the gap is the difference of the rates shown). As a
           predictive summary that number is exact. The data world: each
           applicant chose a department.
     \item Overlay 2: read as a verdict on admissions committees: the panels
           discriminate directly against women. That verdict is about a new
           world: the same applicant to the same department, with only the
-          gender changed. Do they?
+          gender changed. Same $P(Y \mid X)$ when we act? Do they?
   \end{itemize}
 }
 \end{frame}
@@ -325,23 +334,25 @@
 \end{column}
 \end{columns}
 \vspace{0.9em}
-\visible<4->{\takeaway{Within departments, women were admitted slightly more; the gap came from where they applied}}
+\visible<4->{\takeaway{No: within departments, women were admitted slightly more; the gap came from where they applied}}
 \source{P.\,J. Bickel, E.\,A. Hammel and J.\,W. O'Connell, \emph{Science} 1975; J. Pearl, \emph{Causality}, 2nd ed., 2009, \S4.5.}
 
 \note{
   \begin{itemize}
-    \item Overlay 1: overall across all six departments, men 44.5\% vs.\
-          women 30.4\% ($-14.2$ points).
+    \item Overlay 1: overall across all six departments, men 44.52\% vs.\
+          women 30.35\% ($-14.2$ points).
     \item Overlay 2: department by department, women did \emph{better} in
-          four of six (A: 82\% vs.\ 62\%; B, D, F by 1--5 points) and
-          slightly worse in two (C, E); the per-department gaps are in the
-          figure.
+          four of six and slightly worse in two. Women minus men: A $+20.3$
+          points (82\% vs.\ 62\%), B $+5.0$, C $-2.9$, D $+1.8$, E $-3.8$,
+          F $+1.1$.
     \item On the right: 51\% of men applied to high-admission departments A
           and B ($>60\%$ admitted), whereas 93\% of women applied to crowded
           departments C--F ($\leq 37\%$ admitted; men 49\%). That is the data
           world: the department followed gender. The question's new world holds
-          the department fixed and changes only gender, so that link is gone:
-          the answer to ``same $P(X, Y)$?'' is no.
+          the department fixed and changes only gender, so that link is gone.
+          The answer to ``same $P(Y \mid X)$ when we act?'' is no: seeing an
+          applicant's gender also tells us where she likely applied; changing
+          only the gender does not move the application.
     \item Overlay 3, the graph: gender affects which department women apply
           to, and the department affects admission. The arrow labelled
           ``direct?'' is the question: does gender affect admission
@@ -349,13 +360,15 @@
     \item Overlay 3: unlike Example~1 (where stone size preceded treatment),
           here department choice sits \emph{between} gender and admission (a
           \emph{mediator}). Adjusting for department isolates \emph{direct}
-          committee bias ($+1.8$ points in favour of women, a weighted
-          average over departments), if men and women applying to the same
-          department are equally qualified (Bickel et al.'s assumption);
-          leaving it out measures the
-          \emph{total} admission gap ($-14.2$ points, including upstream steering
-          into crowded fields). Both numbers answer real, different causal
-          questions.
+          committee bias ($+1.8$ points in favour of women), if men and women
+          applying to the same department are equally qualified (Bickel et
+          al.'s assumption). The $+1.8$ is the regression's weighted average
+          of the six department gaps; other weights give other averages
+          ($+4.3$ with all applicants' department mix, $+0.1$ with women's),
+          all small next to $-14.2$. Leaving department out measures the
+          \emph{total} admission gap ($-14.2$ points, including upstream
+          steering into crowded fields). Both numbers answer real, different
+          causal questions.
     \item Overlay 4, the answer to ``do the panels discriminate against
           women?'': no evidence of it. Within departments, women were
           admitted slightly more often; the overall gap came from where
@@ -417,7 +430,7 @@
 \begin{frame}{Example 3: The Model Says Smoking Protects Small Babies}
 \vfill
 {\centering
-\examplepipe{Deaths per 1k:\\smokers 60.1\\others 74.9}
+\examplepipe{Deaths per 1k:\\smokers 60.14\\others 74.85}
             {regression}{}
             {Smokers' babies:\\14.7 fewer\\deaths per 1k}
             {Does smoking\\harm babies?}
@@ -430,12 +443,15 @@
   \begin{itemize}
     \item Overlay 1: keep only low-weight babies (the data world) and
           regress death on smoking (notebook~01, \S3). Among them, smokers'
-          infants die \emph{less} often: 60.1 vs.\ 74.9 per 1,000 ($-14.7$,
-          relative risk 0.80; Hern\'andez-D\'iaz et al.\ report 0.79).
+          infants die \emph{less} often: 60.14 vs.\ 74.85 per 1,000
+          ($-14.7$, relative risk 0.80; Hern\'andez-D\'iaz et al.\ report
+          0.79). Two decimals, so that the gap is the difference of the rates
+          shown.
     \item Overlay 2: read as an answer to the question, smoking does not
           harm low-weight babies; it protects them. That is a claim about a
-          new world: what if these mothers quit smoking? Their babies would
-          be heavier, and a different set of babies would be small.
+          new world: what if these mothers quit smoking? Same $P(Y \mid X)$
+          when we act? Their babies would be heavier, and a different set of
+          babies would be small.
   \end{itemize}
 }
 \end{frame}
@@ -482,13 +498,14 @@
 \end{columns}
 \vspace{1.1em}
 \visible<4->{\takeaway{Smoking does harm babies: restricting to small babies created the reversal}}
-\source{Data: NCHS 1991 linked births (via NBER); defects: the 2.87M births with anomalies recorded; S. Hern\'andez-D\'iaz et al., \emph{AJE} 2006.}
+\source{Data: NCHS 1991 linked births (via NBER); S. Hern\'andez-D\'iaz et al., \emph{AJE} 2006.}
 
 \note{
   \begin{itemize}
     \item Overlay 1: across \emph{all} 3.0 million babies, smokers' infants
           die far more often: 11.9 vs.\ 7.7 per 1,000 (relative risk, RR,
-          1.54).
+          1.54). This ratio is crude: smoking mothers also differ in age,
+          education and income.
     \item Overlay 2: among low-weight babies the comparison flips: 60.1 vs.\
           74.9 (RR 0.80). Filtering to low weight did not fix the estimate,
           it \emph{created} the paradox.
@@ -498,12 +515,14 @@
           malnutrition, infection, mostly not recorded. A small baby needs a
           reason: if the mother did not smoke, another cause becomes
           likelier, and these causes are often deadlier.
-    \item The answer to ``same $P(X, Y)$?'': no. The data world is the small
-          babies, a group defined by a consequence of smoking. If mothers quit,
-          fewer of their babies are small, and the small ones are small for
-          other reasons: the group itself changes.
+    \item The answer to ``same $P(Y \mid X)$ when we act?'': no. The data
+          world is the small babies, a group defined by a consequence of
+          smoking. If mothers quit, fewer of their babies are small, and the
+          small ones are small for other reasons: the group itself changes,
+          so the death rates seen within it do not carry over.
     \item Defects are one of these causes that the birth records do
-          capture. They show the mechanism: among low-weight babies they are
+          capture (the 2.87M births with anomalies recorded; Section~2's
+          collider slide shows them). They show the mechanism: among low-weight babies they are
           slightly commoner for non-smokers (48.0 vs.\ 44.5 per 1,000) and
           deadly (284 vs.\ 60 deaths per 1,000 with and without one). But
           they explain only a small part of the gap: without a recorded
@@ -512,322 +531,13 @@
           itself also raises some specific defects; Section~2 has the
           details.)
     \item Overlay 4, the answer to ``does smoking harm babies?'': yes;
-          across all babies, smokers' infants die more often. Restricting to
-          small babies, the habit of comparing like with like, created the
+          across all babies, smokers' infants die more often. That yes does
+          not rest on the crude 1.54 alone: analyses that adjust for the
+          mother's age, education and income agree, and the US Surgeon
+          General's 2004 report judges smoking in pregnancy a cause of low
+          birth weight and of sudden infant death. Restricting to small
+          babies, the habit of comparing like with like, created the
           reversal. Section~2 shows why: low weight is a collider.
-  \end{itemize}
-}
-\end{frame}
-
-
-% ============================================================ Example 4: hidden cause
-% Hormone therapy: NHANES adjusted for age + 8 recorded risks still shows a benefit; the
-% WHI trial does not. The study; the prediction is the next frame. Section 2 explains it
-% ("Hidden Cause: Why Eight Recorded Risks Were Not Enough").
-\begin{frame}{Example 4: Will Prescribing Hormones Protect Women?}
-\framesubtitle{Habit: adjust for every recorded risk}
-\begin{columns}[c]
-\begin{column}{0.50\textwidth}
-\begin{itemize}\setlength{\itemsep}{12pt}
-  \item US women aged 50--79, 1999--2002
-  \item Deaths over the next 15 years
-  \item Recorded: age, 8 health and social risks
-\end{itemize}
-\end{column}
-\begin{column}{0.46\textwidth}
-  \centering
-  \renewcommand{\arraystretch}{1.4}
-  \begin{tabular}{@{}lrr@{}}
-    \toprule
-    & Women & Died \\
-    \midrule
-    Taking hormones & 358 & 62 \\
-    Never took them & 659 & 207 \\
-    \bottomrule
-  \end{tabular}
-\end{column}
-\end{columns}
-
-\source{Data: NHANES 1999--2002 with linked mortality ($n = 1{,}017$).}
-
-\note{
-  \begin{itemize}
-    \item Question type: comparison. Habit under test, pushed further: if one
-          covariate is good, record every risk factor you can and adjust for
-          all of them. Unlike Example~3's filter, which smoking itself
-          caused, these risks come before the choice to take hormones, like
-          stone size in Example~1. Is adjusting for them enough?
-    \item The study: NHANES 1999--2002, 1,017 women aged 50--79 without
-          heart disease or stroke: 358 (35\%) taking hormones now, 659 who
-          never took them (past users left out), followed for 15 years
-          through the National Death Index. The eight recorded risks:
-          smoking, obesity, diabetes, high blood pressure, fair or poor
-          self-rated health, college, low income, race. Plus age.
-    \item 17\% of users died vs.\ 31\% of never-users. The question for a
-          doctor: should women be prescribed hormones to live longer?
-  \end{itemize}
-}
-\end{frame}
-
-
-% Hormone therapy, the prediction: slide 4's pipeline filled in (numbers: notebook 01,
-% section 4); the takeaway is the twist
-\begin{frame}{Example 4: The Model Says Prescribe Hormones}
-\vfill
-{\centering
-\examplepipe{Deaths:\\users 62 of 358\\never 207 of 659}
-            {regression}{+ age, 8 risks}
-            {Users: death\\risk ratio 0.69}
-            {Will prescribing\\hormones\\protect women?}
-            {women chose hormones}
-            {we prescribe them}\par}
-\vfill
-\source{Data: NHANES 1999--2002 with linked mortality ($n = 1{,}017$).}
-
-\note{
-  \begin{itemize}
-    \item Overlay 1: a Poisson regression on the 0/1 outcome (notebook~01,
-          \S4) estimates the risk ratio after age and the eight risks: 0.69
-          (95\% CI 0.54--0.89 with robust standard errors; the plain fit
-          gives 0.51--0.94; crude, 0.55). The data world: women chose
-          hormones.
-    \item Overlay 2: read as a recommendation: hormones cut the risk of
-          death by about a third.
-          Prescribing is a new world: doctors decide who takes them. In the
-          1990s, the Nurses' Health Study made the same call for heart
-          disease (RR 0.39), and by 1999 about 15 million US women a year
-          were taking hormones, believing in their health benefits (Hersh et
-          al., \emph{JAMA} 2004), heart protection among them.
-  \end{itemize}
-}
-\end{frame}
-
-
-% Hormone therapy, the twist: the randomized trial, and the graph with a hidden common
-% cause (our model; Section 2's "Hidden Cause" slide explains why 8 proxies cannot
-% shut it)
-\begin{frame}{Example 4: A Randomized Trial Found No Fewer Deaths}
-\begin{columns}[c]
-\begin{column}{0.48\textwidth}
-  \centering
-  {\footnotesize deaths, hormones vs.\ none}\\[0.6em]
-  \begin{tabular}{@{}lc@{}}
-    \toprule
-    & Ratio \\
-    \midrule
-    Data world: women chose & \textcolor<2->{mred}{0.69} \\
-    New world: a coin chose & \textcolor<2->{posgreen}{0.98} \\
-    \bottomrule
-  \end{tabular}\par\vspace{1em}
-  \begin{itemize}\setlength{\itemsep}{6pt}
-    \item<2-> Trial: no fewer deaths
-    \item<2-> Heart disease: up 29\% in the trial
-  \end{itemize}
-\end{column}
-\begin{column}{0.48\textwidth}
-  \centering
-  \visible<3->{\begin{tikzpicture}
-    \node[latvar] (H) at (1.95,1.4) {Health-seeking};
-    \node[alt=<4->{intvar}{var}] (T) at (0,0) {Hormones};
-    \node[var] (Y) at (3.9,0) {Mortality};
-    \draw[latcause,alt=<4->{opacity=0.2}{}] (H) -- (T); \draw[latcause] (H) -- (Y);
-    \draw[cause] (T) -- (Y);
-  \end{tikzpicture}}\par\vspace{1.3em}
-  \begin{itemize}\setlength{\itemsep}{6pt}
-    \item<3-> Hidden: no column records it
-    \item<4-> The coin cuts the arrow into Hormones
-  \end{itemize}
-\end{column}
-\end{columns}
-\vspace{1.1em}
-\visible<4->{\takeaway{Prescribing would not cut deaths: users differed in ways no column recorded}}
-\source{NHANES 1999--2002 ($n = 1{,}017$), adjusted risk ratio; WHI trial (estrogen + progestin): J.\,E. Rossouw et al., \emph{JAMA} 2002 ($n = 16{,}608$), hazard ratio.}
-
-\note{
-  \begin{itemize}
-    \item Overlays 1--2: the Women's Health Initiative randomized 16,608 women
-          to estrogen plus progestin or placebo and stopped early (Rossouw et
-          al., \emph{JAMA} 2002): no fewer deaths (hazard ratio, HR, 0.98,
-          95\% CI 0.82--1.18) and \emph{more} heart disease (HR 1.29,
-          nominal 95\% CI 1.02--1.63; 0.85--1.97 adjusted for repeated
-          analyses). Most NHANES users take estrogen alone; the WHI
-          estrogen-alone trial also found no fewer deaths (HR 1.04,
-          0.88--1.22; heart disease 0.91; Anderson et al., \emph{JAMA} 2004).
-    \item Overlay 3, the graph (informal for now; our model of the story):
-          a common cause, health-seeking, that no column records. Women who
-          look after their health were more likely to take hormones and less
-          likely to die. Appendix~05's negative control (deaths from other
-          causes, adjusted RR 0.63) says users differed in ways the eight
-          risks did not capture. For the nurses, Hern\'an et al.\ (2008)
-          found that timing (new vs.\ long-term users) explained most of the
-          gap; details in \texttt{appendix/05\_hormone\_therapy.ipynb}.
-    \item The table's rows are the two worlds: NHANES, where women chose,
-          and the WHI trial, where a coin chose, as a prescription would.
-    \item Overlay 4, the answer to ``same $P(X, Y)$?'': no. In the trial a
-          coin, not the woman, decided who took hormones, so health-seeking no longer reaches Hormones (the faded
-          arrow; red marks a variable we set). Section~2 shows why the eight
-          recorded risks could not do the same.
-    \item Overlay 4, the answer to ``will prescribing hormones protect
-          women?'': no. When a coin chose, deaths did not fall (0.98); the
-          0.69 came from which women chose hormones, not from the hormones.
-  \end{itemize}
-}
-\end{frame}
-
-
-% ============================================================ Example 5: discovery
-% Signalling proteins (Sachs et al. 2005), the study; the prediction and the twist are
-% the next two frames
-\begin{frame}{Example 5: Which Protein Controls Erk?}
-\framesubtitle{Habit: take the best predictor as the lever}
-\begin{columns}[c]
-\begin{column}{0.50\textwidth}
-\begin{itemize}\setlength{\itemsep}{12pt}
-  \item Single human T cells
-  \item 11 signalling molecules measured per cell
-  \item Most got a drug aimed at one molecule
-\end{itemize}
-\end{column}
-\begin{column}{0.46\textwidth}
-  \centering
-  \renewcommand{\arraystretch}{1.4}
-  \begin{tabular}{@{}lr@{}}
-    \toprule
-    Cells & Count \\
-    \midrule
-    Without a drug & 853 \\
-    Akt inhibitor & 911 \\
-    Mek inhibitor (U0126) & 799 \\
-    6 other reagents & 4,903 \\
-    \bottomrule
-  \end{tabular}
-\end{column}
-\end{columns}
-
-\source{Data: K. Sachs et al., \emph{Science} 2005 (single-cell flow cytometry of human T cells), via \texttt{pgmpy.datasets}.}
-
-\note{
-  \begin{itemize}
-    \item Question type: discovery. Habit under test: reading the biggest
-          coefficient as the lever. And a question none of the earlier
-          examples asked: what generated the data?
-    \item The study: Sachs et al.\ (\emph{Science} 2005) measured 11
-          signalling molecules (9 proteins, plus the lipids PIP2 and PIP3) in
-          7,466 single human T cells; some cells also got one of eight
-          reagents, most aimed at a single molecule (e.g.\ U0126 at Mek). All
-          cells got the standard anti-CD3/CD28 stimulation except under PMA
-          and b2cAMP.
-    \item Erk, Mek and Akt are kinases: proteins that switch other proteins
-          on. In T cells Erk relays the activation signal from the receptor,
-          and drugs that block its pathway (Mek inhibitors) are used against
-          some cancers. The question for a biologist: which molecule should a
-          drug target to lower Erk?
-  \end{itemize}
-}
-\end{frame}
-
-
-% Signalling proteins, the prediction: a regression of Erk on the other 10 molecules
-% in the 853 cells without a drug (numbers: notebook 01, section 5); the twist is the
-% next frame. Part 1 runs causal discovery on the same cells (notebook 04).
-\begin{frame}{Example 5: The Model Says Inhibit Akt}
-\vfill
-{\centering
-\examplepipe{853 cells:\\Erk and 10\\other molecules}
-            {regression}{$R^2 = 0.76$}
-            {Akt predicts Erk\\(weight 0.87;\\Mek: 0.04)}
-            {Will inhibiting\\Akt lower Erk?}
-            {cells without a drug}
-            {Akt blocked by a drug}\par}
-\vfill
-\source{Data: K. Sachs et al., \emph{Science} 2005 (single-cell flow cytometry of human T cells), via \texttt{pgmpy.datasets}.}
-
-\note{
-  \begin{itemize}
-    \item Overlay 1: a linear regression of Erk on the other ten in the 853
-          cells without a drug (all standardized; notebook~01, \S5) explains
-          76\% of the variance. Akt carries almost all of it (0.87); Mek, the
-          kinase that activates Erk in every textbook, gets 0.04. (The assay
-          measures Mek phosphorylated at S217/S221, which Sachs et al.\ read
-          as its activation state; yet here it barely tracks Erk, correlation
-          0.02, a known anomaly of these data.) The data world: cells without
-          a drug.
-    \item Overlay 2: read as a recipe, to lower Erk, inhibit Akt. The recipe
-          acts in a new world: cells with Akt blocked by a drug. Should we?
-          Next slide: the experiment was run.
-  \end{itemize}
-}
-\end{frame}
-
-
-% Signalling proteins, the twist: the drug experiments and the reference graph.
-% Figure: figs/out/20_sachs_drugs_{1,2}.pdf (generated by figs/build_figs.py)
-\begin{frame}{Example 5: Akt Predicts Erk but Does Not Drive It}
-\begin{columns}[c]
-\begin{column}{0.50\textwidth}
-  \centering
-  \only<1>{\includegraphics[width=\linewidth,height=4.8cm,keepaspectratio]{figs/out/20_sachs_drugs_1.pdf}}%
-  \only<2->{\includegraphics[width=\linewidth,height=4.8cm,keepaspectratio]{figs/out/20_sachs_drugs_2.pdf}}
-\end{column}
-\begin{column}{0.48\textwidth}
-  \centering
-  \begin{tikzpicture}[inh/.style={-{Bar[width=7pt]},very thick}]
-    \node[var] (M) at (0,0) {Mek};
-    \node[var] (E) at (2,0) {Erk};
-    \node[var] (A) at (4,0) {Akt};
-    \draw[cause,visible on=<2->] (M) -- (E);
-    \draw[cause,visible on=<3->] (E) -- (A);
-    \node[ann,font=\footnotesize,text=mred] (ai) at (4,1.25) {Akt inhibitor};
-    \draw[inh,mred] (ai) -- (A);
-    \node[ann,font=\footnotesize,text=posgreen,visible on=<2->] (u) at (0,1.25) {Mek inhibitor};
-    \draw[inh,posgreen,visible on=<2->] (u) -- (M);
-  \end{tikzpicture}
-  \par\vspace{1.3em}
-  \begin{itemize}\setlength{\itemsep}{6pt}
-    \item Akt inhibitor: Erk does not fall
-    \item<2-> Mek inhibitor: Erk falls
-    \item<3-> Reference graph: Mek $\to$ Erk $\to$ Akt
-    \item<3-> New world: the drug, not Erk, sets Akt
-  \end{itemize}
-\end{column}
-\end{columns}
-\vspace{0.9em}
-\visible<4->{\takeaway{Akt sits downstream of Erk: the best predictor, but no lever}}
-\source{K. Sachs et al., \emph{Science} 2005; reference graph from \texttt{load\_dataset("sachs\_mixed").ground\_truth}.}
-
-\note{
-  \begin{itemize}
-    \item Overlay 1: cells treated with an Akt inhibitor (911 cells). If Akt
-          drove Erk, Erk should fall. It rises slightly: $+0.13$ on the
-          $\ln(x + 10)$ scale (95\% CI $+0.08$ to $+0.17$).
-    \item Overlay 2: cells treated with U0126, which blocks Mek (799 cells).
-          Erk falls by 0.56 (95\% CI $-0.60$ to $-0.52$). U0126 blocks Mek's
-          activity, not its phosphorylation: measured Mek even rises (+2.28).
-          A protein can predict little and still be the lever.
-    \item Overlay 3: the two experiments argue against Akt $\to$ Erk and
-          confirm Mek $\to$ Erk. Caveat: measured Akt (S473) did not fall
-          under the inhibitor ($+0.15$; the drug blocks Akt's move to the
-          membrane), so this assumes the drug cut Akt's activity. The
-          direction Erk $\to$ Akt comes from the reference graph, which
-          Sachs et al.\ confirmed by siRNA knockdown of Erk1 (Akt
-          phosphorylation fell; Erk2 knockdown left it unchanged). Akt sits
-          downstream of Erk, and PKA is a parent of both; so Akt is an
-          excellent predictor of Erk and a useless lever.
-    \item The answer to ``same $P(X, Y)$?'': no. In the data world Akt
-          follows Erk (correlation 0.87), so Akt carries information about
-          Erk. Under the drug, Akt's level is set from outside, and it says
-          nothing about Erk.
-    \item If asked ``did Akt fall under U0126?'': no, it rose (+0.50). U0126
-          is not a clean Erk intervention: it also lowers PKA ($-0.52$) and
-          raises measured Mek; and Mek inhibitors can raise Akt by relieving
-          a feedback loop (Turke et al., \emph{Cancer Res.} 2012, in cancer
-          cells).
-    \item Overlay 4, the answer to ``will inhibiting Akt lower Erk?'': no.
-          Akt sits downstream of Erk, so it is the best predictor and no
-          lever. The regression is not wrong: it fit the cells, but it
-          cannot say which way the arrows point. That is a question about
-          the data-generating process; Part~1 runs causal discovery on these
-          cells (notebook~04).
   \end{itemize}
 }
 \end{frame}

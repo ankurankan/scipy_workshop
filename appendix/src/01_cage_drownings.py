@@ -163,8 +163,10 @@ CELLS = [
         schedule changes nothing. In graph 3 the association flows along the back-door
         path Films ← $U$ → Drownings, which carries association but no effect.
 
-        Graphs 1, 2 and 3 all predict a correlation, so the data cannot choose among
-        them. What decides is whether each is plausible:
+        Graphs 1, 2 and 3 all permit an association, so the data cannot choose among
+        them. (An open path permits one but does not guarantee it: two paths can
+        cancel, and a dependence that is not linear can have a Pearson correlation of
+        zero.) What decides is whether each graph is plausible:
 
         1. Films → Drownings needs a mechanism from a film's release to a fall into a
            pool. The only story one can tell (people watching a film are not at the
@@ -182,8 +184,8 @@ CELLS = [
 
         `pgmpy.ci_tests.Pearsonr` tests $X \\perp Y \\mid Z$ with the (partial)
         correlation; with $Z$ empty it is the ordinary Pearson test. Its null
-        hypothesis is independence, and calling the test returns `True` when it does
-        *not* reject.
+        hypothesis is zero correlation (independence, if the data are jointly
+        normal), and calling the test returns `True` when it does *not* reject.
     """),
     code('''
         test = Pearsonr(data=d)
@@ -196,7 +198,7 @@ CELLS = [
         At the 5% level the test rejects independence ($r = 0.666$, $p = 0.025$); at 1%
         it does not. What *reject* means here: *if* the two series were independent, a
         correlation at least this strong would turn up in about 2.5% of 11-year
-        samples. It does not say which of graphs 1-3 holds, since all three predict a
+        samples. It does not say which of graphs 1-3 holds, since all three permit a
         correlation. And the p-value assumes the pair was chosen before anyone looked
         at the data; Vigen chose it *because* it correlated (Step 5). The next steps
         check how much weight "$p = 0.025$ with $n = 11$" can bear.

@@ -1,11 +1,13 @@
 """Notebook 01 (sections 1_ and 2_, When Prediction Misleads): five predictive models.
 
-Covers the five examples of Section 1, the common examples of Sections 1-2
-(2026-12-16): 1 Kidney stones (intervention), 2 Berkeley admissions (direct vs. total),
-3 Birth weight (conditioning on a collider), 4 Hormone therapy (a hidden common cause),
-5 Signalling proteins (discovery: which way the arrows point). Notebook 02 explains
-Examples 1-4 with causal graphs; notebook 04 learns Example 5's graph. Yeast knockouts
-and pneumonia X-rays have full worked notebooks in appendix/08 and appendix/09.
+Covers the three examples of Section 1, the common examples of Sections 1-2:
+1 Kidney stones (intervention), 2 Berkeley admissions (direct vs. total),
+3 Birth weight (conditioning on a collider). Two more stay here as at-home sections:
+4 Hormone therapy (a hidden common cause) and 5 Signalling proteins (which way the
+arrows point); their slides were cut on 2026-12-18. Notebook 02 explains Examples 1-3
+with causal graphs (Example 4 in an at-home section); notebook 04 learns Example 5's
+graph. Yeast knockouts and pneumonia X-rays have full worked notebooks in appendix/08
+and appendix/09.
 2026-12-17: paper details, session markers and the take-home removed; plotting code in
 plot(...) cells; the notebook ends with a summary.
 """
@@ -13,14 +15,15 @@ from _cells import code, md, plot, worked
 
 TITLE = "When Prediction Misleads"
 ABOUT = """
-The five studies of Section 1. Each predictive model answers a **predictive
-question** accurately; the decision we wanted needs a **causal question**:
+The three studies of Section 1, and two more to work through at home (sections 4
+and 5, not on the slides). Each predictive model answers a **predictive question**
+well; the decision we wanted needs a **causal question**:
 
 1. **Kidney stones**: did puncture succeed more? vs. should we switch patients to puncture?
 2. **Berkeley admissions**: are women admitted less? vs. do the panels discriminate against women?
 3. **Birth weight**: which small babies died? vs. does smoking harm babies?
-4. **Hormone therapy**: do users die less? vs. will prescribing hormones protect women?
-5. **Signalling proteins**: which protein predicts Erk? vs. will inhibiting Akt lower Erk?
+4. *(at home)* **Hormone therapy**: do users die less? vs. will prescribing hormones protect women?
+5. *(at home)* **Signalling proteins**: which protein predicts Erk? vs. will inhibiting Akt lower Erk?
 
 Two more examples have full worked notebooks: `../appendix/08_yeast_knockouts.ipynb`
 (discovery) and `../appendix/09_pneumonia_hospital.ipynb` (transfer to a new hospital).
@@ -64,8 +67,9 @@ CELLS = [
         patients) or a small-puncture procedure (`treatment = B`, 350 patients). The
         data are counts by treatment, stone size (`small` or `large`) and success
         (stone-free at 3 months). A linear probability model, weighted least squares on
-        the counts, compares the overall success rates. (Read only `fit.params`: on 8
-        count rows, the standard errors count rows, not patients.)
+        the counts, compares the overall success rates; `treatment[T.B]` is puncture
+        minus open surgery. (Read only `fit.params`: on 8 count rows, the standard
+        errors count rows, not patients.)
     """),
     code('''
         # 700 patients: A = open surgery, B = small puncture
@@ -91,12 +95,15 @@ CELLS = [
         # Plot: success rate by stone size, and the case mix
         fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(7.6, 2.8))
         for sz, col in [("small", "#0F766E"), ("large", "#2563EB")]:
-            ax1.plot(["A (open)", "B (puncture)"], rates.loc[sz], "o-", color=col, lw=2, label=f"{sz} stones")
+            ax1.plot(["A (open)", "B (puncture)"], rates.loc[sz], "o-", color=col, lw=2)
+            ax1.annotate(f"{sz} stones", (1, rates.loc[sz, "B"]), xytext=(8, 0),
+                         textcoords="offset points", va="center", fontsize=8, color=col)
         ov = k.groupby("treatment").apply(lambda g: (g.success * g.n).sum() / g.n.sum(), include_groups=False)
-        ax1.plot(["A (open)", "B (puncture)"], ov[["A", "B"]], "o--", color="#64748B", lw=1.8, label="all patients")
-        ax1.set(ylim=(0.6, 1.0), ylabel="Success rate", title="Success by stone size")
+        ax1.plot(["A (open)", "B (puncture)"], ov[["A", "B"]], "o--", color="#64748B", lw=1.8)
+        ax1.annotate("all patients", (1, ov["B"]), xytext=(8, 0),
+                     textcoords="offset points", va="center", fontsize=8, color="#64748B")
+        ax1.set(xlim=(-0.2, 1.6), ylim=(0.6, 1.0), ylabel="Success rate", title="Success by stone size")
         ax1.spines[["top", "right"]].set_visible(False)
-        ax1.legend(frameon=False, fontsize=8)
         ax2.barh(["A (open)", "B (puncture)"], share_large[["A", "B"]], color="#2563EB", alpha=0.8)
         ax2.set(xlim=(0, 1), xlabel="Share with large stones", title="Case mix")
         ax2.spines[["top", "right"]].set_visible(False)
@@ -195,11 +202,16 @@ CELLS = [
     md("""
         ## 4. Will prescribing hormones protect women?
 
-        1,017 women aged 50–79 from NHANES 1999–2002, followed for 15 years
-        (`../data/hormone_therapy.csv`). The model adjusts for age and 8 recorded
-        risks: smoking, obesity, diabetes, high blood pressure, fair or poor self-rated
-        health, college, low income, race. A Poisson regression on the 0/1 outcome
-        estimates the risk ratio.
+        *At home: this example is not on the slides.* 1,017 women aged 50–79 from
+        NHANES 1999–2002, followed for 15 years (`../data/hormone_therapy.csv`). The
+        model adjusts for age and 8 recorded risks: smoking, obesity, diabetes, high
+        blood pressure, fair or poor self-rated health, college, low income, race.
+        All were measured at the NHANES interview, years after most users had
+        started: the 358 current users had taken hormones for a median of 9 years
+        (90% for at least 2), so these are measurements of prevalent users, not of
+        women before they began. A Poisson regression on the 0/1 outcome is a
+        working model for the risk ratio (its fitted values are rates, not
+        probabilities: 13 of them exceed 1).
     """),
     code('''
         # 1,017 women (NHANES 1999-2002), followed 15 years
@@ -221,18 +233,22 @@ CELLS = [
         ''',
         """Crude: 0.55. Adjusting for age and 8 risks moved it to 0.69, towards the
         trial but nowhere near it: when a coin chose who took hormones, deaths did not
-        fall (0.98). Notebook 02, section 9, draws the graph: the risks are proxies of
-        a hidden cause, and adjusting for proxies cannot shut its back door. Full
-        analysis: `../appendix/05_hormone_therapy.ipynb`."""),
+        fall (0.98). Two reasons the adjustment falls short: the risks are proxies of
+        a hidden cause (notebook 02, section 9, draws the graph: adjusting for proxies
+        cannot shut its back door), and they were measured years after most users
+        started, among women who stayed on hormones. Full analysis:
+        `../appendix/05_hormone_therapy.ipynb`."""),
 
     md("""
         ## 5. Which protein controls Erk?
 
-        11 signalling molecules measured in single human T cells. Some cells also got a
+        *At home: this example is not on the slides.* The question: will inhibiting
+        Akt lower Erk? 11 signalling molecules measured in single human T cells.
+        Some cells also got a
         drug aimed at one molecule (`sachs.interventions`, one 0/1 column per drug;
         `cd3_cd28` is the standard stimulation, not a drug). Values are ln(x + 10) of
-        the measured intensities. The regression below, the model on the slide, uses
-        the 853 cells without a drug.
+        the measured intensities. The regression below uses the 853 cells without a
+        drug.
     """),
     code('''
         sachs = load_dataset("sachs_mixed")  # 11 molecules
@@ -257,16 +273,19 @@ CELLS = [
               sorted(e for e in sachs.ground_truth.edges() if "erk" in e or "akt" in e))
         ''',
         """Inhibiting Akt does not lower Erk (+0.13); inhibiting Mek does (-0.56). The
-        reference graph has Mek → Erk → Akt, with PKA a parent of both Erk and Akt:
-        Akt sits downstream of Erk, so it predicts Erk well, but changing it does not
-        move Erk. The regression fit the cells; it did not say which way the arrows
-        point. Notebook 04 runs causal discovery on these cells."""),
+        drug blocks Akt's *activity*, not its measured level: in the inhibitor cells
+        measured Akt still tracks Erk (correlation 0.879, against 0.871 without a
+        drug) and is even slightly higher (+0.15). The reference graph has
+        Mek → Erk → Akt, with PKA a parent of both Erk and Akt: Akt sits downstream
+        of Erk, so it predicts Erk well, but blocking it leaves Erk unchanged. The
+        regression fit the cells; it did not say which way the arrows point.
+        Notebook 04 runs causal discovery on these cells."""),
 
     md("""
         ## Summary
 
-        Each predictive model estimated $P(Y \\mid X)$ correctly; each question asked
-        what happens when we act, which needs a causal answer:
+        Each predictive model summarized the associations in its data; each question
+        asked what happens when we act, which needs a causal answer:
 
         1. **Kidney stones:** adding stone size flips puncture's +4.6 points to -5.4:
            open surgery is better.
@@ -274,12 +293,12 @@ CELLS = [
            into the direct effect (+1.8 points): no evidence the panels discriminate.
         3. **Birth weight:** restricting to low-weight babies flips the risk ratio from
            1.54 to 0.80: smoking does harm babies.
-        4. **Hormone therapy:** age and 8 recorded risks leave a benefit (0.69) that
-           the randomized trial did not find (0.98).
-        5. **Signalling proteins:** the best predictor of Erk (Akt) sits downstream of
-           it and is no lever.
+        4. *(at home)* **Hormone therapy:** age and 8 recorded risks leave a benefit
+           (0.69) that the randomized trial did not find (0.98).
+        5. *(at home)* **Signalling proteins:** the best predictor of Erk (Akt) sits
+           downstream of it; blocking Akt does not lower Erk.
 
-        Notebook 02 explains Examples 1–4 with causal graphs and one rule
-        ($d$-separation).
+        Notebook 02 explains Examples 1–3 with causal graphs and one rule
+        ($d$-separation), and Example 4 in an at-home section.
     """),
 ]

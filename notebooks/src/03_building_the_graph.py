@@ -11,6 +11,8 @@ with the get_independencies() cell of old notebook 03), all implied independence
 effect sizes ("Checking a Graph Against Data"), and the marketing graph with Fisher's C.
 2026-12-17: paper details, session markers and the take-home removed; plotting code in
 plot(...) cells; the notebook ends with a summary.
+2026-12-18: the marketing slide ("Marketing: The Weakest Claim Points to an Arrow") was
+cut; section 7 stays as at-home material. p-values print as "< 0.001" rather than 0.
 """
 from _cells import code, md, plot, slide, worked
 
@@ -39,6 +41,11 @@ CELLS = [
         from pgmpy.ci_tests import PillaiTrace
         from pgmpy.datasets import load_dataset
         from pgmpy.metrics import FisherC, ImpliedCIs
+
+
+        def p_text(p):
+            """A p-value as text: '< 0.001' instead of a rounded 0."""
+            return "< 0.001" if p < 0.001 else f"{p:.3f}"
     '''),
 
     md("""
@@ -243,38 +250,44 @@ CELLS = [
         inc = income[list(income_graph.nodes())].astype({"Occupation": "category"})
         pillai = PillaiTrace(data=inc)
         independent = pillai(X="Age", Y="Occupation", Z=["Education"])
-        print(f"Age ⟂ Occupation | Education: independent = {independent}, p = {pillai.p_value_:.3f}")
+        print(f"Age ⟂ Occupation | Education: independent = {independent}, p {p_text(pillai.p_value_)}")
     '''),
     md("""
-        Rejected: the graph is wrong somewhere. Had the test passed, the graph would
-        survive but not be proven: another graph may imply the same independences, a
-        hidden common cause between adjacent nodes leaves all implied independences
-        unchanged, or the test may lack power (or miss nonlinear dependence). A test
-        can reject a graph, never prove it.
+        Rejected: the data contradict this claim, under the test's assumptions. That
+        does not yet say what is wrong. One rejection can be chance (more so when
+        many claims are tested), and a real dependence can have several explanations:
+        a missing arrow, a hidden common cause, or the way the data were selected.
+        Had the test passed, the graph would survive but not be proven: another graph
+        may imply the same independences, some hidden common causes leave the implied
+        independences unchanged, or the test may lack power (or miss nonlinear
+        dependence). A test can challenge a graph, never prove it.
     """),
 
     md("""
         ## 6. Checking the income graph against data
 
-        `ImpliedCIs` finds a minimal basis of conditional independences implied by the
-        graph (one per missing arrow; other implied independences follow from them) and
+        `ImpliedCIs` selects one conditional independence per missing arrow, implied
+        by the graph (a set of checks, not every independence the graph implies), and
         tests each with the chosen CI test:
     """),
     code('''
         income_tests = ImpliedCIs(ci_test="pillai", show_progress=False).evaluate(
             X=inc, causal_graph=income_graph)
-        print(income_tests.round(4).to_string())
+        print(income_tests.assign(**{"p-value": income_tests["p-value"].map(p_text)}).to_string())
     '''),
     md("""
-        All three claims are rejected. With 32,561 people, even negligible
-        dependences are significant, so look at the *size* of each dependence too:
-        every pgmpy CI test stores an effect size after it runs (here partial $\\eta^2$:
-        how strong the dependence is, not a causal effect).
+        All three claims are rejected at 5%. Two cautions before reading them. Three
+        tests at once call for a multiple-testing view: at a Bonferroni cutoff of
+        0.05/3 = 0.017, the education–sex claim (p = 0.027) would survive. And with
+        32,561 people even negligible dependences are significant, so look at the
+        *size* of each dependence too: every pgmpy CI test stores an effect size
+        after it runs (here partial $\\eta^2$: how strong the dependence is, not a
+        causal effect).
     """),
     code('''
         for u, v, z in income_tests[["u", "v", "cond_vars"]].itertuples(index=False):
             pillai(X=u, Y=v, Z=z)
-            print(f"{u} ⟂ {v} | {z}: p = {pillai.p_value_:.3f}, effect size = {pillai.effect_size_:.4f}")
+            print(f"{u} ⟂ {v} | {z}: p {p_text(pillai.p_value_)}, effect size = {pillai.effect_size_:.4f}")
     '''),
     worked(
         """Which failure points to a missing arrow? Add it and test
@@ -282,17 +295,20 @@ CELLS = [
         '''
         revised = income_graph.copy()
         revised.add_edge("Age", "Occupation")  # experience: older workers hold different jobs
-        print(ImpliedCIs(ci_test="pillai", show_progress=False)
-              .evaluate(X=inc, causal_graph=revised).round(4).to_string())
+        revised_tests = ImpliedCIs(ci_test="pillai", show_progress=False).evaluate(
+            X=inc, causal_graph=revised)
+        print(revised_tests.assign(**{"p-value": revised_tests["p-value"].map(p_text)}).to_string())
         print(income.groupby("Sex")[["Age", "Education"]].mean().round(3).to_string())
         ''',
-        """The largest effect (0.028) is age on occupation given education: people
-        move into other jobs with experience, so `Age → Occupation` belongs in the
-        graph. Age and sex are not a missing arrow. Women in the data are younger
-        (36.9 vs. 39.4 years), yet sex does not cause age: the extract keeps only
-        adults who worked (hours > 0) and had some income, and in 1994 fewer older
-        women were in paid work. Selecting on a common *effect* of age and sex, a
-        collider, most likely creates the dependence. Women's and men's mean
+        """The largest dependence (0.028) is age with occupation given education. Its
+        size says which claim to examine first; domain knowledge supplies the arrow:
+        people move into other jobs with experience, so we add `Age → Occupation`.
+        Age and sex are not a missing arrow. Women in the data are younger (36.9 vs.
+        39.4 years), yet sex does not cause age. One plausible explanation is
+        selection: the extract keeps only adults who worked (hours > 0) and had some
+        income, and in 1994 fewer older women were in paid work. Selecting on a
+        common *effect* of age and sex, a collider, can create such a dependence; the
+        data alone cannot confirm this hypothesis. Women's and men's mean
         education levels differ by 0.07 (10.036 vs. 10.103; effect size 0.0002): tiny
         on average because `Education` is coded numerically here, so Pillai's trace
         tests only the difference in means. We keep the graph for now and revisit it:
@@ -351,7 +367,7 @@ CELLS = [
         reject at 5%. (`FisherC` tests its own basis, conditioning on parents, so it
         does not simply pool the 7 p-values printed above.) Still, domain knowledge
         agrees: among customers who visited, big past spenders buy more often. Adding
-        `log_history → conversion` raises Fisher's C from p = 0.070 to p = 0.36 (on the
+        `log_history → conversion` raises the Fisher's C p-value from 0.070 to 0.36 (on the
         same data, so treat the jump with caution), and every remaining implied
         independence passes. Passing does *not* show the graph is right:
         Markov-equivalent graphs imply the same independences, and hidden confounders
@@ -372,13 +388,15 @@ CELLS = [
            to 41% (bachelor's) and 74% (doctorate), but education was chosen, not
            assigned, so this is not its effect.
         4. **Income graph:** a hand-drawn graph is a set of testable claims, one per
-           missing arrow. All three of the income graph's claims fail; the largest
-           dependence (effect size 0.028) points to the missing arrow Age → Occupation,
-           and the age–sex dependence most likely comes from how the data were selected.
+           missing arrow. All three of the income graph's claims fail at 5%; the
+           largest dependence (effect size 0.028), read with domain knowledge, points
+           to the missing arrow Age → Occupation, and the age–sex dependence may come
+           from how the data were selected.
         5. **Marketing graph:** the one failure (p = 0.011, borderline) points to
-           `log_history → conversion`; adding it raises Fisher's C from p = 0.070 to 0.36.
-        6. **A test can reject a graph, never prove it:** Markov-equivalent graphs imply
-           the same independences.
+           `log_history → conversion`; adding it raises the Fisher's C p-value from
+           0.070 to 0.36.
+        6. **A test can challenge a graph, never prove it:** Markov-equivalent graphs
+           imply the same independences.
 
         Notebook 04 learns the graph from data when no one can draw it.
     """),

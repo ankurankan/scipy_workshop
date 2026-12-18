@@ -1,7 +1,8 @@
 """Build the appendix notebooks from their sources in appendix/src/.
 
 One tutorial notebook per motivating example of the workshop (the nine examples
-of the first draft; four are on the slides). Each appendix/src/NN_name.py
+of the first draft; three are still on the slides: Berkeley, birth weight and the
+K562 knockdowns). Each appendix/src/NN_name.py
 defines TITLE, ABOUT and CELLS, built with md() and code() from
 notebooks/src/_cells.py, and becomes appendix/NN_name.ipynb. Like the
 workshop notebooks, each notebook is a worked analysis.

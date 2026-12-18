@@ -1,5 +1,5 @@
 % 3_causal_graphs.tex -- Section 2: Answering "What If?" with Causal Graphs, part 1
-% (0:25-0:50 with part 2). Included from main.tex via \input. Continues in
+% (0:20-0:45 with part 2). Included from main.tex via \input. Continues in
 % 4_choosing_the_comparison.tex.
 % Opening: Pearl's ladder of causation and the data-generating mechanism; the
 % workshop's scope is rung 2. Subsection Causal Graphs: what a causal
@@ -39,10 +39,10 @@
   \begin{scope}[visible on=<3->]
     \node[name] at (1.6,3.6) {3~~Imagining};
     \node[q] at (4.3,3.6) {She got puncture and it failed. Would open surgery have worked?};
-    \node[nt] at (11.6,3.6) {$P(r_{t'} \mid t, \neg r)$};
+    \node[nt] at (11.6,3.6) {$P(r_{t'} \mid t, r')$};
   \end{scope}
 \end{tikzpicture}
-\par\vspace{0.2em}{\footnotesize\color{black!55} $T, R$: procedure, success;\quad $t, r$: their values ($t'$: the other procedure);\quad $\cdo(t)$: set $T{=}t$}
+\par\vspace{0.2em}{\footnotesize\color{black!55} $T, R$: procedure, success;\quad $t, r$: their values\visible<2->{;\quad $\cdo(t)$: set $T{=}t$}\visible<3->{;\quad $t', r'$: the other values}}
 
 \vspace{0.5em}
 \visible<4->{\takeaway{A causal model lets us climb the ladder}}
@@ -61,12 +61,13 @@
           surgery (or everyone small puncture), what would the success rate
           be? $\cdo(t)$ means we set the procedure ourselves instead of
           observing who got it. Every decision in section 1 (which surgery to
-          assign, whether to prescribe hormones, which protein to inhibit) was
-          a rung-2 question.
+          assign, how the panels treat the same applicant, whether mothers
+          should quit smoking) was a rung-2 question.
     \item Rung 3, imagining: about one individual we have already seen. She
-          got small puncture and it failed; would open surgery have succeeded
-          for her? Here $r_{t'}$ is her outcome in a counterfactual world
-          where she received the other procedure. Questions of blame, regret,
+          got small puncture ($t$) and it failed ($r'$); would open surgery
+          have succeeded for her? Here $r_{t'}$ is her outcome in a
+          counterfactual world where she received the other procedure $t'$
+          (Pearl's $P(y_x \mid x', y')$). Questions of blame, regret,
           and individualized treatment live here.
     \item This workshop stays on rung 2, with a causal graph (next slide).
           Rung 3 needs the full mechanism, noise terms included (backup slide
@@ -84,8 +85,8 @@
   \node[align=left] (Q) {%
     \textbf{What if we \dots}\\[6pt]
     assign open surgery?\\[3pt]
-    prescribe hormones?\\[3pt]
-    inhibit Akt?};
+    change only the gender?\\[3pt]
+    get mothers to quit?};
   \node[align=center,right=1.0cm of Q,visible on=<2->] (M) {%
     \textbf{Data-generating}\\\textbf{mechanism}\\[3pt]
     cause-effect relationship\\between variables};
@@ -111,28 +112,32 @@
 
 \note{
   \begin{itemize}
-    \item To climb the ladder we need to know the data-generating
+    \item Overlay 1: Section~1's three questions as actions: assign open
+          surgery; change only the applicant's gender, same department;
+          get mothers to quit smoking.
+    \item Overlay 2: to climb the ladder we need to know the data-generating
           mechanism: the cause-effect relationships between the variables.
           The models of section 1 learned associations (rung 1): puncture
           succeeded more often overall, women were admitted at a
-          lower aggregate rate, smokers' small babies died less often,
-          hormone users died less often, and Akt predicted Erk.
+          lower aggregate rate, and smokers' small babies died less often.
           Associations do not tell us what an action does.
     \item For the kidney-stone patients: in Charig et al.\ open surgery
           came first (1972--80); puncture (1980--85) was tried mostly on
           smaller stones. So stone size shaped who got which procedure, and
           size and procedure together shaped success. Our graph assumes
           nothing else, such as the era, affected both.
-    \item Rung 2 does not need every detail of the mechanism. Its shape, the
-          causal graph, says which variables cause which; the data supply the
-          strengths (one table per node, later in this section). That answers
-          ``if everyone got open surgery, would more succeed?'' when every
-          variable of the graph is observed. The end of this section and
-          Part~2 ask what happens when some causes are hidden.
-    \item Rung 3 needs the full structural functions and unobserved noise
-          terms $U_i$, which are rarely known.
-    \item This workshop stays on rung 2: every what-if question from here on
-          is about doing.
+    \item Overlay 3: rung 2 does not need every detail of the mechanism. Its
+          shape, the causal graph, says which variables cause which; the data
+          supply the strengths (one table per node, later in this section).
+          That answers ``if everyone got open surgery, would more succeed?''
+          under three assumptions: the graph is right (no common cause left
+          out), every variable of the graph is observed, and both procedures
+          were given within each stone size. Parts~1 and~2 return to causes
+          nobody recorded.
+    \item Overlay 4: rung 3 needs the full structural functions and
+          unobserved noise terms $U_i$, which are rarely known.
+    \item Overlay 5: this workshop stays on rung 2: every what-if question
+          from here on is about doing.
   \end{itemize}
 }
 \end{frame}
@@ -167,10 +172,10 @@
     \item Arrow $X \to Y$: $Y$ \alert{listens} to $X$
   \end{itemize}
   \begin{block}<3->{Structural causal model}
-    Each variable is set by its parents $\mathrm{Pa}(V_i)$ in a directed
+    Each variable is set by its parents $\mathsf{Pa}(V_i)$ in a directed
     acyclic graph (DAG) $\mathcal{G}$, the causal graph:
-    \[ V_i := f_i\big(\mathrm{Pa}(V_i),\, U_i\big), \]
-    with independent noise terms $U_i$.
+    \[ V_i := f_i\big(\mathsf{Pa}(V_i),\, U_i\big), \]
+    with mutually independent noise terms $U_i$ (Markovian).
   \end{block}
 \end{column}
 \end{columns}
@@ -183,7 +188,7 @@
           listens to the one at its tail: its value is set, in part, by it.
           Stone size affects which treatment the surgeon picks and how likely
           treatment is to succeed; treatment also affects success.
-    \item The same graph as equations: each variable is a function of the
+    \item Overlay 2, the same graph as equations: each variable is a function of the
           variables it listens to (its parents) and of its own noise term
           $U$, everything else that sets it and that we do not model. Stone
           size has no parents here, so only $U_Z$.
@@ -192,9 +197,10 @@
           node, such as $P(T \mid Z)$ (two slides on). The model is the
           equations and the noise; the causal graph is only which variables
           enter each equation, which is all rung~2 needs.
-    \item In general: a Markovian structural causal model with independent
-          noise terms $U_i$ (meaning no unmeasured common causes are omitted---we
-          relax that later with bidirected arcs $\leftrightarrow$). Directed
+    \item Overlay 3, in general: a Markovian structural causal model, with
+          mutually independent noise terms $U_i$. That means no common cause
+          is left out of the graph: a cause nobody recorded still belongs in
+          it, as its own node (drawn dashed purple in this workshop). Directed
           acyclic graph (DAG): no variable listens to itself, even indirectly.
   \end{itemize}
 }
@@ -207,7 +213,7 @@
 \begin{column}{0.54\textwidth}
   \centering
   \begin{tikzpicture}[ghost/.style={thick,dashed,black!25},
-                      claim/.style={ann,font=\footnotesize,text=mred},
+                      claim/.style={ann,font=\footnotesize,text=black!60},
                       var/.append style={minimum width=1.65cm}]
     \node[var] (D) at (2.4,2.1) {Department};
     \node[var] (G) at (0,0) {Gender};
@@ -232,7 +238,8 @@
   \begin{itemize}
     \item What does a graph assume? Look at what it leaves out. The
           kidney-stone graph has an arrow between every pair of variables,
-          and drawing an arrow is cheap: it only says ``this effect may
+          so it has no missing arrow to test; that is why this slide turns to
+          Example~2. Drawing an arrow is cheap: it only says ``this effect may
           exist, of any size, including zero'' (though its direction rules
           out reverse causation).
     \item Overlay 2: in Section~1, Example~2's graph drew Gender $\to$
@@ -241,15 +248,17 @@
           department, the panels treat men and women alike.
     \item Overlay 3: a claim can be checked. With no direct arrow, admission
           rates of men and women must match within every department. The test
-          rejects exact equality ($\chi^2 = 18.3$, 6 df, $p = 0.005$), entirely
-          because of department A, which admitted women \emph{more} often (82\%
-          vs.\ 62\%); without A, $p = 0.85$. So: no sign of bias against
-          women, but ``no direct effect at all'' is not exactly true. Part~1
-          turns every missing arrow of a graph into a test like this one.
+          rejects exact equality ($\chi^2 = 18.3$, 6 df, $p = 0.005$; the sum
+          of six continuity-corrected $2 \times 2$ tests, uncorrected 19.9,
+          $p = 0.003$), entirely because of department A, which admitted
+          women \emph{more} often (82\% vs.\ 62\%); without A, $p = 0.85$.
+          So: no sign of bias against women, but ``no direct effect at all''
+          is not exactly true. Part~1 turns every missing arrow of a graph
+          into a test like this one.
     \item Leaving out a hidden common cause is a claim too: nothing
           unrecorded (such as ability) drives both department choice and
-          admission. Example~4, at the end of this section, shows what
-          happens when such a claim fails.
+          admission. Part~1 returns to such a cause with education and
+          ability.
   \end{itemize}
 }
 \end{frame}
@@ -286,11 +295,11 @@
     \end{tabular}};
 \end{tikzpicture}
 
-$P(Z, T, R) = P(Z)\, P(T \mid Z)\, P(R \mid Z, T)$
+\visible<2->{$P(Z, T, R) = P(Z)\, P(T \mid Z)\, P(R \mid Z, T)$}
 
 \begin{block}<2->{Causal Markov condition}
   \centering
-  $P(V_1, \dots, V_n) = \prod_{i} P\big(V_i \mid \mathrm{Pa}(V_i)\big)$
+  $P(V_1, \dots, V_n) = \prod_{i} P\big(V_i \mid \mathsf{Pa}(V_i)\big)$
 \end{block}
 \source{Data: C.\,R. Charig et al., \emph{BMJ} 1986, Tables I--II; as a Simpson's paradox in S.\,A. Julious and M.\,A. Mullee, \emph{BMJ} 1994 ($n = 700$).}
 
@@ -307,8 +316,8 @@ $P(Z, T, R) = P(Z)\, P(T \mid Z)\, P(R \mid Z, T)$
     \item All numbers come from the 700 kidney-stone patients (e.g.\ 263 of
           the 343 large-stone patients got A, so $P(T{=}A \mid \text{large})
           = .767$).
-    \item Multiplying the tables gives back the whole joint distribution
-          (the causal Markov condition): given its parents $\mathrm{Pa}(V_i)$,
+    \item Overlay 2: multiplying the tables gives back the whole joint
+          distribution (the causal Markov condition): given its parents $\mathsf{Pa}(V_i)$,
           each variable is independent of everything that is not its
           descendant. Next: the same tables as a program we can run. (In
           notebook~02 these tables go into pgmpy by hand; in Part~1, pgmpy
@@ -321,7 +330,7 @@ $P(Z, T, R) = P(Z)\, P(T \mid Z)\, P(R \mid Z, T)$
 \begin{frame}[fragile]{A Causal Graph Is a Simulator}
 \vspace{-0.2em}
 \begin{columns}[T]
-\begin{column}{0.60\textwidth}
+\begin{column}{0.63\textwidth}
 \begin{lstlisting}[name=sim]
 import numpy as np
 rng = np.random.default_rng(0)
@@ -333,7 +342,6 @@ large = coin(0.490)                          # Z
 open_s = coin(np.where(large, 0.767, 0.244)) # T | Z
 p_ok = np.array([[.867, .931], [.688, .730]])  # B, A
 ok = coin(p_ok[large*1, open_s*1])           # R | Z, T
-
 print(f"open surgery (A): {ok[open_s].mean():.2f}")
 print(f"puncture (B):     {ok[~open_s].mean():.2f}")
 \end{lstlisting}
@@ -342,7 +350,7 @@ open surgery (A): 0.78
 puncture (B):     0.83
 \end{lstlisting}
 \end{column}
-\begin{column}{0.38\textwidth}
+\begin{column}{0.35\textwidth}
   \centering
   \begin{tikzpicture}
     \node[var] (S) at (0,1.1) {Stone size};
@@ -363,6 +371,7 @@ puncture (B):     0.83
   {\footnotesize\color{mred} Simpson's paradox again}}
 \end{column}
 \end{columns}
+\vspace{0pt plus 1filll}% top-align: keeps the output box clear of the source line
 \source{Data: C.\,R. Charig et al., \emph{BMJ} 1986, Tables I--II; as a Simpson's paradox in S.\,A. Julious and M.\,A. Mullee, \emph{BMJ} 1994 ($n = 700$).}
 
 \note{
@@ -395,7 +404,7 @@ puncture (B):     0.83
 print(f"seeing: {ok[open_s].mean():.2f}")
 
 # doing: replace the line for T, rerun the rest
-open_do = np.full(n, True)                    # do(T=A)
+open_do = np.full(n, True)  # do(T=A)
 ok_do = coin(p_ok[large*1, open_do*1])
 print(f"doing:  {ok_do.mean():.2f}")
 \end{lstlisting}
@@ -480,7 +489,7 @@ doing:  0.83
 \end{column}
 \end{columns}
 
-\vspace{0.6em}
+\vspace{0.2em}
 \begin{block}<3->{Truncated factorization}
   \centering
   $P(z, r \mid \cdo(T{=}t)) = P(z)\; \alert{\cancel{P(t \mid z)}}\; P(r \mid z, t)$\\[3pt]
@@ -501,9 +510,10 @@ doing:  0.83
           tables are reused. Average open surgery's success rates over the
           population's stone sizes: $.510 \times .931 + .490 \times .730 =
           .833$. Doing the same for puncture B gives $.779$: open surgery
-          beats puncture by $+5.4$ percentage points (equal, to three
-          decimals, to the adjusted regression's $0.054$ in Section~1; they
-          coincide here, not in general).
+          beats puncture by 5.4 points (5.37 from the exact counts, equal to
+          three decimals to the adjusted regression's $0.054$ in Section~1;
+          they coincide here, not in general). The three-decimal tables give
+          5.32, which pgmpy prints as 0.053 in notebook~02.
     \item The headers reuse Section~1's two worlds: the data world, where
           doctors chose, and the new world each decision box pointed to,
           where we assign. Graph surgery is how we compute in the new world.
@@ -513,12 +523,14 @@ doing:  0.83
           said puncture was 4.6 points better; under intervention open surgery
           is 5.4 points better, the same as comparing within stone size. The
           answer now rests on a stated graph, not on a choice of covariates.
-    \item Overlay 5: a randomized trial does the exact same surgery with a
-          coin: the coin becomes the only parent of Treatment. Example~4's
-          WHI trial (``a coin chose'', Section~1) and the randomized emails of
-          Part~2 are a coin like this.
+    \item Overlay 5: a randomized trial does the same surgery with a coin:
+          the coin becomes the only parent of Treatment. $\cdo(T{=}A)$ sets
+          one value for everyone; a trial randomizes $T$, and comparing its
+          two arms estimates the difference of the two do-queries. The
+          randomized emails of the marketing data (Parts~1 and~2) are a coin
+          like this.
     \item General form: $P(v \mid \cdo(x)) = \prod_{V_i \notin X} P(v_i \mid
-          \mathrm{pa}_i)$ for $v$ consistent with $x$.
+          \mathsf{pa}_i)$ for $v$ consistent with $x$.
   \end{itemize}
 }
 \end{frame}

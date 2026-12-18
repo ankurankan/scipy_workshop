@@ -22,8 +22,8 @@ python3 -m venv .venv
 source .venv/bin/activate
 # 3. install pgmpy and the other packages
 pip install -r notebooks/requirements.txt
-# 4. open the notebooks
-jupyter lab notebooks/
+# 4. start JupyterLab here, then open notebook 01
+jupyter lab
 \end{lstlisting}
   \vspace{1.2em}
   \begin{tabular}{@{}l@{\hspace{1.2em}}l@{}}
@@ -49,9 +49,14 @@ jupyter lab notebooks/
           Ubuntu without the venv module: \texttt{sudo apt install python3-venv}.
           pgmpy is installed from its development branch, so \texttt{git} must
           be on the path (it already is, for the clone).
+    \item Step 4: start \texttt{jupyter lab} from the repository root, so
+          the file browser shows \texttt{notebooks/}, \texttt{appendix/} and
+          \texttt{data/}; then open
+          \texttt{notebooks/01\_when\_prediction\_misleads.ipynb}. Each
+          notebook's kernel runs in its own folder, so the relative data paths
+          work.
     \item The first cell of notebook 01 checks the environment and pre-fetches
-          the pgmpy datasets (\texttt{adult}, \texttt{sachs\_mixed},
-          \texttt{sachs\_continuous}) so they are cached
+          the pgmpy datasets used in later notebooks, so they are cached
           before Part 1.
     \item Most datasets are in \texttt{data/}. Worked case studies for the
           motivating examples live in \texttt{appendix/}.

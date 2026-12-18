@@ -7,6 +7,10 @@ Sections follow the frames of sections/8_fitting_and_simulating.tex; numbers on
 the section 8 slides come from the outputs of the notebook.
 2026-12-17: paper details, session markers and the take-home removed; plotting code in
 plot(...) cells; the notebook ends with a summary.
+2026-12-18: the slide "Continuous Variables: One Regression per Node" was cut, so
+section 3 carries its code as a plain cell. Sections 5-6 run after section 1 alone
+(the live route of the hands-on slide): they use census_net from section 1, and the
+education-effect comparison that needs section 2 is an optional cell.
 """
 from _cells import code, md, plot, slide, worked
 
@@ -176,9 +180,29 @@ CELLS = [
         not the variance. (Many cells have zero counts, so Gaussian noise is only an
         approximation.) The graph is the one PC learned from 3,000 control cells in
         notebook 04; the regressions use all control cells. (`sorted(dag.edges())`
-        keeps the edge order the same from run to run.)
+        keeps the edge order the same from run to run: PC returns the edges in a
+        different order in each Python session, and `simulate` draws in node order.)
+
+        In this graph NUF2's parents are CDK1 and TPX2. PC oriented TPX2 → NUF2 from
+        the independences (the edge is directed in its PDAG too), yet silencing TPX2
+        left NUF2 without a detectable change (notebook 04, sections 0 and 6). The
+        regression describes the unperturbed cells; section 8 tests whether the
+        arrows are causal.
     """),
-    slide("8_", "Continuous Variables: One Regression per Node"),
+    code('''
+        from pgmpy.causal_discovery import PC
+        from pgmpy.models import LinearGaussianBayesianNetwork
+        from pgmpy.parameter_estimator import LinearGaussianMLE
+
+        cells = pd.read_csv("../data/k562_genes.csv")
+        control = cells[cells.knockdown == "none"].drop(columns="knockdown")
+        pc = PC(ci_test="pearsonr", significance_level=0.001, max_cond_vars=3,
+                return_type="dag", show_progress=False)
+        dag = pc.fit(control.sample(3000, random_state=0)).causal_graph_
+        genes = LinearGaussianBayesianNetwork(sorted(dag.edges()))
+        genes.fit(control, estimator=LinearGaussianMLE())
+        print(genes.get_cpds("NUF2"))
+    '''),
     code('''
         names = list(control.columns)
         print(f"{len(genes.nodes())} genes, {len(genes.edges())} edges, "
@@ -188,12 +212,14 @@ CELLS = [
     md("""
         ## 4. EM can learn a hidden cause
 
-        TPX2 and NUF2 share a hidden common cause, the cell-cycle phase. We add it
-        to the model as a latent variable with two states and let `DiscreteEM`
-        learn its table and its effect on four mitosis genes, each split into high
-        and low at its median (for NUF2 and NDC80 the median is 0, so the split is
-        detected vs. undetected). With only two genes, a two-state hidden cause could
-        not be identified.
+        TPX2 and NUF2 most likely share a hidden common cause, the cell-cycle phase.
+        We add a latent variable with two states and let `DiscreteEM` learn its
+        table and its effect on four mitosis genes, each split into high and low at
+        its median (for NUF2 and NDC80 the median is 0, so the split is detected vs.
+        undetected). With only two genes, a two-state hidden cause could not be
+        identified. EM learns *a* two-state factor that explains how the four genes
+        vary together; calling it the cell-cycle phase is an interpretation, which
+        the next cells check against genes EM never saw.
     """),
     code('''
         indicators = ["TPX2", "NUF2", "CDK1", "NDC80"]
@@ -221,7 +247,8 @@ CELLS = [
     '''),
     md("""
         The check uses genes EM never saw: the average of five other G2/M markers.
-        If the learned phase is real, cells it calls *high* should score higher.
+        If the latent factor tracks the cell cycle, cells it calls *high* should
+        score higher on them.
     """),
     code('''
         def p_high(model, high):
@@ -246,12 +273,18 @@ CELLS = [
             m = fit_phase(rng=seed)
             t = m.get_cpds("TPX2")
             h = max(t.state_names["phase"], key=lambda s: t.get_value(TPX2=1, phase=s))
-            print(f"rng {seed}: r = {np.corrcoef(p_high(m, h), score)[0, 1]:.2f}")
+            post = p_high(m, h)
+            print(f"rng {seed}: r = {np.corrcoef(post, score)[0, 1]:.2f}, largest change in "
+                  f"P(high | cell) from rng 0: {(post - posterior).abs().max():.3f}")
         ''',
-        """The same r across all three starts: EM finds the same phase here (in general
-        EM only guarantees a local optimum, so checking multiple seeds is good habit).
-        Which state is called "high" is arbitrary (the labels can swap), which is why
-        we name the state by its effect on TPX2 rather than by its label.""",
+        """All three starts give every cell the same posterior (largest change
+        0.000), so EM reached the same solution from each; in general EM only
+        guarantees a local optimum, so try several starts. A stable fit is not a
+        proof of meaning: the latent factor is associated with the five held-out
+        G2/M markers (0.73 vs. 0.49, r = 0.49), which supports reading it as the
+        cell-cycle phase without proving it. Which state is called "high" is
+        arbitrary (the labels can swap), which is why we name the state by its
+        effect on TPX2 rather than by its label.""",
     ),
     md("""
         *Missing values.* pgmpy's `DiscreteEM` learns hidden **columns**. Rows with
@@ -289,7 +322,7 @@ CELLS = [
             return sim.groupby("Education").Income.apply(lambda s: (s == 1).mean())
 
 
-        simulated = simulated_rates(mle)
+        simulated = simulated_rates(census_net)  # the network of section 1
         gap = (simulated - observed).abs()
         print(pd.DataFrame({"observed": observed, "simulated": simulated}).round(3).T.to_string())
         print(f"hand-drawn graph: largest gap {gap.max():.3f} (level {gap.idxmax()})")
@@ -309,14 +342,12 @@ CELLS = [
     '''),
     md("Add the arrow and simulate again:"),
     code('''
-        fixed = DiscreteBayesianNetwork(census_edges + [("Sex", "Education")])
-        fixed.fit(census, estimator=DiscreteMLE(state_names=states))
+        fixed = DiscreteBayesianNetwork([*census_net.edges(), ("Sex", "Education")])
+        fixed.fit(census)  # maximum likelihood, as in section 1
         simulated_fixed = simulated_rates(fixed)
         gap_fixed = (simulated_fixed - observed).abs()
         print(simulated_fixed.round(3).to_frame("simulated").T.to_string())
         print(f"with Sex -> Education: largest gap {gap_fixed.max():.3f} (level {gap_fixed.idxmax()})")
-        print(f"effect of education: {education_effect(mle):.3f} without the arrow, "
-              f"{education_effect(fixed):.3f} with it")
     '''),
     plot('''
         # Plot: share of high earners by education, census vs. the two simulations
@@ -335,19 +366,33 @@ CELLS = [
         fig.tight_layout()
     '''),
     md("""
-        The misfit is gone (the tiny remaining 0.010 gap comes from the unmodeled
-        selection dependence between Age and Sex). The effect of education does not
-        change: its do-query never uses education's own table, which is the only table
-        the arrow changes. The adjustment sets do change: with `Sex → Education`, sex
-        is a common cause of education and income, so a valid set must contain it.
-        Notebook 06 uses the graph with this arrow.
+        The misfit is gone. The largest remaining gap, 0.010 at level 14, is small;
+        one candidate source is the dependence between age and sex that the graph
+        leaves out (notebook 03). With `Sex → Education`, sex is a common cause of
+        education and income, so a valid adjustment set must contain it. Notebook 06
+        uses the graph with this arrow.
+
+        *Optional, needs section 2:* does the new arrow change the effect of
+        education (the weighted slope of section 2)?
+    """),
+    code('''
+        if "education_effect" in globals():  # defined in section 2
+            print(f"effect of education: {education_effect(mle):.3f} without the arrow, "
+                  f"{education_effect(fixed):.3f} with it")
+        else:
+            print("Run section 2 first: it defines mle and education_effect().")
+    '''),
+    md("""
+        The effect does not change: the do-query never uses education's own table,
+        which is the only table the arrow changes.
     """),
 
     md("""
         ## 7. Simulating an intervention
 
         `simulate(do=...)` cuts the arrows into the intervened variable and runs the
-        rest unchanged:
+        rest unchanged. This section uses `census_net`, the network of the slides
+        (without `Sex → Education`); the discussion below says what the arrow changes.
     """),
     code('''
         for e in [9, 13]:
@@ -368,8 +413,12 @@ CELLS = [
         """Given education, 0.163 and 0.404: the people with each level, with
         the ages they happen to have. Setting it, 0.160 and 0.394: `do` cuts the
         arrow from age into education and keeps everyone's age. Seeing and doing
-        differ by the back door through age, which is weak here. Notebook 06 asks
-        when such a difference can be trusted, and computes it exactly.""",
+        differ by the back door through age, which is weak here. With the arrow
+        `Sex → Education` (`fixed`, section 6), `do` gives the same numbers, since
+        the intervention replaces education's table either way; conditioning still
+        runs through that table, so the given-education shares move to 0.159 and
+        0.417, closer to the census's 0.163 and 0.420. Notebook 06 asks when such a
+        difference can be trusted, and computes it exactly.""",
     ),
 
     md("""
@@ -473,8 +522,9 @@ CELLS = [
            one-person cell 0. BDeu(5) leaves the effect of education at 0.048; a
            strong prior flattens it (0.035 at 5,000).
         3. **Regressions and EM:** a linear Gaussian network fits one regression per
-           gene (19 genes, 59 edges); EM learns a hidden phase that separates five
-           genes it never saw (0.73 vs. 0.49).
+           gene (19 genes, 59 edges); EM learns a two-state latent factor that
+           separates five genes it never saw (0.73 vs. 0.49), consistent with the
+           cell-cycle phase.
         4. **Checking by simulation:** the hand-drawn graph misses the high earners at
            level 15 by 0.067; adding `Sex → Education` cuts the largest gap to 0.010.
         5. **Simulating an intervention:** `do(Education = 13)` gives 0.394 high

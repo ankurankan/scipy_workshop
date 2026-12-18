@@ -38,18 +38,34 @@ PURPLE, PURPLE_LT = MPURP, MPURP_LT
 OUT_DIR = Path(__file__).resolve().parent / "out"
 
 
+# \textwidth of the 16:9 Boadilla deck, in TeX points (1/72.27 in)
+TEXTWIDTH_PT = 433.48
+
+
+def slide_box(width_pt, height_cm):
+    r"""figsize (inches) of a figure shown in an \includegraphics box at 1:1.
+
+    width_pt is the box width in TeX points (e.g. \linewidth of the column, or
+    0.96 * TEXTWIDTH_PT), height_cm the box's height=...cm. The figures are drawn at
+    the size they are shown, so a 8.5 pt matplotlib label is 8.5 pt on the slide
+    (body text is 11 pt). trim_pdf_suite then crops the blank margins, and
+    keepaspectratio scales the result up slightly to fill the box.
+    """
+    return width_pt / 72.27, height_cm / 2.54
+
+
 def apply_style():
-    """Apply crisp publication-grade matplotlib rcParams sized for Beamer 16:9."""
+    """Apply crisp matplotlib rcParams for figures drawn 1:1 on Beamer 16:9 slides."""
     mpl.rcParams.update({
         "font.family": "sans-serif",
         "font.sans-serif": ["DejaVu Sans", "Helvetica", "Arial"],
-        "font.size": 10.5,
-        "axes.titlesize": 11.2,
+        "font.size": 8.5,
+        "axes.titlesize": 9.0,
         "axes.titleweight": "bold",
-        "axes.labelsize": 10.5,
+        "axes.labelsize": 8.5,
         "axes.labelcolor": INK,
         "axes.edgecolor": "#808080",
-        "axes.linewidth": 0.9,
+        "axes.linewidth": 0.8,
         "axes.spines.top": False,
         "axes.spines.right": False,
         "axes.grid": False,
@@ -57,17 +73,21 @@ def apply_style():
         "grid.linewidth": 0.7,
         "xtick.color": INK,
         "ytick.color": INK,
-        "xtick.labelsize": 9.8,
-        "ytick.labelsize": 9.8,
-        "xtick.major.size": 3.5,
-        "ytick.major.size": 3.5,
-        "xtick.major.width": 0.85,
-        "ytick.major.width": 0.85,
+        "xtick.labelsize": 8.5,
+        "ytick.labelsize": 8.5,
+        "xtick.major.size": 2.8,
+        "ytick.major.size": 2.8,
+        "xtick.major.pad": 2.5,
+        "ytick.major.pad": 2.5,
+        "xtick.major.width": 0.8,
+        "ytick.major.width": 0.8,
+        "axes.labelpad": 2.5,
+        "axes.titlepad": 4.0,
         "legend.frameon": False,
-        "legend.fontsize": 9.3,
+        "legend.fontsize": 8.5,
         "text.color": INK,
-        "lines.linewidth": 2.0,
-        "lines.markersize": 6.0,
+        "lines.linewidth": 1.6,
+        "lines.markersize": 4.5,
         "pdf.fonttype": 42,
         "ps.fonttype": 42,
         "figure.facecolor": "none",

@@ -1,4 +1,4 @@
-% 9_identification.tex -- Part 2: Inference, identification (block 2:10-2:35)
+% 9_identification.tex -- Part 2: Inference, identification (block 2:05-2:25)
 % Included from main.tex via \input.
 % Why identification is needed (seeing data, doing question), what it is, the
 % adjustment idea on the census (seeing vs. doing for education); with everything observed,
@@ -6,7 +6,9 @@
 % Hidden causes are assumed away here and bounded by the sensitivity analysis; the slides
 % on what to do when no adjustment set exists (front door, ID) were cut on 2026-12-17
 % (cut_for_length.tex; notebook 06, section 7). Identification from a learned graph is
-% in appendix/backup_slides.tex.
+% in appendix/backup_slides.tex. "Income: Good and Bad Controls" was cut on 2026-12-17
+% (second timing round; cut_for_length.tex): its point is on "Which Variables Should We
+% Adjust For?", and its numbers are in notebook 06, section 6.
 % Numbers for marketing and income come from notebooks/src/06_inference.py.
 
 \section{Part 2: Inference}
@@ -86,11 +88,11 @@
     \draw[->,thick,posgreen] (C) -- (E);
     \draw[cause] (E) -- (V);
     \draw[cause] (H) -- (V);
-    \draw[thick,dashed,black!25] (H) -- node[text=mred,font=\Large\bfseries]{$\times$} (E);
+    \draw[thick,dashed,black!25,visible on=<2->] (H) -- node[text=mred,font=\Large\bfseries]{$\times$} (E);
   \end{tikzpicture}
   \par\vspace{0.5em}
   \begin{itemize}
-    \item An A/B test: a coin assigns emails
+    \item A/B test: a coin picks email or none
     \item<2-> No back door into Email
     \item<3-> Difference in means: the average effect
   \end{itemize}
@@ -116,15 +118,20 @@
           they bought) can point into Email: there is no back door.
     \item This is an A/B test, the experiment every product team runs: a
           coin picks arm A (email) or arm B (no email).
+    \item Overlay 2: the crossed-out arrow. No customer feature points into
+          Email.
     \item Then seeing equals doing: the difference in visit rates between the
           two groups, 16.7\% vs.\ 10.6\%, is the causal effect, +6.1 points.
+          ``Email'' pools the two versions (men's 18.3\%, women's 15.1\%,
+          half each): the effect of being sent an email from this mix,
+          whether or not it was opened (an intention-to-treat effect).
     \item Overlay 3, the quantity Part 2 estimates: the average causal
           effect. Email everyone, email no one, and compare the visit rates
           of the two new worlds. With a coin, each arm is a small copy of one
           of those worlds, so the difference in means estimates it
           directly.
-    \item This is the coin in the graph-surgery slide (and the WHI trial of
-          Section~2). We will use this number as the truth later.
+    \item This is the coin in the graph-surgery slide of Section~2. We will
+          use this number as the truth later.
     \item But the experiment is the exception. We cannot assign years of
           schooling at random, withhold surgery from severe cases, or redo
           last year's targeted campaign. The realistic situation is
@@ -138,17 +145,21 @@
 \centering
 \begin{tikzpicture}[st/.style={stage,text width=2.7cm},
                     lab/.style={font=\footnotesize\bfseries,text=mblue,above}]
-  \node[st] (q) at (0,0.95) {Causal question\\$P(I \mid \cdo(E))$};
-  \node[st] (g) at (0,-0.95) {Causal graph\\(assumptions)};
-  \node[st,draw=mred!70,fill=mred!6,visible on=<2->] (f) at (4.9,0) {Formula in observed\\probabilities only};
-  \node[st,visible on=<3->] (n) at (9.8,0) {A number\\$0.394$};
+  \node[st,text width=3.1cm] (q) at (0,0.95) {Causal question\\$P(I{=}1 \mid \cdo(E{=}13))$};
+  \node[st,text width=3.1cm] (g) at (0,-0.95) {Causal graph\\(assumptions)};
+  \node[st,visible on=<2->] (f) at (5.1,0) {Formula in observed\\probabilities only};
+  \node[st,visible on=<3->] (n) at (10.0,0) {Doing\\$0.394$};
+  \node[anchor=north,font=\footnotesize,text=black!60,visible on=<3->] at ([yshift=-3pt]n.south)
+    {seeing: $P(I{=}1 \mid E{=}13) = 0.420$};
   \draw[->,very thick,mblue!60,visible on=<2->] (q.east) -- (f.west);
   \draw[->,very thick,mblue!60,visible on=<2->] (g.east) -- (f.west);
-  \node[lab,visible on=<2->] at (2.55,0.95) {identification};
+  \node[lab,visible on=<2->] at (2.75,0.95) {identification};
   \draw[->,very thick,mblue!60,visible on=<3->] (f) -- node[lab]{estimation} node[below,font=\footnotesize,text=black!60]{+ data} (n);
+  \node[anchor=north,font=\footnotesize,text=black!60] at ([yshift=-5pt]g.south -| f.south)
+    {$E$: education level (13: bachelor's degree)\qquad $I{=}1$: income over \$50K};
 \end{tikzpicture}
 
-\vspace{1.2em}
+\vspace{0.8em}
 \begin{block}<4->{Identifiability (Pearl 2009, Def.\ 3.2.4)}
   $P(y \mid \cdo(x))$ is \alert{identifiable} in $\mathcal{G}$ if it is the same in every
   causal model with graph $\mathcal{G}$ that produces the same observed distribution $P(V) > 0$.
@@ -157,27 +168,33 @@
 
 \note{
   \begin{itemize}
-    \item The census again, with $E$ for education and $I$ for income over
-          \$50K. The records show seeing: 42.0\% of the people with a
-          bachelor's degree (level 13) earn over \$50K. Before the break we
-          got doing, 0.394, by simulating the fitted network with the arrow
-          into education cut: every table from the census. That works only
-          when every variable in the graph was recorded. When a cause in the
-          graph was never measured, like ability or healthy-user bias, its
-          table cannot be fitted. Can the doing answer still be written with
-          the recorded variables alone?
-    \item That is identification, step 2 of the workflow. It takes the causal
-          question and the graph and asks: can I rewrite the question as a
-          formula that uses only probabilities of observed variables?
-    \item No data are involved yet: this is reasoning about the graph. If the
-          answer is yes, estimation (step 3) plugs in the data. For education
-          the formula adjusts for age and sex (next slides); the fitted network
-          evaluates it as 0.394. (Averaging the census strata directly gives
-          0.399: the network also assumes age and sex independent.)
-    \item The definition says why it works: if two different worlds with the
-          same graph produce exactly the same data but different answers, no
-          amount of data can decide between them. Identifiable means that
-          cannot happen.
+    \item The census again, with $E$ for education level and $I = 1$ for
+          income over \$50K. The question: what share would earn over \$50K
+          if they had a bachelor's degree (level 13)? The fitted network can
+          answer it by cutting the arrows into education, but only because
+          every variable in its graph was recorded. When a cause in the graph
+          was never measured, like ability, its table cannot be fitted. Can
+          the doing answer still be written with the recorded variables
+          alone?
+    \item Overlay 2: that is identification, step 2 of the workflow. It takes
+          the causal question and the graph and asks: can I rewrite the
+          question as a formula that uses only probabilities of observed
+          variables? No data are involved yet: this is reasoning about the
+          graph.
+    \item Overlay 3: if the answer is yes, estimation (step 3) plugs in the
+          data. For education the formula adjusts for age and sex (next
+          slides); the fitted network evaluates it as 0.394 (we compute it on
+          ``Querying the Fitted Model'', in Estimation). Seeing, in the
+          records, is 0.420 (shown before the break): fewer people with a
+          degree are under 30, and slightly fewer are women, than among
+          everyone, and both go with higher incomes. (Averaging the census
+          strata directly gives 0.399: the network also assumes age and sex
+          independent. Both numbers use the 30,718 people with a recorded
+          occupation.)
+    \item Overlay 4: the definition says why it works: if two different
+          worlds with the same graph produce exactly the same data but
+          different answers, no amount of data can decide between them.
+          Identifiable means that cannot happen.
     \item If the answer is no, collecting more of the same data will not help;
           we need more assumptions, an experiment, or a sensitivity analysis.
   \end{itemize}
@@ -192,12 +209,13 @@
 \begin{column}{0.5\textwidth}
   \centering
   \begin{tikzpicture}
-    \node[var,minimum width=1.3cm,alt=<2->{obsvar}{}] (Hs) at (0,4.6) {Past spending};
-    \node[var,minimum width=1.3cm,alt=<2->{obsvar}{}] (Rc) at (3.6,4.6) {Recency};
+    \node[var,minimum width=1.3cm,alt=<2->{obsfill}{}] (Hs) at (0,4.6) {Past spending};
+    \node[var,minimum width=1.3cm,alt=<2->{obsfill}{}] (Rc) at (3.6,4.6) {Recency};
     \node[var,minimum width=1.3cm] (Em) at (0,3.4) {Email};
     \node[var,minimum width=1.3cm] (Vi) at (3.6,3.4) {Visit};
     \draw[cause] (Hs) -- (Em); \draw[cause] (Rc) -- (Em); \draw[cause] (Hs) -- (Vi);
-    \draw[cause] (Rc) -- (Vi); \draw[cause] (Em) -- (Vi);
+    \draw[cause] (Rc) -- (Vi); \draw[cause] (Em) -- (Vi); \draw[cause] (Rc) -- (Hs);
+    \node[font=\footnotesize,text=black!60] at (1.8,5.3) {last year's targeted campaign};
     \incomegraphsmall
     \draw[cause] (A) -- (O); \draw[cause] (S) -- (E);
     \node[obsvar,minimum width=1.2cm,visible on=<3->] at (A) {Age};
@@ -210,7 +228,8 @@
     \item<3-> Education's parents: age, sex
   \end{itemize}
   \begin{block}<4->{Adjustment for the parents}
-    If every parent $\mathrm{Pa}_X$ of $X$ is observed, then
+    If every parent $\mathrm{Pa}_X$ of $X$ is observed and
+    $P(x \mid \mathrm{pa}) > 0$, then
     \[ P(y \mid \cdo(x)) = \sum_{\mathrm{pa}} P(y \mid x, \mathrm{pa})\, P(\mathrm{pa}). \]
   \end{block}
 \end{column}
@@ -222,9 +241,12 @@
     \item The easy case first. If every variable in the graph is recorded,
           identification is always possible: adjust for the parents of the
           treatment.
-    \item Marketing, last year's targeted campaign: the team emailed recent,
-          high-spending customers, so Email has two parents, past spending
-          and recency; adjust for both. Income: education's parents are age
+    \item Marketing, last year's targeted campaign (not the experiment of two
+          slides ago; we build it from the experiment in a few slides): the
+          team emailed recent, high-spending customers, so Email has two
+          parents, past spending and recency; adjust for both. (Recent
+          buyers have also spent more: Recency $\to$ Past spending, as in
+          notebook 03's marketing graph.) Income: education's parents are age
           and sex (sex through the arrow Sex $\to$ Education that Part~1's
           simulation check found), and \{Age, Sex\} is the set pgmpy returns.
     \item Why it works: parents come before $X$ (so they cannot be mediators
@@ -232,7 +254,12 @@
           $P_1 \to X$ where $P_1 \in \mathrm{Pa}_X$ is a non-collider, so
           conditioning on \emph{all} parents blocks every back door at its
           first step (even if another parent is a collider further along a
-          path; assuming positivity $P(x \mid \mathrm{pa}) > 0$).
+          path).
+    \item The two conditions in the box. ``Every parent'' includes any
+          parent nobody recorded: one hidden cause of $X$ and the formula
+          fails. Positivity, $P(x \mid \mathrm{pa}) > 0$: every value of the
+          treatment must occur in every combination of the parents, or the
+          data say nothing about it there.
     \item So with everything observed there is nothing left to identify;
           the question is which set to use. The parents are one valid set,
           not the only one: which recorded variables may we use, and which
@@ -252,7 +279,7 @@
                            9.6/Collider/mred/Do not adjust} {
     \draw[panel] (\x,0) rectangle ++(4.2,3.4);
     \node[font=\bfseries] at (\x+2.1,3.0) {\t};
-    \node[font=\small\bfseries,text=\c] at (\x+2.1,0.35) {\v};
+    \node[font=\bfseries,text=\c] at (\x+2.1,0.35) {\v};
   }
   % confounder
   \node[var] (X1) at (0.8,1.15) {$X$}; \node[var] (Y1) at (3.4,1.15) {$Y$};
@@ -262,18 +289,19 @@
   \node[var] (X2) at (5.6,1.15) {$X$}; \node[var] (Y2) at (8.2,1.15) {$Y$};
   \node[var] (Z2) at (6.9,2.25) {$Z$};
   \draw[cause] (X2) -- (Y2); \draw[cause] (X2) -- (Z2); \draw[cause] (Z2) -- (Y2);
-  % collider
+  % collider: Z is a common effect of X and of W, another cause of Y (the birth-weight
+  % graph: smoking -> low weight <- other cause -> death)
   \node[var] (X3) at (10.4,1.15) {$X$}; \node[var] (Y3) at (13.0,1.15) {$Y$};
-  \node[var] (Z3) at (11.7,2.25) {$Z$};
-  \draw[cause] (X3) -- (Y3); \draw[cause] (X3) -- (Z3); \draw[cause] (Y3) -- (Z3);
+  \node[var] (Z3) at (11.05,2.25) {$Z$}; \node[var] (W3) at (12.45,2.25) {$W$};
+  \draw[cause] (X3) -- (Y3); \draw[cause] (X3) -- (Z3); \draw[cause] (W3) -- (Z3);
+  \draw[cause] (W3) -- (Y3);
+  % captions, centred under the panels
+  \foreach \x/\o/\a/\b in {0/2/{shuts the back door}/{(stone size, for surgery)},
+                           4.8/3/{removes part of the effect}/{(occupation, for education)},
+                           9.6/4/{opens a path through $W$}/{(low weight, for smoking)}} {
+    \node[anchor=north,align=center,visible on=<\o->] at (\x+2.1,-0.25) {\a\\\b};
+  }
 \end{tikzpicture}
-
-\vspace{1em}
-\begin{columns}[T]
-\begin{column}{0.31\textwidth}\centering\visible<2->{\footnotesize shuts the back door\\(stone size, for surgery)}\end{column}
-\begin{column}{0.31\textwidth}\centering\visible<3->{\footnotesize removes part of the effect\\(occupation, for education)}\end{column}
-\begin{column}{0.31\textwidth}\centering\visible<4->{\footnotesize opens a new path\\(low birth weight)}\end{column}
-\end{columns}
 
 \note{
   \begin{itemize}
@@ -286,12 +314,22 @@
           Occupation, for education: comparing within occupations removes
           the part of education's effect that works through the job, and
           answers a different question, the effect of schooling at a fixed
-          occupation.
-    \item Collider (a common effect, of the treatment and the outcome or a
-          cause of it): do not adjust. Conditioning on it opens a path that
-          was shut, as with the low-birth-weight babies.
+          occupation. In the census, adding occupation shrinks the estimated
+          effect of one education level by 30\% (0.054 to 0.038, a linear
+          probability model adjusted for age and sex; notebook 06,
+          section 6). (Adjusting for a mediator does not by itself give the
+          direct effect either: something unrecorded that drives both
+          occupation and income would bias it.)
+    \item Collider (a common effect of the treatment and the outcome, or of
+          the treatment and another cause $W$ of the outcome): do not adjust.
+          Conditioning on it opens a path that was shut. The panel is the
+          birth-weight graph: smoking $\to$ low weight $\leftarrow$ other
+          cause (such as a birth defect) $\to$ death. Restricting to small
+          babies opened that path.
     \item So ``control for everything'' is not the careful choice; it is
-          often the wrong one.
+          often the wrong one. In the census, adjusting for all seven
+          recorded covariates shrinks the education estimate by 38\% (to
+          0.034). All of these assume no hidden ability.
   \end{itemize}
 }
 \end{frame}
@@ -300,8 +338,8 @@
 \begin{columns}[c]
 \begin{column}{0.50\textwidth}
   \begin{block}{Back-door adjustment}
-    If $Z$ blocks every back-door path from $X$ to $Y$ and contains no
-    descendant of $X$, then
+    If a set $Z$ of observed variables blocks every back-door path from
+    $X$ to $Y$, contains no descendant of $X$, and $P(x \mid z) > 0$, then
     \[ P(y \mid \cdo(x)) = \sum_{z} P(y \mid x, z)\, P(z). \]
   \end{block}
   \begin{itemize}
@@ -311,10 +349,10 @@
 \end{column}
 \begin{column}{0.48\textwidth}
   \centering
-  \begin{tikzpicture}[scale=0.82,every node/.style={transform shape},
+  \begin{tikzpicture}[scale=0.95,every node/.style={transform shape},
                       hl/.style={line width=4pt,line cap=round,opacity=0.35}]
-    \node[var,minimum width=1.2cm,alt=<2->{obsvar}{}] (A) at (0,1.7) {Age};
-    \node[var,minimum width=1.2cm,alt=<2->{obsvar}{}] (S) at (3.6,1.7) {Sex};
+    \node[var,minimum width=1.2cm,alt=<2->{obsfill}{}] (A) at (0,1.7) {Age};
+    \node[var,minimum width=1.2cm,alt=<2->{obsfill}{}] (S) at (3.6,1.7) {Sex};
     \node[var,minimum width=1.2cm] (E) at (0,0.6) {Education};
     \node[var,minimum width=1.2cm] (O) at (3.6,0.6) {Occupation};
     \node[var,minimum width=1.2cm] (I) at (1.8,-0.45) {Income};
@@ -350,11 +388,20 @@
           valve on each) and contains no descendant of the treatment (no
           mediators, no colliders downstream). Then the adjustment formula
           gives the doing quantity.
+    \item The box has two more conditions: $Z$ must be observed (we cannot
+          condition on what nobody recorded), and positivity,
+          $P(x \mid z) > 0$: every treatment value must occur within every
+          stratum of $Z$.
     \item In the income graph the back doors from education run through age
-          and through sex (red: the direct ones; others continue via
-          occupation). Conditioning on both shuts every one, so
-          $Z = \{\text{Age}, \text{Sex}\}$. Occupation is a descendant of
-          education: never in $Z$. The causal paths (green) stay open.
+          and through sex. The two red paths are examples: of the six
+          back-door paths, four are open, and the other two open ones
+          continue through occupation (Education $\leftarrow$ Age $\to$
+          Occupation $\to$ Income, and the same from Sex). The remaining two
+          pass through occupation as a collider (Age $\to$ Occupation
+          $\leftarrow$ Sex) and are shut already. Conditioning on age and sex
+          shuts all six, so $Z = \{\text{Age}, \text{Sex}\}$. Occupation is a
+          descendant of education: never in $Z$. The causal paths (green)
+          stay open.
     \item Adjustment covers most practical cases, and it is the only
           identification strategy we use today. When no adjustment set
           exists, pgmpy's \texttt{Frontdoor} and \texttt{ID} go further
@@ -407,11 +454,18 @@ print([s.get_role("adjustment") for s in sets])
           including the direct one, Education $\leftarrow$ Sex $\rightarrow$
           Income. Without the arrow found by simulation, \{Age\} alone would
           also have been valid.
-    \item Occupation never appears: it is a descendant of education. The
-          census graph learned by causal discovery before the break gives a
-          compatible answer: it adds race and country of birth to the set and
-          keeps out hours and marital status, which our time tiers placed
-          after education.
+    \item Occupation never appears: it lies on a causal path from education
+          to income. (pgmpy checks the complete adjustment criterion, which
+          forbids nodes on causal paths and their descendants. The back-door
+          rule, ``no descendant of $X$'', is stricter: sufficient, not
+          necessary. A descendant of education off every causal path could
+          appear in a returned set; here the two rules agree.)
+    \item A graph can have several valid sets. The census graph learned in
+          notebook 04 (section 3, with time-order knowledge) has three:
+          \{Age, Race, Native\}, \{Age, Sex, Race\} and \{Age, Sex, Race,
+          Native\}. Each contains age and race, with sex, country of birth,
+          or both. None contains hours or marital status: the time order
+          placed them after education.
     \item Valid under this graph, which has no node for ability: \{Age,
           Sex\} assumes no hidden common cause of education and income.
           The sensitivity analysis at the end of Part 2 asks how strong one
@@ -429,26 +483,26 @@ print([s.get_role("adjustment") for s in sets])
 \centering
 \begin{tikzpicture}[node distance=1.5cm,st/.style={stage,text width=3.0cm}]
   \node[st] (rct) {\textbf{Experiment}\\[1pt]64,000 customers,\\a coin chose};
-  \node[st,below=0.7cm of rct,draw=posgreen!70,fill=posgreen!7] (truth) {\textbf{True effect}\\[1pt]$+6.1$ points};
+  \node[st,below=0.45cm of rct,draw=posgreen!70,fill=posgreen!7] (truth) {\textbf{True effect}\\[1pt]$+6.1$ points};
   \draw[->,very thick,black!35] (rct) -- (truth);
   \begin{scope}[visible on=<2->]
     \node[st,right=of rct,draw=mred!70,fill=mred!6] (sub) {\textbf{Targeted campaign}\\[1pt]32,034 customers,\\best ones emailed};
     \draw[->,very thick,black!35] (rct) -- node[above,ann]{subsample} (sub);
   \end{scope}
   \begin{scope}[visible on=<3->]
-    \node[st,right=of sub] (est) {\textbf{Estimators}\\[1pt]naive, adjusted, ML};
+    \node[st,right=of sub] (est) {\textbf{Estimators}\\[1pt]naive vs.\ adjusted};
     \draw[->,very thick,black!35] (sub) -- (est);
     \draw[<->,thick,dashed,black!50] (truth.east) -| node[pos=0.25,above,ann]{compare} (est.south);
   \end{scope}
 \end{tikzpicture}
 
-\vspace{0.6em}
+\vspace{0.2em}
 \begin{itemize}
-  \item<2-> Kept: emailed customers who spent more, others who spent less
+  \item<2-> Kept: best customers if emailed, the rest if not
   \item<2-> Emailed spent \$356 last year on average; the others \$131
-  \item<3-> Each method must find $+6.1$ again
+  \item<3-> A valid adjustment should recover about $+6.1$
 \end{itemize}
-\vspace{1.2em}
+\vspace{0.5em}
 \visible<4->{\takeaway{Data world: the team chose. Question: email everyone or no one?}}
 \source{Targeted campaign: a subsample of the Hillstrom experiment, kept with a probability that depends on email, past spending and recency; notebook 06, section 5.}
 
@@ -464,13 +518,20 @@ print([s.get_role("adjustment") for s in sets])
           when it is low. 32,034 of the 64,000 are kept; 67\% are emailed, as
           in the experiment, but the emailed ones spent \$356 last year on
           average against \$131.
-    \item This is last year's targeted campaign: the data world, where the
-          marketing team chose whom to email. The question is about a new
-          world: email everyone, or no one.
-    \item Overlay 3. Every estimator runs on the targeted campaign, and must
-          find $+6.1$ again. (Strictly, adjusting recovers the effect among
-          the customers kept; it matches the experiment because the email
-          works about equally well across spending and recency.)
+    \item It is simulated targeting, drawn from the trial: it stands in for
+          last year's campaign, whose parents of Email we met on ``With
+          Everything Observed, Adjust for the Parents''.
+    \item Overlay 3. Every estimator runs on the targeted campaign. The
+          naive comparison is expected to miss; a valid adjustment should
+          recover about $+6.1$. (Strictly, the subsample has a different
+          customer mix, so adjusting recovers the effect among the
+          customers kept. It is close to the experiment's because the email
+          works about equally well across spending and recency; with
+          effects that differ between customers, close is all we may
+          expect, not equal.)
+    \item Overlay 4. This is the data world, where the marketing team chose
+          whom to email. The question is about a new world: email everyone,
+          or no one.
   \end{itemize}
 }
 \end{frame}
@@ -482,8 +543,8 @@ print([s.get_role("adjustment") for s in sets])
   \begin{tikzpicture}[var/.append style={minimum width=1.6cm}]
     \node[var] (E) at (0,0) {Email};
     \node[var] (V) at (3.8,0) {Visit};
-    \node[var,alt=<4->{obsvar}{}] (H) at (0.6,1.7) {Past spending};
-    \node[var,alt=<4->{obsvar}{}] (R) at (3.2,1.7) {Recency};
+    \node[var,alt=<4->{obsfill}{}] (H) at (0.6,1.7) {Past spending};
+    \node[var,alt=<4->{obsfill}{}] (R) at (3.2,1.7) {Recency};
     \draw[cause] (E) -- (V);
     \draw[cause] (H) -- (V); \draw[cause] (R) -- (V); \draw[cause] (R) -- (H);
     \draw[->,thick,mred,visible on=<2->] (H) -- (E);
@@ -498,95 +559,61 @@ print([s.get_role("adjustment") for s in sets])
 \end{column}
 \begin{column}{0.48\textwidth}
   \centering
-  \visible<3->{\includegraphics[width=\linewidth,height=5.85cm,keepaspectratio]{figs/out/13_marketing_targeting.pdf}}
+  \visible<3->{\only<-3>{\includegraphics[width=\linewidth,height=5.85cm,keepaspectratio]{figs/out/13_marketing_targeting_1.pdf}}%
+    \only<4->{\includegraphics[width=\linewidth,height=5.85cm,keepaspectratio]{figs/out/13_marketing_targeting_2.pdf}}}
 \end{column}
 \end{columns}
-\source{Targeted campaign: a subsample of the Hillstrom experiment (32,034 customers) in which emailed customers are mostly high spenders with recent purchases.}
+\source{Targeted campaign: a subsample of the Hillstrom experiment (32,034 customers) in which emailed customers are mostly high spenders with recent purchases. Graph simplified: notebook 06 adds newbie and purchases.}
 
 \note{
   \begin{itemize}
     \item The experiment: a coin chose who got an email, nothing points into
-          Email, and the valid adjustment set is empty. The effect on visits
-          is $+0.061$.
+          Email, and the minimal adjustment set is empty (any set of
+          pre-treatment variables is also valid). The effect on visits is
+          $+0.061$.
     \item Overlay 2, the targeted campaign of ``A Targeted Campaign With a
           Known Answer'': the emailed customers are mostly the best ones
           (high past spending, recent purchase). Now past spending and
-          recency point into Email: two back doors.
-    \item The naive comparison gives $+0.106$, 74\% too high: emailed
-          customers would have visited more anyway.
-    \item pgmpy finds the minimal set \{past spending, recency\} (columns
-          \texttt{log\_history}, the log of past spending, and
-          \texttt{recency}); it blocks all 13
-          back-door paths of the full graph (including those through
-          \emph{newbie}). Adjusting gives $+0.060$, the experiment's answer
-          from targeted data.
+          recency point into Email: four back-door paths in this simplified
+          graph, through either variable or both.
+    \item Overlay 3: the naive comparison gives $+0.106$, 74\% too high:
+          emailed customers would have visited more anyway.
+    \item Overlay 4: pgmpy finds the minimal set \{past spending, recency\}
+          (columns \texttt{log\_history}, the log of past spending, and
+          \texttt{recency}); it blocks all 13 back-door paths of the full
+          graph (including those through \emph{newbie}). Adjusting, with a
+          linear regression, gives $+0.060$: close to the experiment's
+          answer, from targeted data. (Close, not equal: the subsample has a
+          different customer mix.)
   \end{itemize}
 }
 \end{frame}
-
-% numbers: notebooks/src/06_inference.py, linear probability model of P(income > 50K)
-\begin{frame}{Income: Good and Bad Controls}
-\begin{columns}[c]
-\begin{column}{0.58\textwidth}
-  \centering
-  \only<1>{\includegraphics[width=\linewidth,height=5.90cm,keepaspectratio]{figs/out/14_income_controls_1.pdf}}%
-  \only<2->{\includegraphics[width=\linewidth,height=5.90cm,keepaspectratio]{figs/out/14_income_controls_2.pdf}}
-\end{column}
-\begin{column}{0.4\textwidth}
-  \begin{itemize}
-    \item {\color{posgreen}Valid set}: 0.054 per level
-    \item<2-> + Occupation: 30\% smaller
-    \item<2-> ``Everything'': 38\% smaller
-    \item<3-> All assume no hidden ability
-  \end{itemize}
-  \vspace{0.6em}
-  \visible<3->{\takeaway{More controls is not more careful}}
-\end{column}
-\end{columns}
-\source{Data: UCI Adult census extract, 1994 (32,561 people), loaded with \texttt{pgmpy.datasets}.}
-
-\note{
-  \begin{itemize}
-    \item The effect of one more education level on the probability of
-          earning over \$50K, from a linear probability model under different
-          adjustment sets.
-    \item The one valid set from pgmpy, \{Age, Sex\}, gives 0.054
-          (unadjusted: 0.056). \{Age\} alone (grey) also gives 0.054 but
-          leaves the back doors through sex open (Education $\leftarrow$
-          Sex $\rightarrow$ Income, and the same via occupation); here they
-          happen to be weak.
-    \item Adding occupation gives 0.038, 30\% less: much of what education
-          does for income works through the job it leads to, and comparing
-          people in the same job removes that part. Hours worked (0.051) is
-          also downstream of education. Adjusting for all seven covariates
-          gives 0.034, 38\% below the valid estimate.
-    \item Overlay 3: ``valid'' means valid under this graph, which has no
-          hidden common cause. If ability raises both education and income,
-          no recorded set is valid; the sensitivity analysis at the end of
-          Part 2 asks how strong it would have to be to matter.
-  \end{itemize}
-}
-\end{frame}
-
 
 \begin{frame}{Hands-On: Identification}
 \centering
 \handson{06\_inference.ipynb}{
   \item Now (\S1--4): back-door paths; \texttt{Adjustment} finds the sets
-  \item Now (\S5): the targeted campaign, naive vs.\ adjusted
-  \item At home (\S5--6): bad controls, visit and occupation
+  \item Now (\S5): naive vs.\ adjusted; stop at the adjusted 0.0598
+  \item At home (rest of \S5, \S6): bad controls, visit and occupation
+  \item At home (\S7): when no adjustment set exists
 }
 
 \note{
   \begin{itemize}
-    \item Live (about 8 minutes). Targeted subsample: naive 0.106,
-          adjusted for \{past spending, recency\} 0.060, experiment 0.061.
-    \item At home, the bad controls of ``Income: Good and Bad Controls''.
-          Purchases: adjusted 0.0036, adding the mediator \emph{visit}
-          gives $-0.0003$ (experiment 0.0050).
+    \item Live (about 8 minutes). Section 5 stops at the first adjusted
+          estimate, 0.0598, just before ``A bad control: the mediator''.
+          Targeted subsample: naive 0.106, adjusted for \{past spending,
+          recency\} 0.060, experiment 0.061. Keep the kernel running: the
+          estimation hands-on continues in this notebook.
+    \item At home, the bad controls (the rest of section 5, and
+          section 6). Purchases: adjusted 0.0036, adding the mediator
+          \emph{visit} gives $-0.0003$ (experiment 0.0050).
     \item Education $\to$ income: the valid set \{Age, Sex\} gives 0.054
           (\{Age\} alone, not valid, also 0.054); adding occupation 0.038;
           ``everything'' 0.034.
+    \item At home, section 7: a hidden cause marked as latent, and what
+          pgmpy does when no adjustment set exists. It goes beyond today's
+          slides.
   \end{itemize}
 }
 \end{frame}

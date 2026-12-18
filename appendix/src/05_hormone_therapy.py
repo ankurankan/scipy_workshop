@@ -151,9 +151,13 @@ CELLS = [
         died of heart disease against 5.3% of the never-users (RR 0.68), and 17.3%
         died of any cause against 31.4% (RR 0.55). For heart disease, 48 deaths
         are too few for a clear answer: adjusted for age and risk factors the RR
-        is 1.13, with a confidence interval from 0.59 to 2.15 that contains both
-        the NHS's 0.39 and the WHI's 1.29. The NHS, with 770 heart attacks and
-        coronary deaths, had the precision this sample lacks.
+        is 1.13, with a 95% confidence interval from 0.59 to 2.15, compatible with
+        both lower and higher heart-disease mortality among users. The published
+        numbers count a different outcome: the NHS's 0.39 and the WHI's 1.29 are
+        for coronary events (heart attacks and coronary deaths), not deaths from
+        any heart disease, so they are not directly comparable with this sample.
+        The NHS, with 770 heart attacks and coronary deaths, had the precision
+        this sample lacks.
 
         For death from any cause the model is clear: adjusted for age and risk
         factors, users died 27% less often (RR 0.73, 95% CI 0.58-0.93). The NHS
@@ -297,18 +301,22 @@ CELLS = [
     md("""
         Adjusting changes the heart-disease RR from 0.68 to 0.94 for age alone and
         to 1.07 (95% CI 0.57-2.02) for everything recorded: the users were 2.2
-        years younger, and that explains most of their advantage. But the negative control fails the test: adjusted, the users
-        still died of other causes 37% less often (RR 0.63, 95% CI 0.47-0.86), and
-        of any cause 31% less often (0.69). Hormones do not do that, according to
-        both trials. So `recorded_only` is wrong: a common cause of hormone use and
-        survival is missing from the data. Petitti et al. (*Obstet. Gynecol.* 1987)
-        made the same argument with a sharper control: estrogen users also died
-        less often of accidents, suicide and homicide, which have "no plausible
-        biologic explanation".
+        years younger, and that explains most of their advantage. But the negative
+        control fails the test: adjusted, the users still died of other causes 37%
+        less often (RR 0.63, 95% CI 0.47-0.86), and of any cause 31% less often
+        (0.69). Hormones do not do that, according to both trials. Granted that
+        missing arrow (the exclusion assumption behind any negative control),
+        `recorded_only` is wrong: something besides the recorded covariates links
+        hormone use and survival. The test does not name it. Health seeking is the
+        obvious candidate, but covariates recorded coarsely (each risk factor is one
+        yes/no item) would leave a similar residual association. Petitti et al.
+        (*Obstet. Gynecol.* 1987) made the same argument with a sharper control:
+        estrogen users also died less often of accidents, suicide and homicide,
+        which have "no plausible biologic explanation".
 
         **What adjustment can and cannot fix.** It removed the bias that runs
         through recorded variables, mostly age. It cannot remove the bias
-        through health seeking, which the negative control shows is still there;
+        through health seeking, which the negative control suggests is still there;
         the same bias presumably pulls the adjusted heart-disease RR down, toward
         "protective". The NHS adjusted for age and the usual risk factors, but it
         could not record health seeking either. This is the healthy-user
@@ -514,8 +522,9 @@ CELLS = [
           never-users answered "who takes hormones?", not "what do hormones do?".
         - **A negative control exposes hidden confounding.** Adjusted for everything
           recorded, users still died 37% less often of causes that, in the trials,
-          hormones did not affect. The data reject the graph without a hidden cause;
-          with it, pgmpy finds the effect not identified: no adjustment fixes it.
+          hormones did not affect. If hormones indeed leave those causes alone, the
+          data reject the graph without a hidden cause; with one, pgmpy finds the
+          effect not identified: no adjustment fixes it.
         - **Randomization and the new-user design answer the question.** Graph
           surgery removes the hidden back door: in the WHI, estrogen plus progestin
           raised CHD (HR 1.29; 1.24 final), most clearly in the first years. The

@@ -1,5 +1,5 @@
 % 5_three_questions.tex -- Part 1: Building the Causal Model, opening: the three
-% questions and the datasets (0:50-0:55). Continues in 6_building_the_graph.tex,
+% questions and the datasets (0:45-0:50). Continues in 6_building_the_graph.tex,
 % (The three-step workflow is not used in Part 1: it frames Part 2 and is the
 % take-home message; the workflow slide itself is in cut_for_length.tex.)
 % Included from main.tex via \input.
@@ -39,16 +39,18 @@
   \draw[cause] (Ed) -- node[above,font=\large\bfseries,mred]{?} (In);
   \draw[latcause] (Ab) -- (Ed);
   \draw[latcause] (Ab) -- (In);
-  % callbacks to the examples of Sections 1-2
-  \foreach \x/\t in {2.3/{as in Example 4's trial:\\a coin chose},
-                     7.3/{as in Example 5's drugs:\\a targeted intervention},
-                     12.3/{as in Example 4's users:\\a hidden cause}}
+  % callbacks to Sections 1-2: graph surgery and its randomized trial, and
+  % Example 1's stone size (a recorded common cause); the hidden cause is new here
+  \foreach \x/\t in {2.3/{a coin chose:\\a randomized trial},
+                     7.3/{a knockdown:\\graph surgery in the lab},
+                     12.3/{like stone size, but\\unrecorded: a hidden cause}}
     \node[ann,font=\footnotesize,visible on=<2->] at (\x,-0.55) {\t};
 \end{tikzpicture}
 
 \vspace{0.3em}
 All three ask: \alert{what happens if we intervene?}\\[2pt]
-{\footnotesize\color{black!55} red border: intervened in the data\qquad dashed: unrecorded}
+{\footnotesize\color{black!55} red border: intervened in the data\qquad
+ \textcolor{mpurp}{purple dashed: hidden cause, not recorded}}
 
 \note{
   \begin{itemize}
@@ -56,20 +58,28 @@ All three ask: \alert{what happens if we intervene?}\\[2pt]
           Here are the three questions we answer with it for the rest of the
           workshop, each with real data.
     \item Marketing: a retailer emailed some customers. If it emailed
-          everyone, would more customers visit the website? Here the emails were assigned at random, so we
-          know the true effect and can check our methods against it.
+          everyone (either of its two emails, against no email at all), would
+          more customers visit the website? Here the emails were assigned at
+          random, so we know the true effect and can check our methods
+          against it.
     \item Biology: silencing a gene is an intervention; which other genes
           respond? Can we predict it from cells nobody touched?
     \item Society: nobody assigned education. People who studied longer
-          differ in other ways too; hidden factors such as ability may drive
-          both education and income.
+          differ in other ways too. Ability, purple and dashed, is a hidden
+          cause: a common cause of education and income that the census does
+          not record. It is the first hidden cause we draw; from here on,
+          purple always marks a cause nobody recorded.
     \item All three ask what happens if we intervene: the ``what if?'' of
           the title.
-    \item Overlay 2, the bridge from the five examples: the email was
-          assigned by a coin, as in Example~4's trial, so the experiment gives
-          the true effect; a knockdown is a targeted intervention, like
-          Example~5's drugs; and education has a hidden cause, ability, as
-          hormone use had health-seeking in Example~4.
+    \item Overlay 2, the bridge from Sections 1 and 2. A coin chose the
+          emails: a randomized trial, the cut of ``An Intervention Is Graph
+          Surgery'', so the experiment gives the true effect. A knockdown is
+          graph surgery done in the lab: we set one gene and read the others.
+          Ability is a common cause like stone size in Example~1, with one
+          difference: stone size was recorded, so we could adjust for it;
+          ability is not. The hand-drawn graph assumes it away, a hidden cause
+          misleads discovery on the genes, and Part~2 asks how strong ability
+          would have to be to change the answer.
   \end{itemize}
 }
 \end{frame}
@@ -82,11 +92,11 @@ All three ask: \alert{what happens if we intervene?}\\[2pt]
   & \textbf{Marketing} & \textbf{Biology} & \textbf{Society} \\
   \midrule
   Data         & Hillstrom emails   & K562 Perturb-seq & UCI Adult census \\
-  Size         & 64k customers      & \begin{tabular}[t]{@{}l@{}}163k cells, 622 genes\\{\scriptsize (notebooks: 15k, 19 genes)}\end{tabular} & 32.6k people \\
-  Treatment    & Email (randomized) & Gene knockdown  & Education \\
+  Size         & 64k customers      & \begin{tabular}[t]{@{}l@{}}163k cells, 622 genes\\\textcolor{black!55}{notebooks: 15k, 19 genes}\end{tabular} & 32.6k people \\
+  Treatment    & Either email vs none & Gene knockdown  & Education \\
   Outcome      & Visit, purchase    & Gene expression & Income $>$ 50K \\
-  Ground truth & \textcolor{posgreen}{Experiment} & \textcolor{posgreen}{Knockdowns} & \textcolor{mred}{None} \\
-  Role         & Part 2 benchmark   & Discovery \& Fitting & Parts 1 \& 2 \\
+  Ground truth & \textcolor{posgreen}{Experiment} & \textcolor{posgreen}{Knockdowns} & \textcolor{black!55}{None} \\
+  Role         & Benchmark, Parts 1 \& 2 & Discovery \& Fitting & Parts 1 \& 2 \\
   \bottomrule
 \end{tabular}
 \source{K. Hillstrom, \emph{The MineThatData E-Mail Analytics and Data Mining Challenge}, 2008; Replogle et al., \emph{Cell} 2022 (via CausalBench); Becker and Kohavi, \emph{Adult}, UCI ML Repository, 1996.}
@@ -96,15 +106,18 @@ All three ask: \alert{what happens if we intervene?}\\[2pt]
     \item The data behind each question.
     \item Hillstrom (MineThatData, 2008): 64k customers randomly sent a
           men's email, a women's email, or no email; visits, purchases and
-          spend over two weeks. We mostly use the website visit as the
-          outcome: purchases are rare (about 1\%), so their effect is noisy.
+          spend over two weeks. The treatment is either email against none.
+          We mostly use the website visit as the outcome: purchases are rare
+          (about 1\%), so their effect is noisy. With a known answer, it is
+          the benchmark: in Part~1 discovery should recover its arrows, and
+          in Part~2 adjustment should recover the experiment's effect.
     \item K562 Perturb-seq: single cells with one gene knocked down each, plus 10,691
           unperturbed control cells. The notebooks use an extract of 19 genes
           (15,204 cells); it drives our Discovery and Fitting blocks in Part 1.
     \item UCI Adult: 1994 US census extract; education, occupation,
           demographics, and whether income exceeds 50K. No experiment, so no
           ground truth.
-    \item The first hands-on starts by loading all three (notebook 03,
+    \item Part~1's first hands-on starts by loading all three (notebook 03,
           sections 1--3).
   \end{itemize}
 }

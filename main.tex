@@ -1,6 +1,8 @@
 \documentclass[aspectratio=169]{beamer}
 
 \usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}  % copy-paste keeps underscores (clone URL on the setup slide)
+\usepackage{lmodern}
 \usecolortheme{beaver}
 \usepackage{mathtools}
 \usepackage{amsmath}
@@ -46,7 +48,9 @@
     showtabs=false,
     tabsize=2,
     language=Python,
-    literate={~}{{$\sim$}}1
+    literate={~}{{$\sim$}}1,
+    % inner padding: text 4pt in from the shaded box on both sides
+    xleftmargin=4pt, xrightmargin=4pt, framexleftmargin=4pt, framexrightmargin=4pt
 }
 \lstset{style=mystyle}
 % shell commands (not run by check_snippets.py)
@@ -67,12 +71,14 @@
     stringstyle=\color{black}
 }
 
-\def\ci{\perp\!\!\!\!\!\perp}
+\newcommand{\ci}{\mathrel{\perp\mkern-10mu\perp}}
 \newcommand{\cdo}{\mathit{do}}
 \newcommand{\dsep}{\ci_{d}}
 
 \setbeamertemplate{navigation symbols}{}
 \usetheme{Boadilla}
+\setbeamertemplate{blocks}[rounded][shadow=false]
+\frenchspacing
 % plain numbered outline (set after the theme, which would override it)
 \setbeamertemplate{section in toc}{\inserttocsectionnumber.~\inserttocsection}
 \makeatletter
@@ -115,6 +121,7 @@
 
 % subsection dividers: the section's subsections, the current one highlighted
 \setbeamertemplate{subsection in toc}{\leavevmode{\large\inserttocsubsectionnumber.~\inserttocsubsection}\par\vspace{0.8em}}
+\setbeamertemplate{subsection in toc shaded}[default][50]
 \AtBeginSubsection[]{%
   \begin{frame}{\insertsection}
     \vfill
@@ -129,7 +136,9 @@
   var/.style={draw=black!50,fill=black!4,rounded corners=3pt,
               minimum height=0.58cm,minimum width=1.55cm,inner sep=2pt,
               inner xsep=4pt,font=\footnotesize},
-  obsvar/.style={var,fill=black!22,draw=black!70},
+  % obsfill shades a node without resetting its size; use alt=<n->{obsfill}{} on a var
+  obsfill/.style={fill=black!22,draw=black!70},
+  obsvar/.style={var,obsfill},
   intvar/.style={var,draw=mred,very thick,fill=mred!8},
   latvar/.style={var,dashed,draw=mpurp,fill=mpurp!6,text=mpurp},
   cause/.style={->,thick,black!65},
@@ -246,7 +255,8 @@
 % \examplepipe{data}{model}{model detail}{prediction}{decision}{data world}{new world}
 % The model labels the arrow (detail below it, may be empty). Overlay 2 adds the
 % boundary, the decision, the new world, and the question mark on the crossing arrow,
-% labelled with slide 4's assumption ("same P(X, Y)?"); each twist slide answers it.
+% labelled with the question each decision depends on ("same P(Y | X) when we act?":
+% does the conditional the model learned still hold once we set X?); each twist answers it.
 \newcommand{\examplepipe}[7]{%
   \begin{tikzpicture}[
       eb/.style={var,text width=3.1cm,minimum height=1.75cm,align=center,font=\normalsize},
@@ -268,7 +278,7 @@
       \node[circle,fill=mred,text=white,font=\large\bfseries,inner sep=0pt,
             minimum size=0.65cm] at (9.76,0) {?};
       \node[font=\footnotesize,text=mred,anchor=south,inner sep=2pt]
-        at (9.76,1.7) {same $P(X, Y)$?};
+        at (9.76,1.7) {same $P(Y \mid X)$ when we act?};
       \node[wl,mred] at (12.25,-1.5) {\textbf{New world}\\#7};
     \end{scope}
   \end{tikzpicture}}
@@ -284,8 +294,8 @@
 % the three-step workflow as a strip; #1 = step to highlight (1-3), 0 = all
 \newcommand{\workflowstrip}[1]{%
   \begin{tikzpicture}[node distance=0.9cm,
-      wfon/.style={stage,minimum height=1.2cm},
-      wfoff/.style={stage,minimum height=1.2cm,draw=black!20,fill=black!2,text=black!35}]
+      wfon/.style={stage,minimum height=1.35cm},
+      wfoff/.style={stage,minimum height=1.35cm,draw=black!20,fill=black!2,text=black!35}]
     \ifnum#1=0 \tikzset{wf1/.style=wfon,wf2/.style=wfon,wf3/.style=wfon}%
     \else \tikzset{wf1/.style=wfoff,wf2/.style=wfoff,wf3/.style=wfoff,
                    wf#1/.style={wfon,very thick}}\fi
@@ -315,20 +325,21 @@
 % #1 = section to highlight (0: none). Rows must match the \section titles.
 \newcommand{\workshopschedule}[1]{%
   \begin{tikzpicture}[x=0.04cm,y=0.6cm]
-    % 2026-12-17 (timing round): rows follow the speaker-script estimate after the cuts
-    % (speaker_script.md: Section 1 with the opening 23 min, Section 2 26, Part 1 65,
-    % Part 2 42, wrap-up 7; 178 in all, after the latent-variable slides were cut),
-    % rounded to 5 minutes. The section files' header comments use the same times.
-    \foreach \a/\b/\l/\s [count=\i] in {0/25/{When Prediction Misleads}/1,
-                                        25/50/{Answering ``What If?'' with Causal Graphs}/2,
-                                        50/115/{Part 1: Building the Causal Model}/3,
-                                        115/130/{Break}/-1,
-                                        130/175/{Part 2: Inference}/4,
-                                        175/185/{Wrap-up}/0} {
-      \ifnum\s=-1 \def\tc{black!40}\def\bc{black!12}%
+    % 2026-12-18 (second timing round, 180-minute slot): rows follow the speaker-script
+    % estimate at 130 words a minute after Examples 4-5 and six lecture frames were cut
+    % (speaker_script.md, spoken + hands-on: Section 1 with the opening 18 min, Section 2
+    % 23, Part 1 64, Part 2 42, wrap-up 8; 170 in all with the break), rounded up to
+    % 5 minutes. The section files' header comments use the same times.
+    \foreach \a/\b/\l/\s [count=\i] in {0/20/{When Prediction Misleads}/1,
+                                        20/45/{Answering ``What If?'' with Causal Graphs}/2,
+                                        45/110/{Part 1: Building the Causal Model}/3,
+                                        110/125/{Break}/-1,
+                                        125/170/{Part 2: Inference}/4,
+                                        170/180/{Wrap-up}/5} {
+      \ifnum\s=-1 \def\tc{black!55}\def\bc{black!20}%
       \else\ifnum#1=0 \def\tc{black}\def\bc{black!45}%
       \else\ifnum\s=#1 \def\tc{black}\def\bc{black!70}%
-      \else \def\tc{black!40}\def\bc{black!18}\fi\fi\fi
+      \else \def\tc{black!55}\def\bc{black!28}\fi\fi\fi
       \pgfmathsetmacro{\hh}{int(\a/60)}
       \pgfmathsetmacro{\mm}{int(mod(\a,60))}
       \node[anchor=east,text=black!55] at (-166,-\i) {\hh:\ifnum\mm<10 0\fi\mm};

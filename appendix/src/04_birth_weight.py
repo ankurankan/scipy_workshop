@@ -1,4 +1,4 @@
-"""Appendix 04: the birth-weight paradox (example 2 of the slides).
+"""Appendix 04: the birth-weight paradox (Example 3 of the slides, the collider).
 
 Conditioning on a common effect (low birth weight) makes smoking look
 protective. Data: NCHS 1991 linked births (data/birthweight_1991.csv,
@@ -218,11 +218,14 @@ CELLS = [
     '''),
 
     md("""
-        With other causes in the graph, smoking and death are associated among
-        low-weight babies even if smoking had no direct effect at all. The low-weight
-        comparison mixes any direct effect with this collider path, which pulls the
-        other way: smokers' small babies have fewer of the deadlier other causes. The
-        sign of the comparison therefore cannot tell us whether smoking harms.
+        With other causes in the graph, smoking and death can be associated among
+        low-weight babies even if smoking had no direct effect at all. The graph says
+        only that the collider path is open; the sign and size of the association it
+        carries depend on the other causes, which are not recorded. If they make a
+        baby both smaller and more likely to die, as birth defects do (section 7),
+        the path pulls the other way: smokers' small babies have fewer of the deadlier
+        other causes. The low-weight comparison mixes any direct effect with this
+        path, so its sign cannot tell us whether smoking harms.
 
         ## 6. The total effect needs no adjustment (in this graph)
 
@@ -423,8 +426,12 @@ CELLS = [
 
         The network without other causes still answers: 74.9 vs 60.1 per 1000,
         exactly the naive low-weight rates of section 3. A do-query is only as good as
-        the graph behind it. What remains is to bound the direct effect, or to ask how
-        strong the hidden causes would have to be to produce the paradox. Wilcox
+        the graph behind it. The graph with hidden causes says that conditioning on
+        weight *can* induce a non-causal association; it does not say how large it
+        is, or even its sign. So these data cannot say how much of the low-weight RR
+        of 0.80 is bias and how much a direct effect. What remains is to bound the
+        direct effect, or to ask how strong the hidden causes would have to be to
+        produce the paradox. Wilcox
         (*AJE* 2006, an invited commentary on Hernández-Díaz et al.) goes further and
         questions whether birth weight itself causes infant death; if it does not,
         "fixing weight" is not a meaningful intervention.
@@ -433,13 +440,16 @@ CELLS = [
     md("""
         ## Take-home
 
-        * Smoking does not protect low-weight babies. Low birth weight is a common
-          effect (a **collider**) of smoking and of other, deadlier causes;
-          comparing within it opens the path Smoking → LowWeight ← OtherCauses →
-          Death, which made smoking look protective (RR 0.80).
-        * "Compare like with like" is not always safe: here conditioning *creates*
-          the bias. The causal graph, not the data, decides what to condition on. In
-          this graph the total effect needs no adjustment: RR 1.54, smoking harms.
+        * The low-weight comparison (RR 0.80) is no evidence that smoking protects
+          small babies. Low birth weight is a common effect (a **collider**) of
+          smoking and of other, deadlier causes; comparing within it opens the path
+          Smoking → LowWeight ← OtherCauses → Death. The graph says this path *can*
+          make smoking look protective; how much of the 0.80 it explains depends on
+          the hidden causes, which these data do not record.
+        * "Compare like with like" is not always safe: here conditioning *opens* a
+          biasing path. The causal graph, not the data, decides what to condition
+          on. In this graph the total effect needs no adjustment: RR 1.54, smoking
+          harms.
         * Some questions these data cannot answer: with hidden common causes of
           weight and death, the direct effect of smoking is not identified, and
           recording one of those causes (defects) shuts only a sliver of the path.

@@ -1,9 +1,8 @@
 """Appendix notebook 02: Whickham, does smoking help you live longer? (Simpson's paradox).
 
-The long version of the slides "Example 1: Does Smoking Help You Live Longer?",
-"Example 1: The Smokers Were Younger" (section 1), "An Intervention Is Graph
-Surgery" and "Example 1: Why Adjusting for Age Was Right" (section 2): the naive
-comparison, the causal graph, the adjustment set from pgmpy, standardization by
+Whickham was Example 1 of an earlier draft; the slides now open with the kidney
+stones, the same fork (one common cause decides both treatment and outcome). The
+naive comparison, the causal graph, the adjustment set from pgmpy, standardization by
 hand and with a fitted network, seeing vs doing, and what the answer assumes.
 """
 from _cells import code, md
@@ -85,12 +84,13 @@ CELLS = [
         ## 3. The naive analysis
 
         The predictive comparison: the share of smokers and of non-smokers who died
-        within 20 years, then the same comparison as a regression. As on the
-        workshop slide *Example 1: Does Smoking Help You Live Longer?*, the regression is a linear probability model fitted
-        by weighted least squares on the counts, so the coefficient of `smoker` is the
-        difference between the two death rates. (Only the coefficients are meaningful
-        here: with counts as weights, the standard errors that statsmodels reports are
-        not. Step 8 below gets the uncertainty by bootstrap.)
+        within 20 years, then the same comparison as a regression. As for the
+        kidney stones of the workshop's Example 1 (workshop notebook 01), the
+        regression is a linear probability model fitted by weighted least squares on
+        the counts, so the coefficient of `smoker` is the difference between the two
+        death rates. (Only the coefficients are meaningful here: with counts as
+        weights, the standard errors that statsmodels reports are not. Step 8 below
+        gets the uncertainty by bootstrap.)
     """),
     code('''
         def death_rate(t, by):
@@ -269,7 +269,8 @@ CELLS = [
         age group in the population (0.816 and 0.184).
 
         The usual regression fix, adding age to the model, gives a similar but not
-        identical number (+5.4 points, as in workshop notebook 01). Least squares also
+        identical number (+5.4 points; workshop notebook 01 makes the same fix for the
+        kidney stones, adding stone size). Least squares also
         compares smokers with non-smokers within age groups, but it weights each group
         by how much smoking varies in it (group size × share smoking × share not
         smoking), not by its share of the population, and its additive model assumes
@@ -384,8 +385,8 @@ CELLS = [
           affects both smoking and survival. Anything else that does, such as social
           class, alcohol or health at the time of the survey (none is in this table),
           leaves a back door open that no analysis of these three columns can shut,
-          and its bias could go either way. Workshop notebook 02 (section 10) simulates such a
-          hidden cause.
+          and its bias could go either way. Appendix notebook 05 (hormone therapy)
+          works through such a hidden cause, and a negative control that detects it.
         - **Age in two broad groups.** A woman of 25 and one of 60 are both "18-64".
           If smokers and non-smokers differ in age within a group, part of the back
           door through age stays open. The paper's seven age bands allow a check
@@ -426,16 +427,29 @@ CELLS = [
         (25-34), and in the oldest band everyone died.
 
         How strong would a hidden common cause have to be to explain the effect away?
-        The **E-value** (VanderWeele and Ding, *Annals of Internal Medicine* 2017) is
-        the minimum strength of association, as a risk ratio with both smoking and
-        death (over and above age), that an unmeasured confounder needs to fully
-        explain an observed risk ratio $RR$: $E = RR + \\sqrt{RR\\,(RR - 1)}$.
+        Its strength is two risk ratios (over and above age): $RR_{EU}$ with smoking
+        and $RR_{UD}$ with death. A confounder can move the observed risk ratio by at
+        most the bias factor $B = RR_{EU}\\,RR_{UD} / (RR_{EU} + RR_{UD} - 1)$ (Ding
+        and VanderWeele, *Epidemiology* 2016), so it can explain $RR$ away only if
+        $B \\geq RR$. The **E-value** (VanderWeele and Ding, *Annals of Internal
+        Medicine* 2017) is the point on that boundary where the two strengths are
+        equal: $E = RR + \\sqrt{RR\\,(RR - 1)}$. With unequal strengths, one can be
+        smaller than $E$ if the other is larger.
     """),
     code('''
         rr = doing[1] / doing[0]
         print(f"risk ratio, everyone vs nobody smoking: {rr:.2f}")
-        print(f"E-value: {rr + np.sqrt(rr * (rr - 1)):.2f}")
+        print(f"E-value (equal strengths): {rr + np.sqrt(rr * (rr - 1)):.2f}")
+        for rr_eu in [1.4, 2.0, 3.0]:  # unequal strengths: solve B = rr for RR_UD
+            print(f"RR_EU = {rr_eu:.1f} needs RR_UD = {rr * (rr_eu - 1) / (rr_eu - rr):.2f}")
     '''),
+    md("""
+        A confounder with risk ratios of 1.68 with both smoking and death could
+        explain the 5 points away; so could one with 1.4 and 2.36, or with 3.0 and
+        1.33. The E-value is a benchmark for one shape of confounder, the
+        equal-strength one, not a threshold that each association must pass on its
+        own.
+    """),
 
     md("""
         ## 5. Take-home
@@ -450,10 +464,10 @@ CELLS = [
           `CausalInference.query(do=...)`, gives 30.6% if everyone smoked against
           25.6% if nobody did: smoking adds about 5 points.
         - **The answer is only as good as the graph.** A hidden common cause with risk
-          ratios of 1.68 with both smoking and death would be enough to explain the
-          5 points away, so these 1,314 women show how to correct the comparison more
-          convincingly than how large the harm is. The evidence that smoking kills
-          comes from far larger studies (for example Doll et al., *BMJ* 2004, fifty
+          ratios of 1.68 with both smoking and death (or weaker with one and stronger
+          with the other) could explain the 5 points away, so these 1,314 women show
+          how to correct the comparison more convincingly than how large the harm
+          is. The evidence that smoking kills comes from far larger studies (for example Doll et al., *BMJ* 2004, fifty
           years of British doctors).
 
         **Sources.** D. R. Appleton, J. M. French and M. P. J. Vanderpump, *Ignoring a

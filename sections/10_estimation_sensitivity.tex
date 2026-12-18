@@ -1,4 +1,4 @@
-% 10_estimation_sensitivity.tex -- Part 2: Inference, estimation and sensitivity (block 2:35-2:55)
+% 10_estimation_sensitivity.tex -- Part 2: Inference, estimation and sensitivity (block 2:25-2:50)
 % Included from main.tex via \input.
 
 \subsection{Estimation}
@@ -14,11 +14,15 @@
   \node[t] (l) at (0,0) {$P(y \mid \cdo(x)) = \displaystyle\sum_{z}$};
   \node[t,anchor=base west] (a) at ([xshift=0.1cm]l.base east) {$P(y \mid x, z)$};
   \node[t,anchor=base west] (b) at ([xshift=0.1cm]a.base east) {$P(z)$};
+  % the formula alone sets the picture's width, so \centering centres the formula
+  \path[use as bounding box] (l.north west) rectangle ([yshift=-2.15cm]b.south east);
   \node[lab,text=mblue,visible on=<2->] at ([yshift=-0.75cm]a.south) {fitted model, or\\regression, ML};
   \node[lab,text=mblue,visible on=<3->] at ([yshift=-0.75cm,xshift=0.9cm]b.south) {average over\\the population};
-  \node[lab,text=mred,visible on=<4->] at ([yshift=-0.75cm,xshift=-0.6cm]l.south) {and if the graph misses\\a hidden common cause?};
   \draw[->,thick,mblue!70,visible on=<2->] ([yshift=-0.7cm]a.south) -- (a.south);
   \draw[->,thick,mblue!70,visible on=<3->] ([yshift=-0.7cm,xshift=0.5cm]b.south) -- (b.south);
+  % a caption for the whole formula, under both labels
+  \node[lab,text=mred,visible on=<4->] at ([yshift=-1.65cm]$(l.south west)!0.5!(b.south east)$)
+    {and if the graph misses a hidden common cause?};
 \end{tikzpicture}
 
 \vspace{1.2em}
@@ -34,10 +38,10 @@
           prediction problem that any model from linear regression to
           gradient boosting can fit. Then average over the distribution of
           $z$ in the population.
-    \item The formula is only as good as the graph: if the graph misses a
-          hidden common cause, $z$ no longer shuts every back door and the
-          number is biased. The second half of this
-          section asks how strong such a cause would have to be.
+    \item Overlay 4, the caption under the whole formula: it is only as good
+          as the graph. If the graph misses a hidden common cause, $z$ no
+          longer shuts every back door and the number is biased. The second
+          half of this section asks how strong such a cause would have to be.
   \end{itemize}
 }
 \end{frame}
@@ -47,16 +51,18 @@
 % revised income graph (with Age -> Occupation, Sex -> Education)
 \begin{frame}{Two Routes From a Model to a Number}
 \centering
-% both panels on Part 2's income graph (with Age -> Occupation, Sex -> Education):
-% the do(Education) query uses Occupation's table, so the routes differ here
+% both panels on Part 2's income graph (with Age -> Occupation, Sex -> Education).
+% Route 1 computes P(Income | do(Education)) from the fitted tables of Age, Sex,
+% Occupation and Income (the intervention drops Education's own table); Route 2
+% needs only the adjustment set {Age, Sex}.
 \begin{tikzpicture}[lab/.style={font=\footnotesize,align=center}]
   \begin{scope}[xscale=0.85,yscale=1.1,var/.append style={draw=mblue,very thick},cause/.append style={mblue}]
     \incomegraphsmall
     \draw[cause] (A) -- (O); \draw[cause] (S) -- (E);
   \end{scope}
   \node[lab] at (1.53,-1.4) {\textbf{Query the fitted model}};
-  \node[lab] at (1.53,-1.95) {trusts every arrow and table};
-  \node[lab] at (1.53,-2.4) {answers any query};
+  \node[lab] at (1.53,-1.95) {trusts the whole fitted model};
+  \node[lab] at (1.53,-2.4) {many queries from one fit};
   \begin{scope}[xshift=7.4cm,visible on=<2->]
     \begin{scope}[xscale=0.85,yscale=1.1]
       \incomegraphsmall
@@ -71,7 +77,7 @@
 \end{tikzpicture}
 
 \vspace{0.8em}
-\visible<3->{\takeaway{Fitted model: any query, trusts all of it. Estimator: one query, trusts only what it needs}}
+\visible<3->{\takeaway{Fitted model: many queries, trusts the whole model. Estimator: one effect, trusts less}}
 
 \note{
   \begin{itemize}
@@ -79,11 +85,14 @@
           and by which formula. Then there are two routes to a number. Blue
           marks what each route relies on.
     \item Route 1, Part 1's fitted model: \texttt{CausalInference.query(do=...)}
-          computes every term of the formula from the fitted tables, and
-          \texttt{simulate(do=...)} produces what-if data. One fit answers any
-          question: whole curves, joint interventions, subgroups. It relies on
-          every arrow and every table, including how continuous variables were
-          binned. When the model is right, it is the most precise.
+          computes the answer from the fitted tables, and
+          \texttt{simulate(do=...)} produces what-if data. One fit answers many
+          questions: other treatments, joint interventions, subgroups. It
+          relies on the graph and on the fitted tables, including how
+          continuous variables were binned. (The intervention drops
+          Education's own table, so this query does not use it.) Using the
+          whole model can make an answer more precise when the model is right;
+          when it is wrong, every answer inherits the error.
     \item Route 2, estimators of one effect, from regression to double ML:
           they need only a valid adjustment set from the graph (here
           \{Age, Sex\}) and learn the rest from the data, flexibly with
@@ -123,25 +132,31 @@ P(Income = 1 | do(Education = 13)) = 0.394
     \toprule
     & simulated & exact \\
     \midrule
-    do(Education = 9) & .160 & .161 \\
-    do(Education = 13) & .394 & .394 \\
+    do(Education = 9) & 0.160 & 0.161 \\
+    do(Education = 13) & 0.394 & 0.394 \\
     \bottomrule
   \end{tabular}}
 \end{column}
 \end{columns}
+\source{Data: UCI Adult census extract, 1994 (30,718 people with an occupation); notebook 06, section 8.}
 
 \note{
   \begin{itemize}
-    \item Route 1 in code. \texttt{query} with \texttt{do} evaluates the
-          adjustment formula exactly from the fitted tables of Part 1's
-          census network: 0.161 for a high-school education, 0.394 for a
-          bachelor's degree.
+    \item Route 1 in code. \texttt{query} with \texttt{do} removes the arrows
+          into Education and runs exact inference (variable elimination) on
+          the fitted tables of Part 1's census network. For this graph that
+          equals the adjustment formula over age and sex: 0.161 for a
+          high-school education, 0.394 for a bachelor's degree.
     \item Simulating the intervention with a million draws
           (\texttt{simulate(do=...)}, notebook 05, section 7) approximates
-          the same numbers: the simulated column. Every term came from a fitted table, so the answer
-          trusts all of them. (Part 1's network lacks the arrow Sex $\to$
-          Education; adding it changes only education's own table, which
-          this query never uses, so the numbers are the same.)
+          the same numbers: the simulated column. Every term came from a
+          fitted table, so the answer trusts all of them.
+    \item One of those trusted choices: the graph has no arrow between age
+          and sex, so the network weights them as independent. With the
+          records' joint age--sex mix the same tables give 0.164 and 0.399.
+    \item Part 1's network lacks the arrow Sex $\to$ Education (notebook 06,
+          section 8 refits with it); adding it changes only education's own
+          table, which this query never uses, so the numbers are the same.
     \item The same call works for any fitted discrete network: the targeted
           email campaign in the notebook gives 0.057 with past spending in 8
           bins, against the experiment's 0.061.
@@ -149,44 +164,22 @@ P(Income = 1 | do(Education = 13)) = 0.394
 }
 \end{frame}
 
+% the Route 2 estimators; the pgmpy classes are on "The Three Steps in pgmpy"
 \begin{frame}{Estimators}
-\begin{columns}[c]
-\begin{column}{0.53\textwidth}
-  \renewcommand{\arraystretch}{1.28}
-  \setlength{\tabcolsep}{3.5pt}
-  {\scriptsize
-  \begin{tabular}{@{}lll@{}}
-    \toprule
-    \textbf{Estimator} & \textbf{Models} & \textbf{Watch out for} \\
-    \midrule
-    Regression & linear $E[Y \mid X, Z]$ & misses nonlinearity \\
-    \visible<2->{G-comp.\ (ML)} & \visible<2->{flexible $\hat{E}[Y \mid X, Z]$} & \visible<2->{regularization bias} \\
-    \visible<2->{IPW} & \visible<2->{propensity $P(X \mid Z)$} & \visible<2->{poor overlap (positivity)} \\
-    \visible<3->{\textcolor{mpurp}{\textbf{Double ML}}} & \visible<3->{both + cross-fitting} & \visible<3->{still needs valid $Z$} \\
-    \bottomrule
-  \end{tabular}}
-\end{column}
-\begin{column}{0.44\textwidth}
-  \centering
-  \begin{tikzpicture}[api/.style={draw=mblue!70,fill=mblue!5,rounded corners=3pt,thick,
-                                  text width=4.4cm,align=left,inner sep=5pt,font=\scriptsize}]
-    \node[var,text width=4.4cm,align=center,draw=posgreen!80,fill=posgreen!8,font=\scriptsize] (z) at (0,2.2)
-      {\textbf{Graph roles}\\[-1pt]\texttt{exposures}, \texttt{outcomes}, \texttt{adjustment}};
-    \node[api] (n) at (0,0.75)
-      {\textbf{\texttt{NaiveAdjustmentRegressor}}\\
-       linear or ML outcome model\\[-1pt]
-       \texttt{.fit(X, y)} \quad (sklearn API)};
-    \node[api,draw=mpurp!80,fill=mpurp!6,visible on=<3->] (d) at (0,-0.95)
-      {\textbf{\texttt{DoubleMLRegressor}}\\
-       cross-fitted outcome + treatment\\[-1pt]
-       \texttt{nuisance\_estimators=...}};
-    \draw[->,thick,black!45] (z) -- (n);
-    \draw[->,thick,mpurp!70,visible on=<3->] (n) -- (d);
-  \end{tikzpicture}
-\end{column}
-\end{columns}
+\centering
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{@{}lll@{}}
+  \toprule
+  \textbf{Estimator} & \textbf{Models} & \textbf{Watch out for} \\
+  \midrule
+  Regression & linear $E[Y \mid X, Z]$ & misses nonlinearity \\
+  \visible<2->{G-computation} & \visible<2->{flexible $\hat{E}[Y \mid X, Z]$} & \visible<2->{regularization, variance} \\
+  \visible<2->{IPW} & \visible<2->{propensity $P(X{=}1 \mid Z)$} & \visible<2->{extreme weights} \\
+  \visible<3->{\textbf{\color{mblue}Double ML}} & \visible<3->{$Y$, $X$ residualized on $Z$} & \visible<3->{still needs a valid $Z$} \\
+  \bottomrule
+\end{tabular}
 
-\vspace{0.7em}
+\vspace{1.2em}
 \visible<4->{\takeaway{Same adjustment set $Z$, different ways to model the data}}
 \source{Double ML: V. Chernozhukov et al., \emph{Double/debiased machine learning for treatment and structural parameters}, Econometrics J.\ 2018.}
 
@@ -198,29 +191,37 @@ P(Income = 1 | do(Education = 13)) = 0.394
           fast and transparent, but assumes linearity.
     \item G-computation replaces the linear model with a flexible ML model
           (e.g.\ gradient boosting) and averages predictions with $X=1$ vs.\
-          $X=0$. Regularization can shrink the treatment effect (we see 0.052
-          vs.\ 0.061 on the next slide).
+          $X=0$. Regularization can bias the effect, and one fit on one
+          sample can be noisy (next slide).
     \item Inverse propensity weighting (IPW) models the treatment assignment
-          $P(X \mid Z)$ instead and reweights the two groups so they look
-          alike. It requires \emph{positivity} (overlap): if some customer
-          types almost never go un-emailed, weights blow up.
-    \item Double ML models both outcome and treatment with ML and uses
-          cross-fitting + residualization so first-order nuisance errors
-          cancel. In pgmpy, \texttt{NaiveAdjustmentRegressor} and
-          \texttt{DoubleMLRegressor} read the adjustment set directly from the
-          graph's roles.
+          $P(X{=}1 \mid Z)$ instead and reweights the two groups so they look
+          alike. It requires \emph{positivity} (overlap): in the targeted
+          campaign the largest weight on an un-emailed customer is about 190,
+          and the 10,723 un-emailed customers count as about 1,700.
+    \item Double ML (pgmpy's \texttt{DoubleMLRegressor}, the partially linear
+          model): predict $Y$ from $Z$ and $X$ from $Z$ with ML models,
+          cross-fitted, then regress the residual of $Y$ on the residual of
+          $X$. First-order errors in the two models cancel. It estimates one
+          slope (a variance-weighted average if the effect varies).
+    \item In pgmpy, mark the roles on the graph: \texttt{NaiveAdjustmentRegressor}
+          (regression or g-computation) and \texttt{DoubleMLRegressor} each
+          read the adjustment set from the graph's roles, scikit-learn style.
+          IPW is done by hand (notebook 06, section 9).
   \end{itemize}
 }
 \end{frame}
 
 % merged with "Income: Estimating the Effect of Education" (cut_for_length.tex)
-% figure: figs/out/15_estimators_compare.pdf (generated by figs/build_figs.py)
+% figure: figs/out/15_estimators_compare.pdf (generated by figs/build_figs.py); intervals
+% for the naive and adjusted regressions and for IPW (bootstrap refitting the propensity
+% model), points for the rest
 \begin{frame}{Estimates With and Without a Ground Truth}
 \centering
 \includegraphics[width=0.98\textwidth,height=5.80cm,keepaspectratio]{figs/out/15_estimators_compare.pdf}
 
 \vspace{0.15em}
 \visible<2->{\takeaway{Agreement is not validation: all adjusted estimates assume the same graph}}
+\source{Data: Hillstrom email experiment, targeted subsample (32,034 customers); UCI Adult census extract, 1994 (32,561 people).}
 
 \note{
   \begin{itemize}
@@ -229,57 +230,34 @@ P(Income = 1 | do(Education = 13)) = 0.394
           adjusted estimator moves to the experiment's neighbourhood (green
           band: 0.061, 95\% CI 0.055--0.066): regression 0.060, IPW 0.058,
           double ML 0.060, fitted network 0.057 (8 bins, with
-          \texttt{recency $\to$ history\_bin}). Boosting g-computation (0.052)
-          falls slightly low from regularization shrinkage---precisely the bias
-          double ML removes.
+          \texttt{recency $\to$ history\_bin}). Boosting g-computation gives
+          0.052 on this subsample: one noisy run. Over ten subsamples it
+          averages 0.061, but varies about twice as much as double ML
+          (standard deviation 0.013 against 0.006).
+    \item The bars are 95\% intervals only where we computed one: the naive
+          and adjusted regressions (robust standard errors) and IPW (a bootstrap that refits the
+          propensity model). The other estimators are points: pgmpy's double
+          ML returns no interval, nor do the boosting model and the fitted
+          network.
     \item Income (right): using the 5-node graph's valid adjustment set
-          \{Age, Sex\} (notebook 06, sections 10--11): naive 0.056, regression
+          \{Age, Sex\} (notebook 06, section 10): naive 0.056, regression
           0.054, double ML 0.051, fitted network 0.048 per level.
     \item Notice what is missing on the right: the green line. Without an
           experiment, estimators agreeing around 0.05 tells us only that they
           share the same graph (no hidden ability), not that the graph is right.
-  \end{itemize}
-}
-\end{frame}
-
-
-% the census network of Part 1, queried at every education level; figs/out/16_income_docurve_{1,2}.pdf
-\begin{frame}{The Fitted Model Gives the Whole Curve}
-\centering
-\only<1>{\includegraphics[width=0.96\textwidth,height=5.80cm,keepaspectratio]{figs/out/16_income_docurve_1.pdf}}%
-\only<2->{\includegraphics[width=0.96\textwidth,height=5.80cm,keepaspectratio]{figs/out/16_income_docurve_2.pdf}}
-
-\vspace{0.1em}
-\visible<3->{\takeaway{One slope hides the shape: 0.015 per level up to level 8, 0.061 from high school on}}
-
-\note{
-  \begin{itemize}
-    \item The census network of Part 1, asked the do-question at every
-          education level: one fit, sixteen queries.
-    \item Linear regression gives one number, 0.054 per level (dashed line,
-          drawn through the curve's weighted mean); double ML gives 0.051. The
-          curve shows where the effect is: almost flat before high school,
-          steep after (note \texttt{educ-num} is an ordinal credential code,
-          so 11--12 are two associate degrees and 15--16 are professional
-          school vs.\ doctorate; flexible Route 2 models with categorical
-          \texttt{C(Education)} can estimate the curve too).
-    \item The network's own weighted slope is 0.048. It differs from the
-          regression's 0.054 because it cuts age into four groups, drops the
-          1,843 rows with unknown occupation, enforces Age $\ci$ Sex in its
-          joint distribution, and weights the levels differently. Which number
-          to trust depends on which model to trust: the point of the previous
-          slides.
-    \item All of these slopes assume no common cause of education and
-          income outside the adjustment set, ability for one. How strong
-          would one have to be? Next.
+    \item Strictly, the adjusted estimates target the customers kept in the
+          targeted subsample, a different mix from the trial's. They match the
+          trial's 0.061 because the email works about equally well across past
+          spending and recency.
   \end{itemize}
 }
 \end{frame}
 
 \subsection{Sensitivity}
 
-% Cinelli & Hazlett (2020) contour plot: figs/out/17_sensitivity_contours_{1,2}.pdf
-\begin{frame}{Sensitivity Analysis}
+% Cinelli & Hazlett (2020) on the known-answer test (marketing, recency hidden):
+% figs/out/17_sensitivity_contours_{1,2}.pdf
+\begin{frame}{How Strong Would a Hidden Cause Have to Be?}
 \begin{columns}[c]
 \begin{column}{0.53\textwidth}
   \centering
@@ -288,49 +266,85 @@ P(Income = 1 | do(Education = 13)) = 0.394
 \end{column}
 \begin{column}{0.44\textwidth}
   \begin{itemize}
-    \item Parameterize hidden $Z$ by two partial $R^2$ values
-    \item \textbf{Robustness value (RV):} equal strength that kills the effect
-    \item<2-> Marketing (hide recency): $\mathrm{RV} = 0.09$; $1\times$ history brackets recency
-    \item<3-> Income: $\mathrm{RV} = 0.30$; $1\times$ age barely moves it (0.054 $\to$ 0.053)---but is ability like age?
+    \item Hidden $U$: partial $R^2$ with $X$, $Y$
+    \item Contours: estimate given $U$
+    \item RV: equal $R^2$ that erases it
+    \item<2-> Recency hidden: RV $= 0.09$
   \end{itemize}
 \end{column}
 \end{columns}
 
 \vspace{0.3em}
-\visible<4->{\takeaway{Sensitivity analysis turns ``there may be confounding'' into a concrete threshold}}
-\source{C. Cinelli and C. Hazlett, \emph{Making sense of sensitivity: extending omitted variable bias}, JRSS-B 82(1):39--67, 2020.}
+\visible<3->{\takeaway{Sensitivity analysis turns ``there may be confounding'' into a concrete threshold}}
+\source{C. Cinelli and C. Hazlett, \emph{Making sense of sensitivity}, JRSS-B 82(1):39--67, 2020. Data: Hillstrom email experiment, targeted subsample.}
 
 \note{
   \begin{itemize}
     \item Every estimate so far rests on the graph. What if a common cause
-          is missing from it? The question is old: smokers had about nine
-          times the lung-cancer risk of non-smokers, and Fisher proposed a
-          gene causing both. Cornfield and colleagues (1959) answered without
-          measuring any gene: to explain all of it, the gene would have to be
-          at least nine times as common among smokers. No known factor came
-          close. That moved the debate from ``there could be a confounder''
-          to ``how strong would it have to be?'' (its risk-ratio version, the
-          E-value, is notebook 06, section 12).
-    \item Cinelli and Hazlett (2020) ask Cornfield's question for linear
-          regression. Any omitted confounder $Z$ is summarized by two partial
-          $R^2$ numbers: how much residual variance of the treatment it
-          explains ($R^2_{D \sim Z \mid X}$) and how much residual variance of
-          the outcome ($R^2_{Y \sim Z \mid D, X}$).
-    \item Each contour shows the bias-adjusted estimate; the dashed red curve
-          is where the estimate hits zero. The \emph{robustness value} (RV) is
-          the strength, equal on both axes, that brings the effect to zero.
-    \item The plot, a test where we know the answer: hide \texttt{recency} in the
-          targeted campaign. Without it, the estimate jumps to 0.085 (39\% too
-          high; RV = 0.09). Benchmarking a hidden confounder as strong as
-          \texttt{log\_history} gives 0.043 (blue dot); actual recency (green
-          dot) sits right on the 0.060 contour, matching the experiment (0.061).
-    \item The bullet, Income (\{Age, Sex\}; its plot is in notebook 06,
-          section 13): RV = 0.30---a hidden cause must
-          explain 30\% of the residual variance of both education and income
-          to kill the effect. Benchmarking against observed age barely moves
-          it (0.054 $\to$ 0.053), because age explains under 1\% of education.
-          Whether ability reaches 30\% is a domain judgment, not a statistical
-          one.
+          is missing from it? Fisher asked this of smoking and lung cancer;
+          Cornfield (1959) answered by asking how strong the hidden cause
+          would have to be (notebook 06, section 12).
+    \item Cinelli and Hazlett (2020) ask that question for linear
+          regression. A hidden cause $U$ is summarized by two partial $R^2$
+          values: the share of the treatment's residual variance it explains,
+          $R^2_{X \sim U \mid Z}$ (horizontal axis), and the share of the
+          outcome's, $R^2_{Y \sim U \mid X, Z}$ (vertical axis).
+    \item Each contour is the estimate adjusted for such a $U$, in the
+          direction that shrinks it; the dashed red curve is where it reaches
+          zero. The \emph{robustness value} (RV) is the point on that curve
+          where the two strengths are equal. A hidden cause weaker than the RV
+          on both axes cannot erase the estimate; a lopsided one can, with
+          less than the RV on one axis and more on the other.
+    \item Overlay 2, a test where we know the answer: hide \texttt{recency}
+          in the targeted campaign. Without it the estimate is 0.084, 39\%
+          above the experiment's 0.061; RV = 0.09. Benchmark: a hidden cause
+          as strong as \texttt{log\_history} (blue diamond) gives 0.043; the
+          actual recency (green dot) gives 0.060. The benchmarks bracket the
+          truth.
+    \item Caveats: this is the linear-regression version, for the point
+          estimate, assuming the worst direction of bias.
+  \end{itemize}
+}
+\end{frame}
+
+% the income estimate against the benchmark of the linear age term:
+% figs/out/21_income_sensitivity.pdf (numbers: notebook 06, section 13)
+\begin{frame}{Erasing the Education Effect Takes a Cause Far Stronger Than Age}
+\begin{columns}[c]
+\begin{column}{0.53\textwidth}
+  \centering
+  \only<1>{\includegraphics[width=\linewidth,height=5.35cm,keepaspectratio]{figs/out/21_income_sensitivity_1.pdf}}%
+  \only<2->{\includegraphics[width=\linewidth,height=5.35cm,keepaspectratio]{figs/out/21_income_sensitivity.pdf}}
+\end{column}
+\begin{column}{0.44\textwidth}
+  \begin{itemize}
+    \item Adjusted for \{Age, Sex\}: 0.054
+    \item RV $= 0.30$
+    \item<2-> 1$\times$ linear age term: 0.053
+  \end{itemize}
+\end{column}
+\end{columns}
+
+\vspace{0.3em}
+\visible<3->{\takeaway{Whether ability is that strong is a domain judgment, not a statistical one}}
+\source{C. Cinelli and C. Hazlett, JRSS-B 2020. Data: UCI Adult census extract, 1994 (32,561 people); notebook 06, section 13.}
+
+\note{
+  \begin{itemize}
+    \item Income has no experiment. Adjusted for \{Age, Sex\}, one more
+          education level raises the chance of earning over \$50K by 0.054.
+    \item RV = 0.30: a hidden cause explaining 30\% of the residual variance
+          of both education and income would erase the effect. One weaker
+          than that on both axes cannot; a lopsided one can, e.g.\ 50\% of
+          education's residual variance with 13\% of income's.
+    \item Overlay 2, the benchmark: a hidden cause as strong as the linear
+          age term moves the estimate only from 0.054 to 0.053, because age
+          explains 0.13\% of education's variance. To erase the effect, a
+          hidden cause would have to explain at least 12\% of education's
+          residual variance, about 90 times what age explains.
+    \item Ability and family background predict education far better than
+          age does. Whether they are that strong is a domain judgment, not a
+          statistical one.
   \end{itemize}
 }
 \end{frame}
@@ -341,7 +355,7 @@ P(Income = 1 | do(Education = 13)) = 0.394
 \handson{06\_inference.ipynb}{
   \item Now (\S8--10): five estimators vs.\ the experiment; education
   \item Now (\S13): robustness value and benchmarks for both
-  \item At home (\S11): the whole curve from the fitted network
+  \item At home: the ten-seed check (\S10), the effect per level (\S11)
   \item At home (\S12): Cornfield's question as an E-value
 }
 
@@ -349,14 +363,16 @@ P(Income = 1 | do(Education = 13)) = 0.394
   \begin{itemize}
     \item Live (about 8 minutes). Experiment 0.061 (95\% CI 0.055--0.066);
           naive 0.106, regression 0.060, IPW 0.058, g-computation with
-          boosting 0.052, double ML 0.060, fitted network 0.057 (8 bins;
-          0.051--0.059 for 4 to 32 bins).
-    \item Hiding recency: estimate 0.085 (0.0845), robustness value 0.09; a
-          confounder as strong as past spending gives 0.043, recency's actual
-          strength gives 0.060.
+          boosting 0.052 (on this subsample), double ML 0.060, fitted network
+          0.057 (8 bins; 0.051--0.059 for 4 to 32 bins).
+    \item Hiding recency: estimate 0.084 (0.0845), robustness value 0.09; a
+          hidden cause as strong as past spending gives 0.043, recency's
+          actual strength gives 0.060.
     \item Education (\{Age, Sex\}): 0.054 per level (double ML 0.051, fitted
           network 0.048), robustness value 0.30; observed covariates explain
           under 1\% of education.
+    \item Run the collapsed plotting cells too: section 13's income plot
+          reuses the plotting function defined in the marketing plot's cell.
   \end{itemize}
 }
 \end{frame}

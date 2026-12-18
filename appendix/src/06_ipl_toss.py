@@ -115,7 +115,7 @@ CELLS = [
 
         Regress the result on the decision. With a 0/1 outcome, the coefficient of
         `field` is the difference in win rates (a linear probability model), the
-        same model as on the workshop slide.
+        same model as in the workshop's opening examples (workshop notebook 01).
     """),
     code('''
         naive = smf.ols("won ~ field", data=t).fit()
@@ -245,13 +245,16 @@ CELLS = [
     '''),
     md("""
         Toss winners won 628 of 1,218 matches, 51.6% (standard error 1.4 points;
-        95% CI 48.7% to 54.4%; p = 0.29). Winning the toss raises a team's chance of
-        winning by 3.1 points compared with losing it, and the confidence interval
-        (−2.6 to 8.8 points) includes zero. Winning the toss barely matters, and we
-        can say so causally without adjusting for anything. In the workshop this
-        pattern returns with the marketing emails: they were assigned at random,
-        like the toss, so the plain comparison of emailed and other customers is
-        causal.
+        95% CI 48.7% to 54.4%; p = 0.29). Winning the toss changes a team's chance
+        of winning by 3.1 points compared with losing it, with a 95% confidence
+        interval from −2.6 to 8.8 points: compatible with no effect and with an
+        advantage of several points. Whatever its size, this estimate is causal
+        without adjusting for anything. It covers matches with an outright result:
+        the 16 ties and 9 no-results are not in the file (section 2), so it is the
+        effect of the toss on winning a match that produced a winner. In the
+        workshop this pattern returns with the marketing emails: they were assigned
+        at random, like the toss, so the plain comparison of emailed and other
+        customers is causal.
 
         ### 4.4 Is the choice as good as random? A balance check
 
@@ -278,9 +281,10 @@ CELLS = [
     md("""
         The choice fails the balance check badly (chi-square 147.6 on 18 degrees of
         freedom, p = 2.1e-22): it is not as good as random, as the trend in section 2
-        showed. Season, however, shows no association with the result given the
-        choice (p = 0.4). So season is related to the treatment but not to the
-        outcome, and adjusting for it should change little. Let us check.
+        showed. Season, however, shows no detectable association with the result
+        given the choice (p = 0.4). So season is related to the treatment but not
+        detectably to the outcome, and adjusting for it should change little. Let
+        us check.
 
         ### 4.5 Adjusting for season
 
@@ -331,24 +335,36 @@ CELLS = [
         ### 4.6 How strong would a hidden condition have to be?
 
         We cannot block the backdoor path through Conditions, but we can ask how
-        strong it would have to be to explain the gap away. For a binary outcome the
-        **E-value** (VanderWeele and Ding, *Annals of Internal Medicine* 2017) is a
-        simple answer. Express the effect as a risk ratio $RR$ (win rate when
-        fielding first divided by win rate when batting first). Then
+        strong it would have to be to explain the gap away. Express the effect as a
+        risk ratio $RR$ (win rate when fielding first divided by win rate when
+        batting first). An unrecorded condition $U$ has two strengths, beyond
+        season: its risk ratio with the choice, $RR_{EU}$ (how much more common it
+        is in one decision than in the other), and with the result, $RR_{UD}$ (how
+        much it changes the win rate). Such a condition can move the risk ratio by
+        at most the **bias factor** $B = RR_{EU} RR_{UD} / (RR_{EU} + RR_{UD} - 1)$
+        (Ding and VanderWeele, *Epidemiology* 2016), so it can explain the gap away
+        only if $B$ reaches $RR$. The **E-value** (VanderWeele and Ding, *Annals of
+        Internal Medicine* 2017) is the strength at which it can, when the two
+        strengths are equal:
 
-        $$E = RR + \\sqrt{RR\\,(RR - 1)}$$
+        $$E = RR + \\sqrt{RR\\,(RR - 1)}.$$
 
-        is the smallest strength, on the risk-ratio scale, that an unrecorded
-        condition would need with **both** the choice and the result (beyond
-        season) for the true risk ratio to be 1. The same formula applied to the
-        lower confidence limit says how strong it would have to be to make the gap
-        no longer significant. We get the season-adjusted risk ratio from a Poisson
-        regression with robust standard errors (Zou, *Am. J. Epidemiol.* 2004).
+        With unequal strengths, one can be below $E$ if the other is above it. The
+        same formula applied to the lower confidence limit gives the strength that
+        could make the gap no longer significant. We get the season-adjusted risk
+        ratio from a Poisson regression with robust standard errors (Zou, *Am. J.
+        Epidemiol.* 2004).
     """),
     code('''
         def e_value(rr):
             rr = max(rr, 1 / rr)
             return rr + np.sqrt(rr * (rr - 1))
+
+
+        def moves(p_field, p_bat, rr_ud):
+            """How much a binary condition moves the risk ratio: present in shares p_field and
+            p_bat of the fielding and batting decisions, multiplying the win rate by rr_ud."""
+            return (1 + (rr_ud - 1) * p_field) / (1 + (rr_ud - 1) * p_bat)
 
 
         poisson = smf.glm("won ~ field + C(year)", data=t,
@@ -358,25 +374,30 @@ CELLS = [
         e, e_lo = e_value(rr), e_value(rr_lo)
         print(f"risk ratio adjusted for season: {rr:.2f} (95% CI {rr_lo:.2f} to {rr_hi:.2f})")
         print(f"E-value: {e:.2f} for the estimate, {e_lo:.2f} for the lower confidence limit")
-        print(f"e.g. a condition present in {0.35 * e:.0%} of the matches where the toss winner "
-              f"fielded and 35% where they batted, raising the win rate from 40% to {0.40 * e:.0%}")
+        print(f"present in 100% and {1 / e:.0%} of the decisions, win rate x {e:.2f}: "
+              f"moves the risk ratio by {moves(1, 1 / e, e):.2f}")
+        print(f"present in {0.35 * e:.0%} and 35% of the decisions, win rate x {e:.2f}: "
+              f"moves the risk ratio by {moves(0.35 * e, 0.35, e):.2f}")
     '''),
     md("""
-        The season-adjusted risk ratio is 1.20 (95% CI 1.05 to 1.37). To explain it
-        away, an unrecorded condition would need a risk ratio of 1.69 with both the
-        choice and the result: for example, a condition present in 59% of the
-        matches where the toss winner fielded but in 35% where they batted, which
-        also raised the toss winner's win rate from 40% to 68%. To make the gap no
-        longer significant, 1.29 on both sides would be enough.
+        The season-adjusted risk ratio is 1.20 (95% CI 1.05 to 1.37). With equal
+        strengths, an unrecorded condition would need a risk ratio of 1.69 with both
+        the choice and the result to explain it away; with unequal strengths, a
+        weaker tie on one side needs a stronger one on the other. And the bias
+        factor is a bound, reached only in an extreme case: a condition present in
+        every match where the toss winner fielded and in 59% of those where they
+        batted, multiplying the win rate by 1.69 (say from 40% to 68%), moves the
+        risk ratio by the full 1.20. The same two strengths with more ordinary
+        prevalences, 59% of the fielding and 35% of the batting decisions, move it
+        by only 1.13. To make the gap no longer significant, 1.29 on both sides
+        could be enough.
 
         **Benchmark against what we recorded.** How strong is season, measured the
         same way? Take "the match is from 2022-26" as a binary condition $U$. Its
         risk ratio with the choice is $RR_{EU}$ (how much more common it is among
         fielding decisions), with the result $RR_{UD}$ (the larger ratio of win
-        rates between eras, among fielders or among batters). The bias factor
-        $B = RR_{EU} RR_{UD} / (RR_{EU} + RR_{UD} - 1)$ (Ding and VanderWeele,
-        *Epidemiology* 2016) is the most a confounder of that strength could move
-        the risk ratio.
+        rates between eras, among fielders or among batters), and its bias factor
+        $B$ is the most a confounder of that strength could move the risk ratio.
     """),
     code('''
         late = t.year >= 2022
@@ -398,9 +419,10 @@ CELLS = [
         1.20. A hidden condition must be tied to *both*. The obvious candidate is the
         relative strength of the two teams: it surely affects the result, and it
         would affect the choice if strong sides prefer to chase. Whether its ties
-        reach 1.69 (or 1.29) is a question for cricket experts, not for these data;
-        the E-value turns "there may be confounding" into a number they can argue
-        about.
+        are strong enough, a bias factor of 1.20 (1.69 on each side, if equal), or
+        1.05 to remove significance (1.29 on each side), is a question for cricket
+        experts, not for these data; the bias factor and the E-value turn "there may
+        be confounding" into numbers they can argue about.
 
         ### 4.7 Can the randomized toss answer the question?
 
@@ -460,13 +482,14 @@ CELLS = [
         ## 5. Take-home
 
         * **The toss is randomized**, so its effect is identified with an empty
-          adjustment set: toss winners won 51.6% of matches, consistent with no
-          effect.
+          adjustment set: toss winners won 51.6% of the matches with an outright
+          result, +3.1 points against toss losers (95% CI −2.6 to 8.8), compatible
+          with no effect and with a small advantage.
         * **The choice is not.** The 9.3-point gap is seeing, not doing. Season, the
-          only recorded pre-match variable, predicts the choice but not the result,
-          and adjusting for it leaves 9.0 points. The backdoor path through
-          unrecorded conditions stays open: a hidden condition with risk ratios of
-          1.29 on both sides would make the gap non-significant.
+          only recorded pre-match variable, predicts the choice but not detectably
+          the result, and adjusting for it leaves 9.0 points. The backdoor path
+          through unrecorded conditions stays open: a hidden condition with risk
+          ratios of 1.29 on both sides could make the gap non-significant.
         * **These data cannot settle bat versus field**, and neither can the toss
           (95% CI −7.0 to 26.8 points). A randomized choice could, with about 900
           matches. The workshop's randomized marketing emails play the role of the

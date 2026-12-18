@@ -1,5 +1,5 @@
 % 7_causal_discovery.tex -- Part 1: Building the Causal Model: the graph from data (causal
-% discovery), and validation (1:10-1:40). No \section of its own.
+% discovery), and validation (1:05-1:35). No \section of its own.
 % Included from main.tex via \input.
 % Numbers: notebooks/src/04_causal_discovery.py, run on pgmpy dev.
 
@@ -11,19 +11,19 @@
 \centering
 \vspace{0.6em}
 \begin{tikzpicture}
-  \draw[panel] (0,-0.2) rectangle (7.2,3.3);
+  \draw[panel] (0,-0.45) rectangle (7.2,3.3);
   \node[font=\small\bfseries] at (3.6,2.95) {Income: 5 variables};
-  \node[font=\footnotesize,text=posgreen] at (3.6,-0.55) {drawn by hand, then checked};
+  \node[font=\footnotesize,text=posgreen] at (3.6,-0.8) {drawn by hand, then checked};
   \begin{scope}[shift={(1.8,0.55)}]
     \incomegraphsmall
     \draw[cause] (A) -- (O);
   \end{scope}
-  \draw[panel] (7.8,-0.2) rectangle (13.2,3.3);
+  \draw[panel] (7.8,-0.45) rectangle (13.2,3.3);
   \node[font=\small\bfseries] at (10.5,2.95) {Biology: 622 genes};
-  \node[font=\footnotesize,text=mred] at (10.5,-0.55) {no one can draw it};
+  \node[font=\footnotesize,text=black!55] at (10.5,-0.8) {no one can draw it};
   \foreach \i in {0,...,59} {
-    \pgfmathsetmacro{\x}{8.1+mod(\i,12)*0.42+0.12*mod(\i*7,3)}
-    \pgfmathsetmacro{\y}{0.15+floor(\i/12)*0.5+0.1*mod(\i*5,3)}
+    \pgfmathsetmacro{\x}{8.1+mod(\i,12)*0.42+0.05*mod(\i*7,5)}
+    \pgfmathsetmacro{\y}{0.15+floor(\i/12)*0.5+0.05*mod(\i*3,5)}
     \fill[black!35] (\x,\y) circle (2.2pt);
   }
 \end{tikzpicture}
@@ -37,11 +37,12 @@
           when there are too many variables to draw by hand?
     \item For income, five variables and a clear time order: we drew the
           graph and checked it against data. For the 622 genes of the
-          Perturb-seq data, nobody knows the wiring---let's see what happens
-          when we try plain prediction on a single gene pair first.
+          Perturb-seq data, nobody knows the wiring.
     \item Causal discovery learns the graph from data. This block: what
           the data can and cannot decide, how knowledge and interventions
           help, and how to check a graph, learned or drawn by hand.
+    \item First, how a discovery algorithm works, on three variables where
+          we know the answer; then one gene pair; then 19 genes.
   \end{itemize}
 }
 \end{frame}
@@ -66,7 +67,7 @@
   \end{tikzpicture}
 \end{column}
 \begin{column}{0.54\textwidth}
-  \renewcommand{\arraystretch}{1.2}
+  \renewcommand{\arraystretch}{1.1}
   \visible<2->{\begin{tabular}{@{}lr@{}}
     \toprule
     Test (64,000 customers) & $p$ \\
@@ -76,37 +77,48 @@
     Past spending $\ci$ Visit & $< 10^{-60}$ \\
     \bottomrule
   \end{tabular}}
-  \vspace{0.8em}
+  \vspace{0.4em}
   \begin{itemize}
     \item Start: every pair linked
     \item<2-> Independent pair: remove the link
-    \item<3-> Visit did not separate them: a collider
+    \item<3-> Separated without Visit: a collider
   \end{itemize}
 \end{column}
 \end{columns}
-\vspace{1em}
+\vspace{0.4em}
+\visible<5->{\centering\textbf{PC assumes:} no hidden common cause, no cycles, faithfulness\par}
+\vspace{0.3em}
 \visible<4->{\takeaway{PC recovers the hand-drawn arrows: Email $\to$ Visit $\leftarrow$ Past spending}}
 \source{Data: Hillstrom email experiment; partial-correlation tests; notebook 04, section 1. P.~Spirtes and C.~Glymour, \emph{Soc.\ Sci.\ Comput.\ Rev.} 1991 (PC).}
 
 \note{
   \begin{itemize}
     \item Before 19 genes, the smallest case where we know the answer: three
-          variables of the marketing graph we just checked. PC is the
-          algorithm we will run on the genes.
+          variables of the marketing question (``Three Causal Questions''),
+          where a coin assigned the emails. PC is the algorithm we will run on
+          the genes.
     \item Step 1: start with every pair linked, no directions.
     \item Overlay 2. Test each pair, first alone, then given the third
           variable. Email and past spending are independent ($p = .75$): the
           coin assigned emails regardless of spending. Remove that link. Email
           and Visit, and past spending and Visit, stay dependent, alone and
           given the third variable (every $p < 10^{-60}$).
-    \item Overlay 3. Orient. Email and past spending were separated without
-          Visit. In a chain or a fork, Visit would be needed to separate them;
-          only a collider leaves them independent on their own. So Email
-          $\to$ Visit $\leftarrow$ Past spending.
+    \item Overlay 3. Orient. PC records what separated each removed pair:
+          for Email and past spending, the empty set, without Visit. In a
+          chain or a fork, Visit would be needed to separate them; only a
+          collider leaves them independent on their own. So Email $\to$ Visit
+          $\leftarrow$ Past spending.
     \item Overlay 4. These are the arrows we drew by hand. In pgmpy,
           \texttt{PC(ci\_test="pearsonr").fit(data)} returns exactly this
           graph (notebook 04, section 1). With many variables PC conditions on
-          larger sets, and some edges cannot be oriented: next.
+          larger sets, and some edges cannot be oriented.
+    \item Overlay 5. Read causally, PC's graph rests on three assumptions.
+          No hidden common cause: every common cause of two variables is in
+          the data. No cycles: the graph is a DAG. Faithfulness: every
+          independence in the data comes from a missing arrow, not from two
+          paths whose effects happen to cancel. (Also: the tests are
+          reliable, which needs enough data.) The genes will test the first
+          assumption next.
     \item If asked: a collider should also make Email and past spending
           dependent given Visit. Here that dependence is too weak to detect
           ($p = .27$; partial correlation $-0.004$), because each arrow is
@@ -157,54 +169,21 @@
           its whole transcriptome is read. CausalBench keeps only knockdown
           cells in which the target fell at or below the 10th percentile of
           control cells (0 for TPX2).
-    \item Unlike kidney stones or income, nobody can draw a 622-gene graph by
-          hand: there are 193,131 gene pairs.
+    \item The 622 genes of ``Can the Data Draw the Graph?'' (193,131 pairs).
     \item Take one correlated pair: TPX2 and NUF2 ($r = 0.27$ on the
-          \texttt{log1p} scale in 10,691 unperturbed cells). All three graphs
-          fit that correlation equally well.
+          \texttt{log1p} scale in 10,691 unperturbed cells). Three graphs fit
+          that correlation equally well: TPX2 causes NUF2, NUF2 causes TPX2,
+          or a hidden common cause (purple, dashed: nobody recorded it) drives
+          both. Next: what a predictive model would do.
   \end{itemize}
 }
 \end{frame}
 
-% output checked by check_snippets.py (namespace k562); copied into Notebook 04 §0
-\begin{frame}[fragile]{Will Knocking Down TPX2 Lower NUF2?}
-\begin{columns}[T]
-\begin{column}{0.64\textwidth}
-\begin{lstlisting}[name=k562]
-import pandas as pd
-import statsmodels.formula.api as smf
-
-# one row per cell: normalized TPX2 and NUF2
-g = pd.read_csv("data/k562_tpx2_nuf2.csv")
-ctrl = g[g.knockdown == "none"]  # unperturbed
-fit = smf.ols("NUF2 ~ I(TPX2 > 0)", data=ctrl).fit()
-drop = fit.params["Intercept"] / ctrl.NUF2.mean() - 1
-print(f"NUF2 without TPX2: {drop:+.0%}")
-\end{lstlisting}
-\begin{lstlisting}[style=output]
-NUF2 without TPX2: -45%
-\end{lstlisting}
-\end{column}
-\begin{column}{0.33\textwidth}
-  \centering
-  \predictflow[?]{No TPX2\\$\Rightarrow$ 45\% less\\NUF2}
-              {Target TPX2\\to lower NUF2}
-\end{column}
-\end{columns}
-\source{Data: Replogle et al.\ 2022 via CausalBench, 10,691 unperturbed K562 cells.}
-
-\note{
-  \begin{itemize}
-    \item A predictive model trained on unperturbed cells learns that cells
-          with no TPX2 detected have 45\% less NUF2 ($t = 13.7$ over 10,691
-          cells).
-    \item Read as a recipe for intervention: silence TPX2 to lower NUF2.
-          What happens when CRISPR actually silences TPX2?
-  \end{itemize}
-}
-\end{frame}
-
-\begin{frame}{Correlated Genes Without a Causal Link}
+% The K562 hook in one frame (2026-12-17: "Will Knocking Down TPX2 Lower NUF2?" merged
+% in; its listing is in cut_for_length.tex and notebook 04, section 0): seeing and the
+% decision, the knockdowns, then the hidden common cause. The talk's first hidden cause
+% with data. Numbers: data/k562_knockouts.py and data/k562_tpx2_nuf2.csv.
+\begin{frame}{Will Knocking Down TPX2 Lower NUF2?}
 \begin{columns}[c]
 \begin{column}{0.63\textwidth}
   \centering
@@ -213,85 +192,103 @@ NUF2 without TPX2: -45%
 \end{column}
 \begin{column}{0.34\textwidth}
   \centering
-  \begin{tikzpicture}[visible on=<3->]
-    \node[var,minimum width=1.2cm] (A) at (0,0) {TPX2};
-    \node[var,minimum width=1.2cm] (B) at (2.4,0) {NUF2};
-    \node[latvar,minimum width=1.4cm] (U) at (1.2,1.15) {Cell cycle};
-    \draw[latcause] (U) -- (A);
-    \draw[latcause] (U) -- (B);
+  \begin{tikzpicture}[
+      dbox/.style={draw=mred!70,fill=mred!6,rounded corners=4pt,thick,
+                   text width=3.5cm,align=flush center,inner sep=5pt},
+      lab/.style={font=\footnotesize\bfseries,anchor=south,inner sep=2pt}]
+    \node (s) at (0,4.45) {Seeing: \textcolor{mred}{$-45\%$} NUF2};
+    \node[dbox] (d) at (0,3.15) {Target TPX2\\to lower NUF2};
+    \node[lab,mred] at (d.north) {Decision};
+    \node[circle,fill=mred,text=white,font=\large\bfseries,inner sep=0pt,
+          minimum size=0.6cm] at (d.north east) {?};
+    \node[visible on=<2->] at (0,2.15) {Doing: \textcolor{posgreen}{$-2\%$} NUF2};
+    \begin{scope}[visible on=<3->]
+      \node[latvar,minimum width=1.6cm] (U) at (0,1.1) {Cell cycle};
+      \node[font=\footnotesize,text=mpurp,anchor=south,inner sep=2pt] at (U.north) {hidden common cause};
+      \node[var,minimum width=1.2cm] (A) at (-1.1,0.15) {TPX2};
+      \node[var,minimum width=1.2cm] (B) at (1.1,0.15) {NUF2};
+      \draw[latcause] (U) -- (A);
+      \draw[latcause] (U) -- (B);
+    \end{scope}
   \end{tikzpicture}
-
-  \vspace{0.5em}
-  \begin{itemize}\setlength{\itemsep}{2pt}
-    \item Seeing: $-45\%$ NUF2
-    \item<2-> Knockdown: $-2\%$ ($t=-0.7$)
-    \item<2-> Reverse: $+3\%$ TPX2
-    \item<3-> Hidden cause: cell cycle
-  \end{itemize}
 \end{column}
 \end{columns}
 \vspace{0.3em}
-\visible<4->{\takeaway{Observational correlation hides whether A causes B, B causes A, or a hidden phase drives both}}
-\source{Data: Replogle et al.\ 2022 via CausalBench; computed in \texttt{data/k562\_knockouts.py}.}
+\visible<4->{\takeaway{No detectable drop: a hidden common cause makes TPX2 predict NUF2}}
+\source{Data: Replogle et al.\ 2022 via CausalBench; \texttt{data/k562\_knockouts.py}. Cell cycle: Buettner et al.\ 2015; Tirosh et al.\ 2016.}
 
 \note{
   \begin{itemize}
-    \item Left: real single-cell expression of TPX2 vs.\ NUF2 in 10,691
-          unperturbed cells, shaded by cell-cycle phase score. Cells with
-          high TPX2 also tend to be in mitosis (darker purple) and have high
-          NUF2.
-    \item Overlay 2 (right): when CRISPR actually knocks down TPX2 (212
-          cells), NUF2 shifts by only $-2\%$ ($t = -0.7$ on log scale);
-          knocking down NUF2 (404 cells) moves TPX2 by $+3\%$. Neither gene
-          causes the other---both are driven by the unrecorded cell-cycle
-          phase (Buettner et al.\ 2015; Tirosh et al.\ 2016).
-    \item Now scale this puzzle up to all 19 genes (9 cell-cycle, 10
-          ribosomal): what can a discovery algorithm recover from unperturbed
-          cells alone?
+    \item Left: TPX2 against NUF2 in the 10,691 unperturbed cells, shaded by
+          a G2/M phase score (the mean of seven other mitosis marker genes).
+          Cells with high TPX2 tend to be in mitosis (darker purple) and to
+          have high NUF2.
+    \item The prediction, as a model trained on these cells would make it:
+          cells with no TPX2 detected (1,457, 14\%) have 45\% less NUF2 than
+          the average control cell (95\% interval $-51\%$ to $-39\%$). Two
+          comparisons, two denominators: the $-45\%$ is against all control
+          cells; against cells with TPX2 detected the gap is 49\%, with a
+          regression $t = 13.7$ (notebook 04, section 0).
+    \item Read as a recipe: silence TPX2 to lower NUF2 (the red decision box,
+          as in Section 1). This time we can check it.
+    \item Overlay 2: CRISPR knocks TPX2 down to zero in 212 cells, and NUF2
+          moves by $-2\%$ (bootstrap 95\% interval about $-22\%$ to $+20\%$;
+          Welch $t = -0.7$ on the log scale). The reverse, NUF2 knocked down in
+          404 cells, moves TPX2 by $+3\%$ ($-6\%$ to $+14\%$). The predicted
+          large drop did not appear; smaller effects remain possible.
+    \item Overlay 3: both are mitotic genes that rise and fall with the
+          cell-cycle phase, which no column records (Buettner et al.\ 2015;
+          Tirosh et al.\ 2016). A hidden common cause, purple and dashed as
+          Ability was on ``Three Causal Questions'', but here we can see it
+          act: it makes TPX2 a predictor of NUF2, not a lever.
+    \item Overlay 4. Bridge: PC assumes no hidden common cause. The cell-cycle
+          genes break that assumption. We run PC on all 19 genes anyway (9
+          cell-cycle, 10 ribosomal) and see what it gets right and wrong.
   \end{itemize}
 }
 \end{frame}
 
 % the gene network PC learns in notebook 04, section 1 (3,000 control cells, alpha 0.001,
 % at most 3 conditioning genes), as a PDAG. Built by figs/build_figs.py -> figs/out/06_k562_network_{1,2}.pdf.
-\begin{frame}{From Data: Causal Discovery}
+\begin{frame}{PC Finds Two Gene Modules, Leaves Nine Edges Undirected}
 \centering
 \only<1>{\includegraphics[width=0.96\textwidth,height=5.25cm,keepaspectratio]{figs/out/06_k562_network_1.pdf}}%
 \only<2->{\includegraphics[width=0.96\textwidth,height=5.25cm,keepaspectratio]{figs/out/06_k562_network_2.pdf}}
 
 \vspace{0.2em}
-{\color{black!55}PC (independence tests) on 3,000 unperturbed cells: 59 edges\visible<2->{, 9 undirected (red)}}\\[1pt]
-{\color{black!55}\visible<3->{The other family, hill climbing: search for the graph with the best score (BIC)}}
+{\color{black!55}PC on 19 of the 622 genes, 3,000 unperturbed cells: 59 edges\visible<2->{, 9 undirected (red)}}
 
-\vspace{0.2em}
-\visible<4->{\takeaway{From data alone: which genes are linked, but not always which way}}
+\vspace{0.5em}
+\visible<3->{\takeaway{If no hidden cause: the data show which genes are linked, not always which way}}
 
 \note{
   \begin{itemize}
-    \item The gene network no one could draw by hand, learned from data.
-          PC as on ``How PC Learns a Graph'', now on 19 genes: start from the
-          complete graph, delete an edge whenever two genes are independent
-          given some set of at most three other genes (Pearson partial
-          correlation test at $\alpha = 0.001$), then orient the colliders
-          and what follows from them.
+    \item Bridge: PC assumes no hidden common cause, and the cell-cycle genes
+          have one. We run it anyway and see what it gets right and wrong.
+    \item The gene network no one could draw by hand, learned from data:
+          19 of the 622 genes (9 cell-cycle, 10 ribosomal), as in notebook 04.
+          PC as on ``How PC Learns a Graph'': start from the complete graph,
+          delete an edge whenever two genes are independent given some set of
+          at most three other genes (Pearson partial correlation test at
+          $\alpha = 0.001$), then orient the colliders and what follows from
+          them.
     \item Data: 3,000 of the 10,691 unperturbed (control) cells; the
           knockdown cells are kept aside to check the graph later. It takes
           about a second (a few seconds on all the cells).
     \item The result splits into two modules, the cell-cycle genes and the
           ribosomal genes, with no edge between them: the data recover the
           coarse structure of the biology.
-    \item 9 of the 59 edges stay undirected (red): they form a 3-clique and
-          a 4-clique in the ribosome ($6 \times 24 = 144$ Markov-equivalent
-          DAGs). PC returns a class of graphs (a CPDAG), not one graph; the
-          next slides show why. \texttt{return\_type="dag"} picks one arbitrary
-          member of the class, as notebook 04 does.
-    \item Overlay 3, the other family. Score-based search, here hill
-          climbing: start from an empty graph, add, remove or reverse one
-          arrow at a time while the score improves. The score (Gaussian BIC)
-          rewards fit to the data and penalizes every extra parameter. The
-          validation slides compare the two families. Both
-          assume faithfulness: every independence in the data comes from the
-          graph (backup slide in \texttt{appendix/backup\_slides.tex}).
+    \item Overlay 2. 9 of the 59 edges stay undirected (red): they form a
+          3-clique and a 4-clique in the ribosome ($6 \times 24 = 144$
+          Markov-equivalent DAGs). PC returns a class of graphs (a CPDAG), not
+          one graph; the next slide shows why. \texttt{return\_type="dag"}
+          picks one arbitrary member of the class, as notebook 04 does.
+    \item Overlay 3. Under PC's assumptions, the data show which genes are
+          linked, not always which way. Here one assumption fails: among the
+          cell-cycle genes PC drew TPX2 $\to$ NUF2, the arrow the knockdown
+          just contradicted. Its links there may be the hidden phase, not
+          regulation. Validating the Graph checks every arrow against the
+          knockdowns.
   \end{itemize}
 }
 \end{frame}
@@ -313,23 +310,23 @@ NUF2 without TPX2: -45%
   \draw[cause] (Yfork) -- (Xfork); \draw[cause] (Yfork) -- (Zfork);
 
   % right: collider, distinguishable
-  \draw[panel,fill=mred!4,draw=mred!40] (6.8,-0.5) rectangle (11.4,3.3);
-  \node[font=\small\bfseries,align=center] at (9.1,2.65) {$X \ci Z$, but $X \not\ci Z \mid Y$};
+  \draw[panel] (6.8,-0.5) rectangle (11.4,3.3);
+  \node[font=\small\bfseries,align=center] at (9.1,2.85) {$X \ci Z$, but $X \not\ci Z \mid Y$};
   \node[var] (Xc) at (7.6,1.0) {$X$};
   \node[var] (Yc) at (9.1,1.0) {$Y$};
   \node[var] (Zc) at (10.6,1.0) {$Z$};
   \draw[cause] (Xc) -- (Yc); \draw[cause] (Zc) -- (Yc);
-  \node[ann] at (9.1,0.0) {collider};
+  \node[ann] at (9.1,-0.05) {unshielded collider:\\$X$, $Z$ not adjacent};
 \end{tikzpicture}
 
 \vspace{0.3em}
 \begin{itemize}\setlength{\itemsep}{1pt}
   \item<2-> \textbf{Markov equivalence}: observational independences identify a \emph{class} of graphs (a CPDAG)
-  \item<2-> PC orients colliders and arrows forced by avoiding new colliders or cycles (Meek's rules)
+  \item<2-> PC orients unshielded colliders, then the arrows they force (Meek's rules)
   \item<3-> Remaining directions need \alert{knowledge}, \alert{interventions}, or functional-form assumptions
 \end{itemize}
 \vspace{0.2em}
-\visible<4->{\takeaway{Independences fix the skeleton and colliders; the rest stays undirected}}
+\visible<4->{\takeaway{Independences fix the skeleton, the colliders and the arrows they force}}
 \source{T. Verma and J. Pearl, UAI 1990 (Markov equivalence); C. Meek, UAI 1995 (orientation rules).}
 
 \note{
@@ -348,6 +345,12 @@ NUF2 without TPX2: -45%
     \item Orienting the remaining undirected edges requires domain knowledge,
           interventions, or parametric/functional-form assumptions (such as
           non-Gaussian noise in LiNGAM).
+    \item Overlay 4. Independences fix the skeleton, the unshielded colliders
+          and the arrows they force; the rest stays undirected. On the gene
+          graph, only 15 of the 50 directed edges belong to an unshielded
+          collider; the other 35, TPX2 $\to$ NUF2 among them, are forced by
+          Meek's rules. With finite data this is an estimated class, and
+          only under PC's assumptions.
     \item Next: does an undirected edge matter for a question? Two census
           graphs that the data cannot tell apart.
   \end{itemize}
@@ -371,7 +374,7 @@ NUF2 without TPX2: -45%
 
   \vspace{0.6em}
   {\color{black!55}same fit to the data}\\[3pt]
-  \visible<2->{everyone professional: \textbf{.30} ($+22$\,pp)}
+  \visible<2->{\textbf{$+22$ points} (.30 vs.\ .08)}
 \end{column}
 \begin{column}{0.48\textwidth}
   \centering
@@ -379,16 +382,18 @@ NUF2 without TPX2: -45%
     \node[var] (E) at (1.6,1.2) {Education};
     \node[var] (O) at (0,0) {Occupation};
     \node[var] (I) at (3.2,0) {Income};
-    \draw[->,thick,mred] (O) -- (E); \draw[cause] (E) -- (I); \draw[cause] (O) -- (I);
+    \draw[cause,alt=<3->{draw=mred}{}] (O) -- (E); \draw[cause] (E) -- (I); \draw[cause] (O) -- (I);
   \end{tikzpicture}
 
   \vspace{0.6em}
   {\color{black!55}same fit to the data}\\[3pt]
-  \visible<2->{everyone professional: \textbf{.45} ($+41$\,pp)}\\[3pt]
+  \visible<2->{\textbf{$+41$ points} (.45 vs.\ .04)}\\[3pt]
   \visible<3->{\textcolor{mred}{but a job cannot change finished schooling}}
 \end{column}
 \end{columns}
-\vspace{1.6em}
+\vspace{0.6em}
+\visible<2->{{\centering\color{black!55}share earning over \$50K: everyone professional vs.\ everyone in service\par}}
+\vspace{0.6em}
 \visible<4->{\takeaway{Both graphs fit the data; knowledge picks the right one}}
 \source{Data: UCI Adult census extract, 1994 (30,718 people with an occupation); notebook 04, section 2.}
 
@@ -398,83 +403,30 @@ NUF2 without TPX2: -45%
           every pair, so each can fit any table: pgmpy fits both to the 30,718
           people, and their joint distributions agree to every decimal
           (largest difference 0.000, notebook~04).
-    \item Ask both a rung-2 question: if everyone had a professional job,
-          what share would earn over \$50K? Left, education is a common cause
-          of occupation and income, so doing removes it: 0.298, against 0.076
-          if everyone worked in service jobs ($+22$\,pp). Right, occupation
-          has no parents, so doing equals seeing: 0.449 against 0.042
-          ($+41$\,pp), almost twice the effect.
-    \item No test on these data can choose between the two graphs, and more
-          people would not help. Domain knowledge can: schooling is finished
-          before the job it leads to (red arrow). Adult education exists, but
-          the census records the highest degree, mostly settled before work.
+    \item Overlay 2. Ask both a rung-2 question: if everyone had a
+          professional job, what share would earn over \$50K, against
+          everyone in a service job? Left, education is a common cause of
+          occupation and income, so doing removes it: 0.298 against 0.076,
+          $+22$ points. Right, occupation has no parents, so doing equals
+          seeing: 0.449 against 0.042, $+41$ points, almost twice the effect.
+    \item Overlay 3. No test on these data can choose between the two
+          graphs, and more people would not help. Domain knowledge can:
+          schooling is finished before the job it leads to (the arrow turns
+          red). Adult education exists, but the census records the highest
+          degree, mostly settled before work.
     \item This is Markov equivalence (``What Independences Alone Cannot
           Determine'') with a question attached: the direction the data cannot
-          decide is the one the answer depends on. Next: how knowledge
-          helps.
+          decide is the one the answer depends on. Next: how to give pgmpy
+          what we know.
+    \item If asked, support vs.\ precision: the adjusted 0.076 rests partly on
+          thin cells. Only one doctorate holder works in a service job (and
+          earns over \$50K); that one person contributes 0.013 of the 0.076.
+          Equal fit does not mean equal precision (sparse cells: notebook 05,
+          section 2).
   \end{itemize}
 }
 \end{frame}
 
-
-% pgmpy's expert-knowledge options; numbers: notebooks/src/04_causal_discovery.py (sections 3 and 4)
-\begin{frame}{Expert Knowledge Narrows the Search}
-\centering
-\renewcommand{\arraystretch}{1.15}
-\begin{tabular}{@{}ll@{}}
-  \toprule
-  What we know & pgmpy \\
-  \midrule
-  Time order & \texttt{temporal\_order} \\
-  Arrows that cannot exist & \texttt{forbidden\_edges} \\
-  Arrows that must exist & \texttt{required\_edges} \\
-  Variables nothing causes & \texttt{root\_nodes} \\
-  Ask, edge by edge & \texttt{ExpertInLoop} (learner) \\
-  \bottomrule
-\end{tabular}
-
-\vspace{1em}
-\visible<2->{%
-\begin{tabular}{@{}lcc@{}}
-  \toprule
-  & Data alone & With knowledge \\
-  \midrule
-  Census (8 variables): arrows against time & 4 of 16 & \textcolor{posgreen}{0 of 19} \\
-  Sachs proteins (11, with drugs): consensus arrows & 4 of 15 & \textcolor{posgreen}{4 of 8} \\
-  \bottomrule
-\end{tabular}}
-\source{Knowledge with limited data: Constantinou et al., KAIS 2023; interventions as knowledge (JCI): Mooij et al., JMLR 2020.}
-
-\note{
-  \begin{itemize}
-    \item pgmpy takes what we know as an \texttt{ExpertKnowledge} object,
-          which PC, hill climbing, MMHC and \texttt{ExpertInLoop} accept (GES
-          does not yet): tiers of time order (nothing
-          causes what came before it), arrows known to be absent or present,
-          and root nodes that nothing in the data causes. It can also screen
-          the search space with marginal tests (\texttt{search\_space}).
-    \item \texttt{ExpertInLoop} asks, pair by pair, which way an arrow points:
-          an expert or a language model (\texttt{LLMPairwise}) orients each
-          edge the data propose.
-    \item Census, the 8-variable extract of notebook 04 (age, sex, race,
-          country of birth, education, marriage, hours, income): from data
-          alone, 4 of PC's 16 arrows point back in time (hours causing
-          education, income causing race). With time tiers, none of 19 does
-          (note tiers constrain edges \emph{between} tiers; selection edges
-          within tier 0 remain unless forbidden explicitly).
-    \item Interventions are knowledge too: each drug or knockdown becomes a
-          context variable that nothing causes (Joint Causal Inference). On
-          the 11 Sachs signalling proteins (notebook 04, section 4), pooling
-          all 7,466 cells without drug indicators gives 15 directed edges (4
-          matching the literature consensus); adding the 8 drug indicators in
-          tier 0 drops wrong arrows to 4 of 8. Notebook 04 also uses JCI for
-          the TPX2 and NUF2 knockdowns (section 6).
-    \item Constantinou et al.\ (2023): knowledge matters most when data are
-          limited, which is the usual case (though some kinds of knowledge
-          matter more with big data).
-  \end{itemize}
-}
-\end{frame}
 
 % ExpertInLoop on the census; numbers: notebooks/src/04_causal_discovery.py (section 5)
 \begin{frame}{Expert in the Loop: Data Propose, an Expert Orients}
@@ -484,14 +436,14 @@ NUF2 without TPX2: -45%
   \begin{tikzpicture}[loop/.style={stage,minimum height=1.1cm,text width=3.3cm}]
     \node[loop] (t) at (0,2.5) {Test every pair,\\given the graph};
     \node[loop] (s) at (4.1,2.5) {Strongest association\\not yet explained};
-    \node[loop,draw=mpurp!80,fill=mpurp!7] (e) at (4.1,0) {Expert:\\which way?};
+    \node[loop,very thick,font=\footnotesize\bfseries] (e) at (4.1,0) {Expert:\\which way?};
     \node[loop] (a) at (0,0) {Add the arrow};
     \draw[->,very thick,mblue!70] (t) -- (s);
     \draw[->,very thick,mblue!70] (s) -- (e);
     \draw[->,very thick,mblue!70] (e) -- (a);
     \draw[->,very thick,mblue!70] (a) -- (t);
     \node[ann,anchor=north] at (e.south) {``don't know'': skip the pair};
-    \node[ann,anchor=south] at (2.05,3.15) {stop: every association explained};
+    \node[ann,anchor=south] at (2.05,3.15) {stop: every association explained or skipped};
   \end{tikzpicture}
 \end{column}
 \begin{column}{0.4\textwidth}
@@ -509,20 +461,27 @@ NUF2 without TPX2: -45%
 
 \note{
   \begin{itemize}
-    \item PC took the knowledge up front, as tiers. \texttt{ExpertInLoop}
-          asks for it only where the data need it, one pair at a time.
+    \item pgmpy takes knowledge in two ways. Up front, as an
+          \texttt{ExpertKnowledge} object (time tiers, forbidden and required
+          arrows) that PC, hill climbing and MMHC accept; notebook 04,
+          section 3. Or on demand: \texttt{ExpertInLoop} asks only where the
+          data need it, one pair at a time.
     \item The loop: test every pair given the current graph (Pearson's
           partial correlation, as for PC); take the strongest
           association the graph does not explain yet; ask the expert which
-          way the arrow points; add it; repeat. Arrows the data no longer
-          support are removed. It stops when the graph explains every
-          association above the threshold ($|r| \geq 0.1$ here).
+          way the arrow points (the bold box); add it; repeat. Arrows the
+          data no longer support are removed. It stops when no eligible
+          change remains: every association above the threshold
+          ($|r| \geq 0.1$ here) is explained by the graph or belongs to a
+          skipped pair.
     \item Overlay 2, the census: 8 variables, 28 pairs, and the expert was
           asked about 12. Our expert knows only the time order. It answered
           9 and said ``don't know'' for race and birthplace, sex and race, and
           marriage and working hours (same tier), so those pairs stay
-          unlinked. The result: 9
-          arrows, none pointing back in time (PC from data alone: 4 of 16).
+          unlinked, though their partial correlations (0.20, 0.10, 0.11)
+          exceed the threshold. The result: 9 arrows, none pointing back in
+          time (PC from data alone: 4 of its 16 arrows do; notebook 04,
+          section 3).
     \item The expert can be a person (the paper has a graphical
           interface), a rule like the time order, or a language model
           (\texttt{LLMPairwise}; notebook 04, section 5, which also shows
@@ -540,29 +499,27 @@ NUF2 without TPX2: -45%
 % BIC on 3,000 held-out control cells
 \begin{frame}{Scores Can Disagree with Interventions}
 \centering
-\renewcommand{\arraystretch}{1.35}
+\renewcommand{\arraystretch}{1.25}
 \begin{tabular}{@{}lccc@{}}
   \toprule
   K562, 19 genes & PC & Hill climbing & Correlation \\
   \midrule
   Fisher's $C$ (all implied independences) & rejects & rejects & -- \\
   BIC on held-out cells (higher is better) & $-21{,}138$ & \alert<2>{$-21{,}062$} & -- \\
-  \visible<3->{Predicted responses confirmed} & \visible<3->{40\%} & \visible<3->{\alert<3>{23\%}} & \visible<3->{\alert<4>{53\%}} \\
+  \visible<3->{Predicted responses confirmed (precision)} & \visible<3->{40\%} & \visible<3->{\alert<3>{23\%}} & \visible<4->{\textbf<4>{53\%}} \\
   \bottomrule
 \end{tabular}
-\par\vspace{0.3em}
-{\footnotesize\color{black!55}\visible<3->{base rate: 26\% of (knockdown, gene) pairs respond}}
 
-\vspace{0.9em}
+\vspace{0.6em}
 \begin{itemize}
   \item<2-> The score prefers hill climbing
-  \item<3-> The knockdowns prefer PC
+  \item<3-> The knockdowns prefer PC (base rate: 26\%)
   \item<4-> Correlation beats both: 53\%
-  \item<5-> Ribosome: 65 of 90 pairs respond; a DAG allows $\le 45$
+  \item<5-> Two assumptions fail: a hidden phase, cycles
 \end{itemize}
 \vspace{0.4em}
 \visible<6->{\takeaway{Hand-drawn or learned: check against interventions, not only scores}}
-\source{Score vs.\ accuracy: Constantinou et al., IJAR 2021. Causal vs.\ non-causal methods: Chevalley et al.\ (CausalBench), Commun.\ Biol.\ 2025.}
+\source{Response: Welch $|t| > 5$; correlation: $|r| > 0.2$. Constantinou et al., IJAR 2021; Chevalley et al.\ (CausalBench), Commun.\ Biol.\ 2025.}
 
 \note{
   \begin{itemize}
@@ -572,27 +529,39 @@ NUF2 without TPX2: -45%
           failed tests, Age $\to$ Occupation added); the census has no
           experiments, so that is all it can get. The gene graphs can get
           both.
-    \item Against data: Fisher's $C$ (all implied independences at once, as
-          on the marketing graph) rejects both learned graphs ($p < 0.001$).
-          Hill climbing is the score-based learner: it adds, removes and
-          reverses edges as long as BIC improves (log-likelihood minus a
-          penalty for parameters, higher is better). On 3,000 held-out control
-          cells BIC prefers hill climbing ($-21{,}062$ vs.\ $-21{,}138$).
-    \item The knockdowns say otherwise. Predict that the descendants of a
-          knocked-down gene respond, and check on the knockdown cells: of the
-          responses each graph predicts (precision), PC's are confirmed for 30
-          of 75 (using one arbitrary DAG from its 144-DAG equivalence class),
-          hill climbing's for 34 of 145, below the base rate of 26\%.
+    \item Against data: Fisher's $C$ (every implied independence tested at
+          once) rejects both learned graphs ($p < 0.001$). The other family of
+          discovery, score-based search, here hill climbing: start from an
+          empty graph, add, remove or reverse one arrow at a time while BIC
+          improves (log-likelihood minus a penalty for parameters, higher is
+          better). On 3,000 held-out control cells BIC prefers hill climbing
+          ($-21{,}062$ vs.\ $-21{,}138$).
+    \item Overlay 3. The knockdowns say otherwise. Predict that the
+          descendants of a knocked-down gene respond (Welch $|t| > 5$ on log
+          expression), and check on the knockdown cells. The row is precision,
+          the share of predicted responses confirmed: PC 30 of 75 (one
+          arbitrary DAG of its 144-DAG class; across the class 36--41\%), hill
+          climbing 34 of 145, below the base rate of 26\% (88 of 342 pairs).
+          Hill climbing finds more true responses than PC (34 vs.\ 30) but
+          predicts far more, including 67 across the two modules (4
+          confirmed).
     \item Overlay 4. A non-causal baseline, ``genes correlated with the
-          target respond'', is right for 55 of 104, mostly ribosomal genes.
-          Neither graph predicts the cell-cycle knockdowns (0 of 32 for PC).
-    \item Overlay 5, why correlation wins. Among the 10 ribosomal genes, 65
-          of the 90 ordered (knockdown, gene) pairs respond. A DAG cannot
-          predict both A $\to$ B and B $\to$ A, so it allows at most
-          $\binom{10}{2} = 45$ of them: at least 20 pairs respond in both
-          directions (cyclic co-dependence in ribosome assembly). Correlation
-          is symmetric and predicts both. This is not a win for seeing over
-          doing: the true system has cycles, which a DAG cannot represent.
+          target ($|r| > 0.2$) respond'', is right for 55 of 104. It used all
+          10,691 control cells, the graphs 3,000; on the same 3,000 cells it
+          is 55 of 106 (52\%).
+    \item Overlay 5, why both graphs do poorly: two of PC's assumptions fail
+          (``How PC Learns a Graph''). Cell cycle, a hidden common cause: only
+          1 of the 72 cell-cycle pairs responds, yet PC predicts 32 responses
+          there and none holds (hill climbing: 5 of 91). Its arrows there are
+          the hidden phase's correlations, like TPX2 $\to$ NUF2. Ribosome,
+          cycles: 65 of the 90 ordered pairs respond (72\%), at least 20 in
+          both directions (cyclic co-dependence in ribosome assembly). A DAG
+          can predict at most $\binom{10}{2} = 45$ of them, one direction per
+          pair; symmetric correlation predicts both. Within the ribosome the
+          two are similar (PC 30 of 43, correlation 55 of 72); correlation
+          wins overall because more of its predictions land where responses
+          are common. This is not seeing beating doing: the true system has
+          cycles, which a DAG cannot represent.
     \item The same two lessons as the literature: a better score is not a
           more accurate graph (Constantinou et al.), and causal methods need
           not beat non-causal ones on real data (CausalBench). Interventions
@@ -602,9 +571,9 @@ NUF2 without TPX2: -45%
           newer yeast data, appendix notebook 08, finds a smaller gap). Here, on 19 human genes
           with a strong hidden cause, plain correlation wins. Which method
           wins depends on the data, and only interventions tell.
-    \item With a known reference graph (simulations, the Sachs proteins),
-          compare edges as well: SHD, adjacency and orientation confusion
-          matrices (notebook 04, section 8).
+    \item With a known reference graph (a simulation, or the protein network
+          of notebook 04, section 8), compare edges as well: SHD, adjacency
+          and orientation confusion matrices.
     \item This scorecard asks only which genes respond, which the graph
           alone answers. After fitting, the model also says how much: the
           same PC graph then predicts 30 of 65 clear ribosomal responses
@@ -619,8 +588,8 @@ NUF2 without TPX2: -45%
 \centering
 \handson{04\_causal\_discovery.ipynb}{
   \item Now (\S0--2): the TPX2/NUF2 hook; PC; two graphs, one fit
-  \item At home (\S3--5): time tiers, drugs, an expert in the loop
-  \item At home (\S7): scores vs.\ knockdowns
+  \item At home (\S3--5): knowledge up front; an expert in the loop
+  \item At home (\S6--7): the hidden phase; scores vs.\ knockdowns
   \item At home (\S8--10): reference graph, pipeline, faithfulness
 }
 
@@ -628,32 +597,32 @@ NUF2 without TPX2: -45%
   \begin{itemize}
     \item Live (about 12 minutes), sections 0--2. TPX2 and NUF2: $-45\%$ by
           seeing, $-2\%$ by knocking down. PC on Email, past spending and
-          Visit: the four tests of ``How PC Learns a Graph'' and the collider.
-          PC on the genes: 59 edges, 9 without a direction. The two census
-          graphs fit to the same distribution (largest difference 0.000) and
-          answer $+0.22$ and $+0.41$.
-    \item At home, section 3: census, 4 of 16 PC edges point back in time
-          without tiers, none of 19 with them. Expert in the loop: asked 12
+          Visit: the three tests of ``How PC Learns a Graph'' plus the
+          collider check given Visit ($p = .27$), and the collider. PC on the
+          genes: 59
+          edges, 9 without a direction. The two census graphs fit to the same
+          distribution (largest difference 0.000) and answer $+22$ and $+41$
+          points.
+    \item At home, section 3: time tiers on the census, which the slides did
+          not show: from data alone 4 of PC's 16 arrows point back in time,
+          with tiers none of 19. The learned graph gives the adjustment sets
+          \{Age, Race, Native\}, \{Age, Sex, Race\} and \{Age, Sex, Race,
+          Native\} for education and income; hours and marital status are
+          downstream of education because the tiers put them there.
+    \item At home, section 4: interventions as knowledge (Joint Causal
+          Inference) on a protein-signalling dataset: each drug becomes a
+          variable nothing causes, and the drug indicators remove wrong arrows.
+    \item At home, section 5: the expert in the loop of the slide, asked 12
           of 28 pairs, 9 arrows, none against time; with one wrong answer
-          (Income $\to$ Married) the loop also adds Sex $\to$ Income. Each
-          run takes well under a second. Optional: a language model as the expert
-          (needs an API key). At home: the learned graph
-          gives the adjustment sets \{Age, Race, Native\}, \{Age, Sex,
-          Race\} and \{Age, Sex, Race, Native\} for education and income;
-          hours and marital status are downstream of education because the
-          tiers put them there. Sachs with drug indicators:
-          U0126 moves Erk (and Mek, PKC, Raf), PMA moves Raf and PKA, G\"o6976 (column \texttt{g0076}) moves 7 of 11; all 8
-          protein edges are oriented and 4 agree with the consensus graph;
-          the same cells without the indicators give 15 oriented, again 4
-          agreeing: the drugs remove wrong arrows.
-    \item Knockdowns: the PC graph is right for 30 of 75 predicted responders
-          (40\%, base rate 26\%); none of its 32 cell-cycle predictions holds.
-    \item Knockdowns (\S7): BIC prefers hill climbing (23\% confirmed),
-          while PC gets 40\% and the correlation baseline gets 53\%.
-          Also: the empty graph as a data-metric baseline (\S7); metrics
-          against the Sachs reference graph (\S8); \texttt{GridSearchCV} with
-          held-out BIC (\S9) and faithfulness (\S10), both backup slides in
-          \texttt{appendix/backup\_slides.tex}.
+          (Income $\to$ Married) the loop also adds Sex $\to$ Income. Optional:
+          a language model as the expert (needs an API key).
+    \item At home, section 6: the TPX2/NUF2 knockdowns as context variables;
+          section 7: the scorecard of ``Scores Can Disagree with
+          Interventions'' (PC 40\%, hill climbing 23\%, correlation 53\%) and
+          the empty graph as a data-metric baseline.
+    \item At home, sections 8--10: metrics against a reference graph,
+          \texttt{GridSearchCV} with held-out BIC, and faithfulness (a real
+          arrow hidden by cancelling paths).
   \end{itemize}
 }
 \end{frame}

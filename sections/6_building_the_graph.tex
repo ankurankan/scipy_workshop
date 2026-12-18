@@ -1,5 +1,5 @@
 % 6_building_the_graph.tex -- Part 1: Building the Causal Model: the graph by hand, and
-% checking it (0:55-1:10). Part 1 opens in 5_three_questions.tex; no \section here. Continues in 7_causal_discovery.tex and 8_fitting_and_simulating.tex.
+% checking it (0:50-1:05). Part 1 opens in 5_three_questions.tex; no \section here. Continues in 7_causal_discovery.tex and 8_fitting_and_simulating.tex.
 % Included from main.tex via \input.
 
 % bridge: the models so far were given; Part 1 builds one: a graph by one of three
@@ -15,8 +15,8 @@
   \node[route,visible on=<1->] (k) at (0,0) {\textbf{By hand}\\[1pt]domain knowledge};
   \node[route,visible on=<2->] (c) at (4.4,0) {\textbf{Combined}\\[1pt]knowledge + data};
   \node[route,visible on=<2->] (d) at (8.8,0) {\textbf{From data}\\[1pt]causal discovery};
-  \node[ann,font=\footnotesize,visible on=<1->] at (0,-0.85) {marketing, income (5 vars)};
-  \node[ann,font=\footnotesize,visible on=<2->] at (4.4,-0.85) {census (8 vars), knockdowns};
+  \node[ann,font=\footnotesize,visible on=<1->] at (0,-0.85) {income (5 vars)};
+  \node[ann,font=\footnotesize,visible on=<2->] at (4.4,-0.85) {census (8 vars)};
   \node[ann,font=\footnotesize,visible on=<2->] at (8.8,-0.85) {genes};
   \begin{scope}[visible on=<3->]
     \node[lbl] at (-1.95,-2.2) {then};
@@ -33,13 +33,14 @@
   \begin{itemize}
     \item Everything so far started from a model that
           was simply given: the kidney-stone graph with its tables, and the
-          graphs of Examples 2--4. Part 1 asks where such a model comes from.
+          graphs of Examples 2 and 3. Part 1 asks where such a model comes
+          from.
     \item The graph first. By hand, from domain knowledge: feasible with a
-          handful of variables and a clear time order, as for the marketing
-          and the income data. From data, by causal discovery, when nobody
-          can draw the graph (622 genes); or combined, when knowledge
-          constrains what the data may say (time tiers on the census; which
-          gene each cell had knocked down).
+          handful of variables and a clear time order, as for the income
+          data (and the marketing graph Part~2 uses). From data, by causal
+          discovery, when nobody can draw the graph (622 genes); or combined,
+          when knowledge constrains what the data may say (an expert's time
+          order on the 8-variable census).
     \item Then the parameters, one table or regression per node, fitted from
           data. And checks throughout: does the graph pass its independence
           tests, does data simulated from the model look like the real data,
@@ -62,7 +63,7 @@
 \begin{columns}[c]
 \begin{column}{0.56\textwidth}
   \centering
-  \begin{tikzpicture}[tier/.style={font=\footnotesize,text=black!50},
+  \begin{tikzpicture}[tier/.style={font=\footnotesize,text=black!50,text height=1.5ex,text depth=0.25ex},
                       var/.append style={minimum width=1.3cm}]
     \node[tier] at (0,2.2) {birth};
     \node[tier] at (2.0,2.2) {school};
@@ -84,6 +85,8 @@
       \draw[cause] (O) -- (I);
     \end{scope}
   \end{tikzpicture}
+  \par\vspace{0.3em}
+  {\footnotesize\color{black!55}\visible<2->{assumed: no hidden cause, such as \textcolor{mpurp}{Ability}}}
 \end{column}
 \begin{column}{0.42\textwidth}
 \begin{uncoverenv}<3->
@@ -110,22 +113,26 @@ income_graph = DAG([
 \note{
   \begin{itemize}
     \item Drawing by hand works with a handful of variables and a clear time
-          order, as for the income question of Part~1. Lay the variables out
-          by when they are settled: age (birth
-          year in this 1994 cross-section) and sex at birth, education at
-          school, occupation at work, income last.
-    \item An arrow can only point forward in time, so the time order fixes
-          the direction of every arrow between tiers. Which arrows exist is
-          knowledge: education shapes the job and the pay; sex affects
-          occupation and pay; age affects schooling (different cohorts)
-          and pay (experience).
-    \item The arrows we leave out are claims, as on ``Every Missing Arrow Is
-          a Claim'':
-          age and sex are unrelated, sex does not affect education, and age
-          affects occupation only through education. The next slide shows
-          how to test them; the one after tests all three on the census.
-    \item In code, a pgmpy \texttt{DAG} is the list of its edges. Notebook 03
-          builds this graph, and the marketing graph the same way.
+          order, as for the income question. Lay the variables out by when
+          they are settled: age (birth year in this 1994 cross-section) and
+          sex at birth, education at school, occupation at work, income last.
+    \item Overlay 2. An arrow can only point forward in time, so the time
+          order fixes the direction of every arrow between tiers. Which
+          arrows exist is knowledge: education shapes the job and the pay;
+          sex affects occupation and pay; age affects schooling (different
+          cohorts) and pay (experience).
+    \item The caption: the graph also assumes no hidden cause. Ability, the
+          purple node of ``Three Causal Questions'', is not in it: we assume
+          nothing unrecorded drives two of these variables. The tests on the
+          next slides cannot detect a hidden cause of education and income;
+          Part~2 asks how strong one would have to be.
+    \item Overlay 3. In code, a pgmpy \texttt{DAG} is the list of its edges.
+          Notebook 03 builds this graph, and the marketing graph the same way.
+    \item Overlay 4, the rule. Then the arrows we leave out: they are claims,
+          as on ``Every Missing Arrow Is a Claim'': age and sex are
+          unrelated, sex does not affect education, and age affects
+          occupation only through education. The next slide shows how to
+          test them; the one after tests all three on the census.
   \end{itemize}
 }
 \end{frame}
@@ -140,18 +147,18 @@ income_graph = DAG([
     \node[font=\footnotesize\bfseries,anchor=west] at (-0.8,3.6) {Graph 1};
     \node[var] (A1) at (0,2.9) {Age};
     \node[var] (E1) at (2.1,2.9) {Education};
-    \node[var] (O1) at (4.2,2.9) {Occupation};
+    \node[var] (O1) at (4.6,2.9) {Occupation};
     \draw[cause] (A1) -- (E1); \draw[cause] (E1) -- (O1);
     \draw[cause] (A1) to[bend left=30] (O1);
-    \node[ann,font=\footnotesize] at (2.1,2.25) {every pair linked: no independence to test};
+    \node[ann,font=\footnotesize] at (2.3,2.25) {every pair linked: no independence to test};
     \begin{scope}[visible on=<2->]
       \node[font=\footnotesize\bfseries,anchor=west] at (-0.8,1.2) {Graph 2};
       \node[var] (A2) at (0,0.5) {Age};
       \node[var] (E2) at (2.1,0.5) {Education};
-      \node[var] (O2) at (4.2,0.5) {Occupation};
+      \node[var] (O2) at (4.6,0.5) {Occupation};
       \draw[cause] (A2) -- (E2); \draw[cause] (E2) -- (O2);
       \draw[thick,dashed,black!25] (A2) to[bend left=30] (O2);
-      \node[ann,font=\footnotesize,text=mred] at (2.1,-0.15) {implies Age $\ci$ Occupation $\mid$ Education};
+      \node[ann,font=\footnotesize] at (2.3,-0.15) {implies \alert{Age $\ci$ Occupation $\mid$ Education}};
     \end{scope}
   \end{tikzpicture}
 \end{column}
@@ -181,9 +188,10 @@ income_graph = DAG([
           conditional independence test can check it.
     \item If the test rejects it, the graph (or test model, e.g.\ linearity) is
           wrong somewhere. If it does not, the graph survives, but it is not
-          proven: another graph may imply the same independences, hidden
-          confounders between linked nodes change no implied independences, or
-          the test may lack power (or miss nonlinear dependence).
+          proven: another graph may imply the same independences; some hidden
+          causes change none of them (a hidden cause of education and income,
+          such as ability, leaves all three of ours unchanged); or the test
+          may lack power (or miss nonlinear dependence).
     \item The next slide runs exactly this test, and the other two, on the
           census.
   \end{itemize}
@@ -210,23 +218,22 @@ income_graph = DAG([
 \end{column}
 \begin{column}{0.50\textwidth}
   \setlength{\tabcolsep}{2.5pt}
-  {\small
   \begin{tabular}{@{}lcc@{}}
     \toprule
-    Implied by the graph & $p$ & \begin{tabular}[b]{@{}c@{}}partial $\eta^2$\\{\scriptsize(effect size)}\end{tabular} \\
+    Implied by the original graph & $p$ & $\eta^2$ \\
     \midrule
     Age $\ci$ Occupation $\mid$ Education & \visible<2->{$< .001$} & \visible<2->{\alert<4->{.028}} \\
     Age $\ci$ Sex & \visible<2->{$< .001$} & \visible<2->{.008} \\
     Education $\ci$ Sex & \visible<2->{$.027$} & \visible<2->{.0002} \\
     \bottomrule
-  \end{tabular}}
+  \end{tabular}
   \par\vspace{0.2em}
-  {\footnotesize\color{black!55}\visible<2->{$n = 32{,}561$: read the effect size, not only $p$}}
+  {\footnotesize\color{black!55}\visible<2->{$n = 32{,}561$: read the effect size, partial $\eta^2$, not only $p$}}
   \vspace{0.4em}
   \begin{itemize}
     \item<2-> All three tests fail
-    \item<3-> \alt<3>{\alert{Which one is a missing arrow?}}{Largest: add \textcolor{posgreen}{Age $\to$ Occupation}}
-    \item<5-> Age--Sex: selection, no arrow
+    \item<3-> \alt<3>{\alert{Which one is a missing arrow?}}{Add \textcolor{posgreen}{Age $\to$ Occupation}: experience}
+    \item<5-> Age--Sex: likely selection, no arrow
     \item<6-> Education--Sex: tiny, revisit later
   \end{itemize}
 \end{column}
@@ -235,23 +242,34 @@ income_graph = DAG([
 
 \note{
   \begin{itemize}
-    \item A graph implies conditional independences; \texttt{ImpliedCIs} lists
-          a minimal basis (one per missing arrow; all other implied
-          independences follow from them) and tests each on the census data.
-    \item All three are rejected. With 32,561 people even negligible
-          dependences are significant, so look at the size of each one too
-          (the effect size of the test, partial $\eta^2$: how strong the dependence is, not a
-          causal effect).
+    \item A graph implies conditional independences; \texttt{ImpliedCIs}
+          selects one per missing arrow (with a minimal separating set) and
+          tests each on the census data. They are selected checks, not every
+          implication of the graph. The table lists those of the original,
+          hand-drawn graph.
+    \item All three are rejected at the 5\% level. With 32,561 people even
+          negligible dependences are significant, so look at the size of
+          each one too: the effect size of the test, partial $\eta^2$ (how
+          strong the dependence is, not a causal effect). The three sizes,
+          .028, .008 and .0002, are far apart.
+    \item Three tests at once: with a Bonferroni correction ($0.05/3
+          \approx 0.017$), Education--Sex ($p = .027$) would no longer be
+          rejected; the other two fail at any conventional level.
     \item Overlay 3, before the hands-on: which failure is a missing arrow?
           The audience answers it in notebook 03; the slide returns after the
           hands-on with the answer (overlays 4--6).
-    \item Overlay 4. The largest by far is age and occupation given education: people
-          move into other jobs with experience. Age $\to$ Occupation belongs
-          in the graph. We carry this revised graph through Part 1 until the
-          simulation check.
-    \item Overlay 5. Age and sex: not a missing arrow. Women in the extract are
-          younger (36.9 vs.\ 39.4 years) because it keeps only adults in paid
-          work: most likely selection, not causation.
+    \item Overlay 4. The largest by far is age and occupation given
+          education, and knowledge explains it: people move into other jobs
+          with experience. The reason, not the size, adds the arrow (the
+          next row shows why). Age $\to$ Occupation belongs in the graph. We
+          carry this revised graph through Part 1 until the simulation check.
+    \item Overlay 5. Age and sex: not a missing arrow, since neither causes
+          the other. Women in the extract are younger (36.9 vs.\ 39.4 years).
+          Our hypothesis is selection: the extract keeps people who worked
+          (hours $> 0$) and reported some income, a common effect of age and
+          sex, and selecting on it opens a collider. The data cannot confirm
+          it. The revised graph still fails this test, so a model fitted on it
+          generates age independent of sex.
     \item Overlay 6. Education and sex: mean education differs by only 0.07 levels
           between women and men (because \texttt{Education} is coded numerically
           here, Pillai's trace tests only the mean difference). Tiny on average,
@@ -259,7 +277,8 @@ income_graph = DAG([
           notebook 05 treats education as 16 categories and its simulation check
           shows where the difference hides.
     \item Passing every test would still not prove the graph; a failed test
-          tells us where to look. Next, the same check on the marketing graph.
+          tells us where to look. Drawing and checking by hand worked for five
+          variables; next, what about 622 genes?
   \end{itemize}
 }
 \end{frame}
@@ -278,91 +297,21 @@ income_graph = DAG([
     \item Live (about 10 minutes): the income example. Ask the room which
           failure is a missing arrow before they read the notebook's answer;
           the debrief is the next slide. The marketing example (section 7) is
-          for home; the slide after the debrief shows its result.
+          for home.
     \item Income: all three implied independences fail; Age
-          $\to$ Occupation is missing; Age--Sex comes from selection;
-          Education--Sex is tiny on average, and notebook 05 returns to it.
+          $\to$ Occupation is missing; Age--Sex most likely comes from
+          selection; Education--Sex is tiny on average, and notebook 05
+          returns to it.
     \item Marketing: the weakest \texttt{ImpliedCIs} test is past spending
           $\ci$ purchase $\mid$ visit ($p = 0.011$, borderline among 7 tests;
           Fisher's $C$ combines Shipley's parent-union basis rather than the
           minimal-separator rows directly, giving $p = 0.070$). Adding past
-          spending $\to$ purchase raises Fisher's $C$ from 0.070 to 0.36.
+          spending $\to$ purchase raises the Fisher's $C$ $p$-value from 0.070
+          to 0.356; the same data suggested the arrow, so treat it as
+          exploratory.
   \end{itemize}
 }
 \end{frame}
 
 % debrief of the income example: the rest of the graph-check slide
 \againframe<4->{graphcheck}
-
-% the marketing example (notebook 03, section 7, at home; numbers from its output).
-% The graph Part 2 uses (frames on identification) is a part of this one.
-\begin{frame}{Marketing: The Weakest Claim Points to an Arrow}
-\begin{columns}[c]
-\begin{column}{0.47\textwidth}
-  \centering
-  \begin{tikzpicture}[var/.append style={minimum width=1.3cm}]
-    \node[var] (N) at (0,2.3) {New customer};
-    \node[var] (R) at (2.45,2.3) {Recency};
-    \node[var] (H) at (4.9,2.3) {Past spending};
-    \node[intvar] (E) at (0,0.5) {Email};
-    \node[var] (V) at (2.45,0.5) {Visit};
-    \node[var] (P) at (4.9,0.5) {Purchase};
-    \draw[cause] (N) -- (R); \draw[cause] (R) -- (H);
-    \draw[cause] (N) to[bend left=22] (H);
-    \draw[cause] (N) -- (V); \draw[cause] (R) -- (V); \draw[cause] (H) -- (V);
-    \draw[cause] (E) -- (V); \draw[cause] (V) -- (P);
-    \draw[->,very thick,posgreen,visible on=<3->] (H) -- (P);
-  \end{tikzpicture}
-  \par\vspace{0.5em}
-  {\footnotesize\color{black!55} red border: assigned by a coin\qquad\visible<3->{\textcolor{posgreen}{green: added}}}
-\end{column}
-\begin{column}{0.51\textwidth}
-  \renewcommand{\arraystretch}{1.2}
-  \begin{tabular}{@{}lr@{}}
-    \toprule
-    Implied by the graph & $p$ \\
-    \midrule
-    Email $\ci$ each earlier variable (3) & .47--.92 \\
-    \alert<2>{Past spending $\ci$ Purchase $\mid$ Visit} & \alert<2>{.011} \\
-    Three more & .06--.14 \\
-    \midrule
-    Whole graph (Fisher's $C$) & \alt<3->{.070 $\to$ .36}{\alert<2>{.070}} \\
-    \bottomrule
-  \end{tabular}
-  \vspace{0.6em}
-  \begin{itemize}
-    \item The randomization claims pass
-    \item<2-> Weakest: spenders buy more once they visit
-    \item<3-> Add that arrow: the whole graph fits
-  \end{itemize}
-\end{column}
-\end{columns}
-\vspace{0.4em}
-\visible<3->{\takeaway{A weak claim and domain knowledge agree: Past spending $\to$ Purchase}}
-\source{Data: Hillstrom email experiment (64,000 customers); partial-correlation tests (\texttt{ImpliedCIs}, \texttt{FisherC}); notebook 03, section 7.}
-
-\note{
-  \begin{itemize}
-    \item The marketing graph, drawn by hand from time order: whether the
-          customer is new, recency and past spending were recorded before the
-          email; the email was assigned by a coin, so nothing points into it;
-          buying needs a visit first. Part~2 uses the part of this graph around
-          Email and Visit.
-    \item Seven missing arrows, seven testable claims, on the 64,000
-          customers (partial correlations; past spending enters as its
-          logarithm). The three randomization claims, email independent of
-          each earlier variable, pass ($p = .92, .47, .75$).
-    \item Overlay 2. The weakest claim is past spending independent of
-          purchase given a visit ($p = .011$): among customers who visited,
-          big past spenders buy more often. Fisher's $C$ combines a basis of
-          the claims into one $p$-value for the whole graph: .070, which on
-          its own would not reject at 5\%.
-    \item Overlay 3. Domain knowledge agrees with the weak claim, so add Past
-          spending $\to$ Purchase: Fisher's $C$ rises to .36 (exactly .356),
-          and every remaining claim passes. The jump is measured on the same
-          data, so treat it with caution; and passing never proves a graph.
-    \item Hand-drawing and checking worked for a handful of variables; next,
-          what about 622 genes?
-  \end{itemize}
-}
-\end{frame}

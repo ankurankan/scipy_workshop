@@ -5,8 +5,11 @@ kidney-stone tables written into pgmpy, the tables as a simulator (from the slid
 seeing versus doing (from the slide), graph surgery with pgmpy (answering Example 1);
 why adjusting for stone size was right (a fork / back door) and restricting to small
 babies wrong (Example 3: a collider, simulated and in 1991 births); one rule
-(d-separation) on the three graphs; and why 8 recorded risks could not shut the back
-door in hormone therapy (Example 4: NHANES vs. WHI RCT).
+(d-separation) on the three graphs. Sections 9-10 are at-home material since their
+slides ("Hidden Cause: Why Eight Recorded Risks Were Not Enough", "What Data Alone
+Cannot Settle") and Examples 4-5 were cut on 2026-12-18: why 8 recorded risks could
+not shut the back door in hormone therapy (Example 4: NHANES vs. WHI RCT), and the
+direction of an arrow (Example 5).
 2026-12-17: paper details, session markers and the take-home removed; plotting code in
 plot(...) cells; the notebook ends with a summary.
 """
@@ -19,10 +22,10 @@ this notebook lists the claim of the Berkeley graph (Example 2), gives each arro
 kidney-stone graph its strength with one table per node, runs the tables as a program,
 and intervenes, in the program and with pgmpy's do-operator, answering Example 1. Then
 it shows why adjusting for stone size was right and restricting to small babies wrong
-(a back door and a collider), applies one rule ($d$-separation) to the three graphs,
-and ends with what observational data cannot settle: a hidden cause that recorded
-proxies cannot remove (Example 4, hormone therapy against a randomized trial) and the
-direction of an arrow (Example 5).
+(a back door and a collider), and applies one rule ($d$-separation) to the three
+graphs. Two at-home sections, not on the slides, end with what observational data
+cannot settle: a hidden cause that recorded proxies cannot remove (Example 4, hormone
+therapy against a randomized trial) and the direction of an arrow (Example 5).
 """
 SLIDE_SECTIONS = ["3_", "4_"]
 
@@ -59,21 +62,23 @@ CELLS = [
         4,526 applicants (one row each):
     """),
     code('''
-        from pgmpy.estimators.CITests import chi_square
+        from pgmpy.ci_tests import ChiSquare
 
         u = pd.read_csv("../data/ucb_admissions.csv")
         applicants = u.loc[u.index.repeat(u.n)].rename(
             columns={"female": "Gender", "department": "Department", "admitted": "Admitted"})
-        chi2, p, dof = chi_square(X="Gender", Y="Admitted", Z=["Department"],
-                                  data=applicants, boolean=False)
-        print(f"chi2 = {chi2:.1f}, df = {dof}, p = {p:.3f}")
+        test = ChiSquare(data=applicants)
+        test(X="Gender", Y="Admitted", Z=["Department"])
+        print(f"chi2 = {test.statistic_:.1f}, df = {test.dof_}, p = {test.p_value_:.3f}")
     '''),
     md("""
         The test rejects exact independence, entirely because department A admitted
         women *more* often than men (82% vs. 62%); without department A, p = 0.85. So
         there is no sign of bias against women (within departments women did 1.8 points
         better on average, notebook 01, section 2), but "no direct effect at all" is not
-        exactly true. Notebook 03 tests every claim of a larger graph at once.
+        exactly true. (The test sums one chi-square per department, each with Yates'
+        continuity correction; without the correction, chi2 = 19.9, p = 0.003.)
+        Notebook 03 tests every claim of a larger graph at once.
     """),
 
     md("""
@@ -185,8 +190,8 @@ CELLS = [
         all_B = inference.query(["success"], do={"treatment": "B"}, show_progress=False).get_value(success=1)
         print(f"everyone A: {all_A:.3f}, everyone B: {all_B:.3f}, difference (A - B) {all_A - all_B:+.3f}")
         ''',
-        """0.833 against 0.779: open surgery beats puncture by +5.3 pp from the
-        3-decimal rounded tables (+5.4 pp from the exact counts in notebook 01). The
+        """0.833 against 0.779: open surgery beats puncture by +5.3 points from the
+        3-decimal rounded tables (+5.4 points from the exact counts in notebook 01). The
         naive model of notebook 01 said puncture was 4.6 points better. The graph said
         which table to cut (how patients came to each procedure, $P(T \\mid Z)$) and
         which to keep."""),
@@ -331,15 +336,20 @@ CELLS = [
     md("""
         ## 9. Hidden cause: why eight recorded risks were not enough
 
-        Example 4 (notebook 01, section 4). Observational studies that adjusted for
-        confounders found less heart disease among hormone users; when a randomized
-        trial assigned the hormones, it found more heart disease and no fewer deaths
-        (hazard ratio 0.98, 95% CI 0.82–1.18).
+        *At home: not covered on the slides.* Example 4 (notebook 01, section 4).
+        Observational studies that adjusted for confounders found less heart disease
+        among hormone users; when a randomized trial assigned the hormones, it found
+        more heart disease and no fewer deaths (hazard ratio 0.98, 95% CI 0.82–1.18).
+        (For the trial details and the estrogen-alone arm, see
+        `../appendix/05_hormone_therapy.ipynb`.)
 
         Here are 1,017 women aged 50–79 from NHANES 1999–2002, followed for 15 years
         (`../data/hormone_therapy.csv`; full analysis in
-        `../appendix/05_hormone_therapy.ipynb`). A Poisson regression with robust
-        standard errors estimates the risk ratio (RR) of death within 15 years:
+        `../appendix/05_hormone_therapy.ipynb`). The recorded risks were measured at
+        the NHANES interview, years after most users had started (median 9 years on
+        hormones): they describe women who stayed on hormones, not women before they
+        began. A Poisson regression with robust standard errors estimates the risk
+        ratio (RR) of death within 15 years:
     """),
     code('''
         h = pd.read_csv("../data/hormone_therapy.csv")
@@ -370,16 +380,18 @@ CELLS = [
             rr, lo, hi = rr_ci(cols)
             rows.append((label, rr, lo, hi))
             print(f"{label:26s} RR = {rr:.2f} (95% CI {lo:.2f}-{hi:.2f})")
-        rows.append(("randomized trial", 0.98, 0.82, 1.18))  # for comparison (plot below)
+        rows.append(("randomized trial", 0.98, 0.82, 1.18))  # a hazard ratio, for comparison (plot below)
         ''',
         """Adjusting for age and 5 health risk factors moves the RR from 0.55 to 0.73;
-        adding 3 social proxies leaves it at 0.69 (95% CI 0.54–0.89), still
-        showing an illusory 31% survival benefit when the randomized trial found
-        none (0.98). Conditioning on noisy proxies of unmeasured health-seeking
-        behavior weakens the back door, but cannot shut it. From here on, such a
-        hidden common cause is drawn as a dashed bidirected edge $\\leftrightarrow$;
-        how strong one would have to be to overturn an estimate is the sensitivity
-        analysis of notebook 06."""),
+        adding 3 social proxies leaves it at 0.69 (95% CI 0.54–0.89), a 31% lower
+        estimated death risk where the randomized trial found none (0.98).
+        (The trial reports a hazard ratio, NHANES here a 15-year risk ratio: close
+        enough to compare directions, not decimals.) Conditioning on noisy proxies
+        of unmeasured health-seeking behavior weakens
+        the back door, but cannot shut it. Notebook 06, section 7, draws such a
+        hidden common cause as a bidirected edge $\\leftrightarrow$; how strong one
+        would have to be to overturn an estimate is the sensitivity analysis of
+        notebook 06, section 13."""),
     plot('''
         # Plot: the four estimates with their 95% CIs, against no effect (1.0)
         fig, ax = plt.subplots(figsize=(6.2, 2.5))
@@ -398,7 +410,8 @@ CELLS = [
     md("""
         ## 10. What data alone cannot settle
 
-        Two limits of observational data, on the common examples. A hidden common
+        *At home: not covered on the slides.* Two limits of observational data,
+        on the common examples. A hidden common
         cause (section 9) leaves a back door that no recorded column shuts. And the
         data may not say which way an arrow points. Example 5 (notebook 01, section
         5): in the T cells without a drug, fit Erk → Akt and Akt → Erk as linear
@@ -422,7 +435,9 @@ CELLS = [
         can be read off colliders (notebook 04), but not all of them. An experiment
         settles it: the Akt inhibitor did not lower Erk (it rose slightly, +0.13;
         notebook 01, section 5), so the data give no support for Akt → Erk, just as
-        the randomized trial settled section 9.
+        the randomized trial settled section 9. (The drug blocks Akt's activity, not
+        its measured level: in the inhibitor cells measured Akt still tracks Erk,
+        correlation 0.879.)
     """),
 
     md("""
@@ -441,10 +456,12 @@ CELLS = [
         4. **Collider:** selecting low-weight babies creates an association: defects
            equal overall (0.020), but 0.061 vs 0.126 among simulated low-weight babies;
            in the 1991 births the ratio falls from 1.13 to 0.93.
-        5. **Hidden cause:** age and 8 recorded risks leave a risk ratio of 0.69 where
-           the randomized trial found 0.98: proxies cannot shut the back door.
-        6. **Direction:** Erk → Akt and Akt → Erk fit the 853 cells equally well
-           (log-likelihood -634.2 both ways); an experiment decides.
+        5. *(at home)* **Hidden cause:** age and 8 recorded risks leave a risk ratio
+           of 0.69 where the randomized trial found 0.98: proxies cannot shut the
+           back door.
+        6. *(at home)* **Direction:** Erk → Akt and Akt → Erk fit the 853 cells equally
+           well as linear Gaussian models (log-likelihood -634.2 both ways); an
+           experiment decides.
 
         Comparing within a group is right for a fork, changes the question for a chain,
         and creates bias for a collider: the arrows decide. Notebook 03 meets the three

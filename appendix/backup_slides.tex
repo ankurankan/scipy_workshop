@@ -1,14 +1,11 @@
 % appendix/backup_slides.tex -- Backup slides, moved out of the deck on 2026-12-11
 % (were sections/12_backup.tex, shown after \appendix). Not compiled. To show them
 % again, add \appendix and \input{appendix/backup_slides} after the wrap-up in
-% main.tex; paths inside are relative to main.tex. "Resources" is an unwritten
-% placeholder for a links slide.
-
-\begin{frame}{Resources}
-\plan{13}{
-  \item Links: notebooks, documentation, further reading
-}
-\end{frame}
+% main.tex; paths inside are relative to main.tex.
+% 2026-12-17 (review round): removed two unwritten placeholders, "Resources" (the
+% wrap-up's "Resources & Next Steps" covers it) and "Discovery Inside a scikit-learn
+% Pipeline" (planned: a Pipeline of a log transform and PC, GridSearchCV tuning the
+% significance level; notebook 04, section 9 has the worked example).
 
 % backup (item 6 of the 2026-12-06 cut list)
 % candidate: faithfulness (no dataset; a published thought experiment)
@@ -25,7 +22,8 @@
     \draw[cause] (P) -- node[font=\large\bfseries,below]{$+$} (T);
   \end{tikzpicture}
   \par\vspace{1em}
-  \visible<2->{effects cancel $\Rightarrow$ $P \ci T$, yet $P \rightarrow T$}
+  \visible<2->{exact cancellation: $P(T \mid \text{pill}) = P(T \mid \text{no pill})$\\[2pt]
+    $\Rightarrow$ $P \ci T$, yet $P \rightarrow T$}
 \end{column}
 \begin{column}{0.46\textwidth}
   \begin{itemize}
@@ -46,11 +44,14 @@
           from the data? After Hesslow (1976): birth-control pills raise the risk of
           thrombosis directly, but they also prevent pregnancy, which
           itself raises the risk.
-    \item If the two paths happen to cancel exactly, pill use and
-          thrombosis are uncorrelated even though the pill causes
-          thrombosis. (Hesslow's own point was that the pill may even lower
-          the overall risk; the exact cancellation is the later version used
-          to motivate faithfulness.)
+    \item If the two paths happen to cancel exactly, the risk of thrombosis
+          is the same with and without the pill, so pill use and thrombosis
+          are independent even though the pill causes thrombosis. (With two
+          binary variables, equal risks are independence; for other
+          variables a zero correlation alone need not mean independence.
+          Hesslow's own point was that the pill may even lower the overall
+          risk; the exact cancellation is the later version used to
+          motivate faithfulness.)
     \item Faithfulness assumes away such exact cancellations: every
           independence we see is explained by the graph's structure, not by
           a coincidence of numbers. Causal discovery relies
@@ -87,7 +88,7 @@
     Individual effect: $Y_i(1) - Y_i(0)$.
   \end{block}
   \begin{itemize}
-    \item<3-> Only one is ever observed
+    \item<3-> Only one observed, even in a trial
   \end{itemize}
 \end{column}
 \end{columns}
@@ -100,11 +101,15 @@
           uplift modelling; Radcliffe and Surry discuss negative effects and
           the cost of targeting customers who would buy anyway).
     \item Only persuadables are worth emailing; sleeping dogs buy
-          \emph{less} when contacted. A model that predicts who buys
-          targets the sure things, who would have bought anyway.
-    \item For each customer we observe only one of the two outcomes, so
-          individual effects are never seen. Randomization lets us
-          estimate the average effect $E[Y(1) - Y(0)]$.
+          \emph{less} when contacted. A model that predicts who buys when
+          emailed ranks sure things and persuadables alike, since both buy;
+          it cannot tell them apart, so part of the budget goes to customers
+          who would have bought anyway.
+    \item For each customer we observe only one of the two outcomes, even
+          in a randomized trial: an emailed customer's purchase without the
+          email is never seen. So individual effects are never seen.
+          Randomization lets us estimate the average effect
+          $E[Y(1) - Y(0)]$.
     \item ``Would this customer have bought anyway?'' is a rung-3 question
           on Pearl's ladder: it is about one customer we have already seen.
           The average effect is rung 2; even an experiment cannot tell which
@@ -113,27 +118,11 @@
 }
 \end{frame}
 
-% backup (item 14 of the 2026-12-06 cut list)
-\begin{frame}{Discovery Inside a scikit-learn Pipeline}
-\begin{columns}[c]
-\begin{column}{0.48\textwidth}
-  \plan{6.3}{
-    \item Discovery estimators are scikit-learn estimators
-    \item Pipeline: log transform $\to$ PC
-    \item \texttt{GridSearchCV} tunes the significance level
-    \item Picks the sparsest graph; SHD barely moves (16--19)
-  }
-\end{column}
-\begin{column}{0.48\textwidth}
-  \centering
-  \figplaceholder{6}{Code: \texttt{Pipeline} + \texttt{GridSearchCV}\\with a held-out metric}
-\end{column}
-\end{columns}
-\end{frame}
-
 % backup (item 17 of the 2026-12-06 cut list)
-% pgmpy dev (2026-12-11, #3663): Adjustment on a PDAG checks amenability first: left [['Age']],
-% right found = False. PAGs (FCI's output) are still planned (pgmpy_issues.md #19, #20)
+% pgmpy dev (checked 2026-12-17): Adjustment on a PDAG checks amenability first: left
+% ['Age'], right found = False; an extra undirected edge W -- Education that starts no
+% possibly causal path to Income leaves ['Age']. pgmpy now has FCI and a PAG class, but
+% the deck shows no latent-variable machinery, so the FCI bullet was dropped.
 \begin{frame}{Identification From a Learned Graph}
 \centering
 \begin{tikzpicture}[var/.append style={minimum width=1.4cm}]
@@ -155,8 +144,7 @@
 
 \vspace{1em}
 \begin{itemize}
-  \item<3-> An undirected edge at the treatment: no answer from this class
-  \item<4-> Same logic with hidden causes (FCI): planned in pgmpy
+  \item<3-> A possibly causal path starts undirected: no valid set
 \end{itemize}
 
 \note{
@@ -168,16 +156,19 @@
           graph of the class: adjust for age.
     \item Right: suppose discovery knows only that income comes last. The
           arrows into income are fixed, but the edge Age -- Education may
-          point either way. If Education $\to$ Age were possible, age would
-          be a mediator and adjusting for it would be wrong. No single set
-          works for every graph: the effect is not identified from this class
-          (the graph is not \emph{amenable}; Perkovi\'c et al., \emph{JMLR}
-          2018).
+          point either way. Then Education -- Age $\to$ Income is a
+          \emph{possibly causal} path that starts with an undirected edge: if
+          Education $\to$ Age, age is a mediator and adjusting for it would be
+          wrong. No single set works for every graph: the effect is not
+          identified from this class (the graph is not \emph{amenable};
+          Perkovi\'c et al., \emph{JMLR} 2018).
+    \item Not every undirected edge at the treatment does this. Add to the
+          left graph an undirected edge Education -- W, where W has no other
+          edges: no path from education to income runs through W, and
+          \{Age\} stays valid (pgmpy agrees).
     \item In pgmpy, \texttt{Adjustment} accepts such a class as a
           \texttt{PDAG} and checks amenability first: on the left it returns
           \{Age\}, on the right no set (\texttt{found = False}).
-    \item The same reasoning applies to FCI's output with hidden causes, a
-          PAG. pgmpy has no FCI or PAG class yet; that part is planned.
   \end{itemize}
 }
 \end{frame}

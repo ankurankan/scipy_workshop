@@ -1,8 +1,8 @@
 """Appendix notebook 07: which gene regulates which? (K562 Perturb-seq knockdowns)
 
-Example 4 of the deck (sections/2_unknown_graphs.tex), with the fork slide of
-sections/3_causal_graphs.tex and the cut frame "Example 7: Knockdowns Reveal the
-Direction" (sections/cut_for_length.tex). Data: data/k562_genes.csv
+The long version of the discovery section's slide "Will Knocking Down
+TPX2 Lower NUF2?" (sections/7_causal_discovery.tex), with the cut frame "Example 7:
+Knockdowns Reveal the Direction" (sections/cut_for_length.tex). Data: data/k562_genes.csv
 (data/k562_extract.py), the same cells as data/k562_tpx2_nuf2.csv.
 """
 from _cells import code, md
@@ -77,8 +77,13 @@ CELLS = [
         log(1 + normalized count). CausalBench (Chevalley et al., *Commun. Biol.* 2025)
         packaged the essential-gene screen in K562 as a benchmark: 622 genes and 162,751
         cells, available in pgmpy as `load_dataset("causalbench_k562")`. CausalBench
-        keeps only knockdown cells in which the target fell below the 10th percentile of
-        the control cells, so every knockdown in the data took effect.
+        keeps only knockdown cells in which the target's expression was low: at or
+        below the 10th percentile of the control cells. For a gene that often goes
+        undetected that percentile is zero, so for TPX2 and NUF2 the kept knockdown
+        cells are those in which the target was not detected at all, a tie with the
+        cutoff (next cell). That shows the knockdown lowered its target, not that it
+        silenced it completely: single-cell sequencing misses many molecules, and
+        TPX2 goes undetected in 14% of the control cells too.
 
         We use an extract, `data/k562_genes.csv` (built by `data/k562_extract.py`): 19
         genes, all control cells, and the cells in which one of the 19 genes was knocked
@@ -100,6 +105,10 @@ CELLS = [
         print()
         print(ctrl[["TPX2", "NUF2"]].describe().loc[["mean", "50%", "max"]].round(2))
         print(f"not detected in control cells: TPX2 {(ctrl.TPX2 == 0).mean():.0%}, NUF2 {(ctrl.NUF2 == 0).mean():.0%}")
+        for g in ["TPX2", "NUF2"]:
+            kd = counts.loc[cells.knockdown == g, g]
+            print(f"{g}: 10th percentile in control cells {ctrl[g].quantile(0.1):.2f}; "
+                  f"not detected in {(kd == 0).mean():.0%} of its knockdown cells")
         r = cells.loc[control, ["TPX2", "NUF2"]].corr().iloc[0, 1]
         print(f"r(TPX2, NUF2) in control cells = {r:.2f}")
     '''),
@@ -110,8 +119,9 @@ CELLS = [
         TPX2 and NUF2 are correlated in the control cells ($r = 0.27$), and TPX2 is not
         detected in 14% of them. Regress NUF2 on an indicator "TPX2 detected". The
         intercept is the mean NUF2 in the cells without TPX2; compare it with the mean
-        over all control cells. (This is the workshop slide "Will Knocking Down TPX2
-        Lower NUF2?", which uses `data/k562_tpx2_nuf2.csv`, the same cells.) A plain
+        over all control cells. (The workshop slide "Will Knocking Down TPX2 Lower
+        NUF2?" quotes this −45%, computed from `data/k562_tpx2_nuf2.csv`, the same
+        cells.) A plain
         linear regression on TPX2 is shown for comparison.
     """),
     code('''
@@ -159,9 +169,9 @@ CELLS = [
         print(f"NUF2: seeing predicts {pct(seeing)}, doing gives {pct(doing)} (t = {t:.1f})")
     '''),
     md("""
-        TPX2 is gone from every knockdown cell, yet NUF2 changes by −2% (*t* = −0.7):
-        no detectable change, against the 45% drop that seeing predicted. Seeing and
-        doing disagree.
+        TPX2 is not detected in any of the 212 knockdown cells, yet NUF2 changes by
+        −2% (*t* = −0.7): no detectable change, against the 45% drop that seeing
+        predicted. Seeing and doing disagree.
 
         Perhaps the arrow points the other way, NUF2 → TPX2. The same comparison in
         reverse, with the 404 NUF2-knockdown cells:
@@ -421,12 +431,15 @@ CELLS = [
     md("""
         The knockdowns settle each of PC's edges:
 
-        - **TPX2 – NUF2**: neither knockdown moves the other gene. The edge is the hidden
-          cell-cycle phase, not an arrow. PC assumes that every common cause is
-          measured, so it can only draw a hidden cause as an edge.
+        - **TPX2 – NUF2**: neither knockdown detectably moves the other gene. As in
+          Step 2, an effect of a few percent could hide in the noise; what the
+          knockdowns rule out is an arrow of the size seeing predicted. The edge is
+          explained by the hidden cell-cycle phase. PC assumes that every common
+          cause is measured, so it can only draw a hidden cause as an edge.
         - **RPS6 – RPL5**: oriented by the knockdowns, RPS6 → RPL5 (Step 4).
         - **RPL5 – TPX2**: knocking down RPL5 lowers TPX2 by 38% (*t* = −6.4); knocking
-          down TPX2 leaves RPL5 alone. So RPL5 → TPX2, again as a total effect. Its sign
+          down TPX2 leaves RPL5 within noise (+2%, *t* = −0.6). So RPL5 → TPX2, again
+          as a total effect. Its sign
           is the opposite of the correlation (−0.09): the association mixes this effect
           with other paths, which only the knockdown separates.
 

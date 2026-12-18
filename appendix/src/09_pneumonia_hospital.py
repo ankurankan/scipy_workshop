@@ -30,7 +30,8 @@ CELLS = [
         Center (**NIH**) and Mount Sinai (**MSH**), and on held-out X-rays from
         those two it scored an AUC of **0.931**. (The AUC is the probability that a
         randomly chosen X-ray with pneumonia gets a higher score than a randomly
-        chosen one without: 0.5 is guessing, 1 is perfect.) Should the hospital
+        chosen one without, with a tie counting as half: 0.5 is guessing, 1 is
+        perfect.) Should the hospital
         deploy it, and what performance should it expect?
 
         Zech et al. (*PLOS Medicine* 2018) asked exactly this. They assembled
@@ -191,9 +192,9 @@ CELLS = [
         The arrows. Hospitals differ in who they X-ray and how they label, so
         **Hospital → Pneumonia**. Each hospital's equipment leaves its marks, so
         **Hospital → Site markers**. Pneumonia changes the lungs, so
-        **Pneumonia → Lung findings**. The workshop's version of this example
-        draws the two kinds of feature as a single node, *X-ray*; here we split it
-        because the model reads both.
+        **Pneumonia → Lung findings**. The slide version of this example (cut from
+        the workshop) draws the two kinds of feature as a single node, *X-ray*;
+        here we split it because the model reads both.
         There is no arrow between the markers and the lungs, and none from the
         hospital into the lungs: this graph, and the simulation, assume that
         pneumonia looks the same in every hospital.
@@ -246,6 +247,12 @@ CELLS = [
         hospital_rate = held_out.site.map(train.groupby("site").pneumonia.mean())
         print("AUC of the hospital's pneumonia rate alone:",
               round(roc_auc_score(held_out.pneumonia, hospital_rate), 3))
+        case = hospital_rate[held_out.pneumonia == 1].to_numpy()
+        other = hospital_rate[held_out.pneumonia == 0].to_numpy()
+        higher = np.mean([(c > other).mean() for c in case])  # share of (case, non-case) pairs
+        tied = np.mean([(c == other).mean() for c in case])
+        print(f"  case ranked higher in {higher:.1%} of the pairs, tied in {tied:.1%}: "
+              f"{higher:.3f} + {tied:.3f} / 2 = {higher + tied / 2:.3f}")
 
         which = LogisticRegression().fit(train[MARKERS], train.site)
         right = (which.predict(held_out[MARKERS]) == held_out.site).groupby(held_out.site, sort=False).mean()
@@ -259,7 +266,9 @@ CELLS = [
         print("markers-only model, AUC:", {k: round(v, 3) for k, v in aucs.items()})
     '''),
     md("""
-        Ranking by hospital alone scores 0.857 (the paper: 0.861). The markers
+        Ranking by hospital alone scores 0.857 (the paper: 0.861). It ties every
+        pair from the same hospital, and a tie counts half: the case ranks higher in
+        73.0% of the pairs and ties in 25.3%, and 0.730 + 0.253 / 2 = 0.857. The markers
         identify the hospital of 99.99% of NIH and 99.94% of MSH X-rays (the
         paper's CNN: 99.95% and 99.98%). And a model that sees only the markers
         scores 0.858 on the pooled test set but 0.537 within NIH and 0.496 within
@@ -275,7 +284,8 @@ CELLS = [
     """),
     code('''
         def pair_auc(t, col, case_site, other_site):
-            """Number of (case, non-case) pairs, and the share in which the case scores higher."""
+            """Number of (case, non-case) pairs, and the share in which the case scores higher
+            (ties count half)."""
             a = t[(t.site == case_site) & (t.pneumonia == 1)][col]
             b = t[(t.site == other_site) & (t.pneumonia == 0)][col]
             return len(a) * len(b), roc_auc_score(np.r_[np.ones(len(a)), np.zeros(len(b))], pd.concat([a, b]))
@@ -289,7 +299,7 @@ CELLS = [
     '''),
     md("""
         73.0% of the comparisons pit an MSH case against an NIH non-case, and the
-        model wins 99.6% of them, mostly by recognising the hospital. Only 25.2%
+        model wins 99.6% of them, mostly by recognising the hospital. Only 25.3%
         of the comparisons are within one hospital (18.5% at MSH, 6.7% at NIH),
         and there the model scores 0.771 and 0.786. The rare NIH case against an
         MSH non-case (1.7% of the pairs) is where the shortcut misleads: the model
@@ -328,28 +338,42 @@ CELLS = [
         three are worse than the pooled number.
 
         Indiana's AUC rests on few cases. How many X-rays with pneumonia does each
-        test set hold, and how precise is Indiana's AUC? A bootstrap: resample
-        Indiana's X-rays with replacement 1,000 times and recompute the AUC.
+        test set hold, and how precise is Indiana's AUC? A bootstrap: resample each
+        hospital's test X-rays with replacement 1,000 times and recompute the AUCs.
+        To compare two hospitals, look at the *difference* of their AUCs in each
+        resample: both AUCs are noisy, so comparing one hospital's interval with the
+        other's point estimate is not enough.
     """),
     code('''
         print("test X-rays with pneumonia:", test.groupby("site", sort=False).pneumonia.sum().to_dict())
-        iu = test[test.site == "IU"]
-        y, s = iu.pneumonia.to_numpy(), iu.risk.to_numpy()
+        sets = {site: (g.pneumonia.to_numpy(), g.risk.to_numpy()) for site, g in test.groupby("site", sort=False)}
+        auc = {site: roc_auc_score(y, s) for site, (y, s) in sets.items()}
         rng = np.random.default_rng(0)
-        boot = [roc_auc_score(y[i], s[i]) for i in rng.integers(0, len(iu), (1000, len(iu)))]
-        lo, hi = np.percentile(boot, [2.5, 97.5])
-        print(f"IU: AUC {roc_auc_score(y, s):.3f}, 95% bootstrap interval {lo:.3f} to {hi:.3f}")
+        boot = {site: [] for site in sets}
+        for _ in range(1000):
+            for site, (y, s) in sets.items():
+                i = rng.integers(0, len(y), len(y))
+                boot[site].append(roc_auc_score(y[i], s[i]))
+        boot = pd.DataFrame(boot)
+        lo, hi = boot.IU.quantile([0.025, 0.975])
+        print(f"IU: AUC {auc['IU']:.3f}, 95% bootstrap interval {lo:.3f} to {hi:.3f}")
+        for site in ["NIH", "MSH"]:
+            lo, hi = (boot.IU - boot[site]).quantile([0.025, 0.975])
+            print(f"IU minus {site}: {auc['IU'] - auc[site]:+.3f} (95% bootstrap interval {lo:+.3f} to {hi:+.3f})")
     '''),
     md("""
         Indiana has 40 X-rays with pneumonia (the paper's had 39), against 225 in
-        the NIH and 2,441 in the MSH test set. Its interval runs from 0.788 to
-        0.902 (the paper's: 0.745 to 0.885). Its 40 simulated cases happen to
-        have clearer lungs than the average case (mean opacity 1.26 in section
-        2.2, against 1.0 by design), which is all that puts 0.847 above the
-        training hospitals: forty cases cannot tell a model of 0.78 from one of
-        0.85, and Indiana's AUC is consistent with the 0.77 to 0.79 of the
-        training hospitals. The difference that matters is the one between all of
-        them and the pooled 0.926.
+        the NIH and 2,441 in the MSH test set. Its AUC's interval runs from 0.785 to
+        0.905 (the paper's: 0.745 to 0.885). Indiana scores 0.061 above NIH (95%
+        interval −0.007 to +0.125) and 0.076 above MSH (+0.013 to +0.134). By that
+        comparison Indiana is not worse than the training hospitals, and possibly
+        better than MSH. In this simulation we know why, and it is not the hospital:
+        the lungs have the same distribution everywhere by design, but Indiana's 40
+        cases happen to have clearer lungs than the average case (section 2.2: mean
+        opacity 1.26 against 1.0, infiltration in 55% against 42.3%). A 95% interval
+        misses the truth in about one sample in twenty, and with 40 cases one
+        unusual draw moves the AUC this much. The difference that matters is the one
+        between every hospital and the pooled 0.926.
 
         ### 4.5 A model that reads only the lungs
 
@@ -427,11 +451,36 @@ CELLS = [
     md("""
         The full model's score depends strongly on the hospital among X-rays with
         the same label (partial correlation 0.640, p < 0.0001); the lungs-only
-        score does not (0.009, p = 0.17). This is the idea behind **invariant
-        prediction** (Peters, Bühlmann and Meinshausen, *JRSS-B* 2016): a prediction whose
-        relation to the outcome is the same in every environment is the one that
-        transfers. A model that fails the check has learned something about the
-        hospitals that will not hold in a new one.
+        score does not (0.009, p = 0.17). A model that fails the check reads the
+        hospital, a shortcut that will not hold in a new one. A model that passes
+        has the same score distribution for cases, and for non-cases, in every
+        hospital, so its *ranking* (the AUC) carries over.
+
+        This check conditions on the label: score given pneumonia. **Invariant
+        causal prediction** (Peters, Bühlmann and Meinshausen, *JRSS-B* 2016)
+        conditions the other way: it looks for predictors given which the *outcome*
+        has the same distribution in every environment. Here pneumonia is far more
+        common at MSH (the arrow Hospital → Pneumonia), so no score can pass that
+        test. The graph and the data agree:
+    """),
+    code('''
+        for node, col in [("Score, all four", "risk"), ("Score, lungs only", "lungs_risk")]:
+            graph_says = not scores.is_dconnected("Pneumonia", "Hospital", observed=[node])
+            independent = ci(X="pneumonia", Y="MSH", Z=[col], significance_level=0.05)
+            p = f"p = {ci.p_value_:.2g}" if ci.p_value_ >= 1e-4 else "p < 0.0001"
+            print(f"{node}: pneumonia independent of the hospital given the score? graph: {graph_says}; "
+                  f"data: {independent} (partial r = {ci.statistic_:.3f}, {p})")
+        by_score = data.assign(fifth=pd.qcut(data.lungs_risk, 5, labels=range(1, 6)))
+        print("\\nwith pneumonia (%), by fifth of the lungs-only score:")
+        print((100 * by_score.groupby(["fifth", "site"], observed=True).pneumonia.mean().unstack()).round(1).to_string())
+    '''),
+    md("""
+        Among X-rays with the same lungs-only score, those from MSH have pneumonia
+        far more often than those from NIH (partial correlation 0.454): in the top
+        fifth of the score, 64.0% against 4.1%. The same score means a different
+        risk in each hospital. That is section 4.5's finding seen from the graph:
+        the ranking within a hospital transfers, the probability (the calibration)
+        does not, and has to be set again with local data.
 
         **What comes from the simulation, and what from data.** The pneumonia rates
         are real (NIH and IU label files) or published (MSH), and so is the

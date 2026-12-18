@@ -1,7 +1,8 @@
-% 11_wrap_up.tex -- Wrap-up (block 2:55-3:05); unnumbered, not in the outline
+% 11_wrap_up.tex -- Wrap-up (block 2:50-3:00); a numbered section, so the schedule
+% divider opens it with the Wrap-up row highlighted
 % Included from main.tex via \input.
 
-\section*{Wrap-up}
+\section{Wrap-up}
 
 % closes the loop of "Three Causal Questions" (5_three_questions.tex): same panels,
 % the ? replaced by the answer. Numbers: notebooks 04 (section 7) and 06 (sections 1, 10, 13).
@@ -9,40 +10,40 @@
 \centering
 \begin{tikzpicture}
   \foreach \x/\t in {0/Marketing, 5.0/Biology, 10.0/Society} {
-    \draw[panel] (\x,0) rectangle ++(4.6,5.0);
-    \node[font=\bfseries] at (\x+2.3,4.6) {\t};
+    \draw[panel] (\x,0) rectangle ++(4.6,4.8);
+    \node[font=\bfseries] at (\x+2.3,4.42) {\t};
   }
   % marketing
-  \node[ann,font=\footnotesize] at (2.3,3.65) {If we email everyone,\\do more customers\\visit the website?};
-  \node[intvar] (E) at (1.1,1.5) {Email};
-  \node[var] (P) at (3.5,1.5) {Visit};
+  \node[ann,font=\footnotesize] at (2.3,3.5) {If we email everyone,\\do more customers\\visit the website?};
+  \node[intvar] (E) at (0.9,1.5) {Email};
+  \node[var] (P) at (3.7,1.5) {Visit};
   \node[var] (H) at (2.3,0.45) {Past spending};
-  \draw[cause] (E) -- node[above=3pt,font=\bfseries,alt=<2->{posgreen}{mred}]{\alt<2->{$+6.1$}{?}} (P);
+  \draw[cause] (E) -- node[above,alt=<2->{posgreen}{mred}]{\alt<2->{$\mathbf{+6.1}$}{\large\bfseries ?}} (P);
   \draw[cause] (H) -- (P);
   % biology
-  \node[ann,font=\footnotesize] at (7.3,3.65) {If a gene is silenced,\\which other genes\\respond?};
+  \node[ann,font=\footnotesize] at (7.3,3.5) {If a gene is silenced,\\which other genes\\respond?};
   \node[intvar] (G1) at (6.2,2.0) {Gene A};
   \node[var] (G2) at (8.4,2.0) {Gene B};
   \node[var] (G3) at (6.2,0.6) {Gene C};
   \node[var] (G4) at (8.4,0.6) {Gene D};
   \draw[cause] (G1) -- (G2);
   \draw[cause] (G2) -- (G4);
-  \draw[cause,black!30,dashed] (G1) -- node[left,font=\large\bfseries,mred]{?} (G3);
-  % society
-  \node[ann,font=\footnotesize] at (12.3,3.65) {Does education raise income,\\or do graduates differ\\in other ways?};
+  \draw[cause,black!30,dashed] (G1) -- node[right,alt=<3->{black}{mred}]{\alt<3->{\bfseries 40\%}{\large\bfseries ?}} (G3);
+  % society: an estimate under the graph, not a ground truth, so mblue
+  \node[ann,font=\footnotesize] at (12.3,3.5) {Does education raise income,\\or do graduates differ\\in other ways?};
   \node[var] (Ed) at (11.1,1.5) {Education};
   \node[var] (In) at (13.5,1.5) {Income};
   \node[latvar] (Ab) at (12.3,0.45) {Ability};
-  \draw[cause] (Ed) -- node[above=3pt,font=\bfseries,alt=<4->{posgreen}{mred}]{\alt<4->{$+5.4$}{?}} (In);
+  \draw[cause] (Ed) -- node[above,alt=<4->{mblue}{mred}]{\alt<4->{$\mathbf{+5}$}{\large\bfseries ?}} (In);
   \draw[latcause] (Ab) -- (Ed);
   \draw[latcause] (Ab) -- (In);
   % the answers
-  \node[font=\footnotesize,align=center,visible on=<2->] at (2.3,-0.55)
-    {\textbf{Yes}: $+6.1$ points of visits\\targeted data, adjusted: $+6.0$};
-  \node[font=\footnotesize,align=center,visible on=<3->] at (7.3,-0.55)
-    {\textbf{Partly}: 40\% of predictions\\(base 26\%); a hidden cause misled};
-  \node[font=\footnotesize,align=center,visible on=<4->] at (12.3,-0.55)
-    {\textbf{Yes}: $+5.4$ points per level\\unless a hidden cause explains 30\%};
+  \node[font=\footnotesize,align=center,anchor=north,visible on=<2->] at (2.3,-0.12)
+    {\textbf{Yes}: $+6.1$ points\\in the trial; targeted data,\\adjusted: $+6.0$};
+  \node[font=\footnotesize,align=center,anchor=north,visible on=<3->] at (7.3,-0.12)
+    {\textbf{Partly}: 40\% of predicted\\responses happened\\(correlation 53\%, base 26\%)};
+  \node[font=\footnotesize,align=center,anchor=north,visible on=<4->] at (12.3,-0.12)
+    {\textbf{Under our graph}:\\about $+5$ points per level\\robustness value 0.30};
 \end{tikzpicture}
 
 \vspace{0.3em}
@@ -51,60 +52,63 @@
 \note{
   \begin{itemize}
     \item The three questions from the start of Part 1, now with answers.
-    \item Overlay 2, marketing. Yes: emailing everyone raises the visit rate
-          by 6.1 points (10.6\% to 16.7\%). We know it from the experiment,
-          and the graph recovered it from targeted data: adjusting for past
-          spending and recency gave 0.060. It rests on the coin, or, for the
-          targeted data, on the graph.
+    \item Overlay 2, marketing. Yes: sending either email instead of none
+          raises the visit rate by 6.1 points (10.6\% to 16.7\%). We know it
+          from the experiment, and the graph recovered it from targeted data:
+          adjusting for past spending and recency gave 0.060. It rests on the
+          coin, or, for the targeted data, on the graph.
     \item Overlay 3, biology. Partly: of the responses the learned PC graph
           predicts, 40\% happen (the base rate is 26\%), and plain
           correlation does better (53\%). The hidden cell cycle misled
           discovery, and only the knockdowns could tell us. It rests on
           interventions.
     \item Overlay 4, society. Under our graph, one more education level
-          raises the chance of earning over \$50K by 5.4 points. It rests on
-          the graph having no hidden cause: one that explained 30\% of the
-          residual variance of both education and income would erase it
-          (robustness value 0.30).
+          raises the chance of earning over \$50K by about 5 points (0.048 to
+          0.054 across estimators). It rests on the graph having no hidden
+          cause: one explaining 30\% of the residual variance of both
+          education and income would erase it (robustness value 0.30); one
+          strong on one side needs less on the other.
   \end{itemize}
 }
 \end{frame}
 
 
-% the classes used today, under the step they serve (names from notebooks 03-06)
+% the main classes, by the step they serve (names from notebooks 03-06)
 \begin{frame}{The Three Steps in pgmpy}
 \centering
-\begin{tikzpicture}[node distance=0.9cm,
-    cls/.style={font=\ttfamily,align=center,anchor=north},
-    wf/.style={stage,minimum height=1.2cm}]
-  \node[wf] (w1) {\textbf{1. Causal model}\\[1pt]graph, then parameters};
-  \node[wf,right=of w1] (w2) {\textbf{2. Identification}\\[1pt]can the data answer it?};
-  \node[wf,right=of w2] (w3) {\textbf{3. Estimation}\\[1pt]a number, and how robust};
+\begin{tikzpicture}[wf/.style={stage,minimum height=1.2cm},
+    cls/.style={font=\ttfamily,align=left,anchor=west}]
+  \node[wf] (w1) at (0,0) {\textbf{1. Causal model}\\[1pt]graph, then parameters};
+  \node[wf] (w2) at (0,-1.8) {\textbf{2. Identification}\\[1pt]can the data answer it?};
+  \node[wf] (w3) at (0,-3.6) {\textbf{3. Estimation}\\[1pt]a number, and how robust};
   \draw[->,very thick,black!30] (w1) -- (w2);
   \draw[->,very thick,black!30] (w2) -- (w3);
-  \node[cls] at ([yshift=-0.3cm]w1.south) {DAG\\PC, HillClimbSearch\\ExpertKnowledge\\ImpliedCIs, FisherC\\.fit(), .simulate(do=)};
-  \node[cls,visible on=<2->] at ([yshift=-0.3cm]w2.south) {Adjustment\\{\rmfamily\color{black!55}valid adjustment sets}};
-  \node[cls,visible on=<3->] at ([yshift=-0.3cm]w3.south) {CausalInference\\DoubleMLRegressor\\{\rmfamily\color{black!55}sensitivity: by hand}};
+  \node[cls] at ([xshift=0.5cm]w1.east)
+    {DAG, PC, HillClimbSearch, ExpertInLoop\\ImpliedCIs, FisherC\\DiscreteBayesianNetwork: .fit(), .simulate()};
+  \node[cls,visible on=<2->] at ([xshift=0.5cm]w2.east)
+    {Adjustment {\sffamily\color{black!55}finds valid adjustment sets}};
+  \node[cls,visible on=<3->] at ([xshift=0.5cm]w3.east)
+    {CausalInference.query(do=...)\\NaiveAdjustmentRegressor, DoubleMLRegressor\\{\sffamily\color{black!55}sensitivity analysis: by hand}};
 \end{tikzpicture}
 
 \vspace{0.8em}
-\visible<4->{\takeaway{Every class we used today; notebooks 03--06 show each one at work}}
+\visible<4->{\takeaway{The main classes, in workflow order; notebooks 03--06 show each at work}}
 
 \note{
   \begin{itemize}
     \item Each answer came from the same three steps: build the causal
-          model, identify, estimate. A map of the tools, in that order.
+          model, identify, estimate. A map of the main tools, in that order.
     \item Step 1, the causal model: \texttt{DAG} for a graph drawn by
-          hand; \texttt{PC} and
-          \texttt{HillClimbSearch}, with \texttt{ExpertKnowledge} or
-          \texttt{ExpertInLoop}, to learn one; \texttt{ImpliedCIs} and
+          hand; \texttt{PC} and \texttt{HillClimbSearch} to learn one, with
+          knowledge as an \texttt{ExpertKnowledge} object or, pair by pair,
+          through \texttt{ExpertInLoop}; \texttt{ImpliedCIs} and
           \texttt{FisherC} to check it; then a Bayesian network's
           \texttt{.fit()} for the parameters and \texttt{.simulate(do=...)}
-          to ask what-if questions.
+          to ask what-if questions (\texttt{DiscreteBayesianNetwork} here,
+          \texttt{LinearGaussianBayesianNetwork} for continuous data in
+          notebook 05).
     \item Overlay 2, identification: \texttt{Adjustment} finds and checks
-          back-door sets. With hidden causes in the graph (an \texttt{ADMG}),
-          \texttt{Frontdoor} and \texttt{ID} go further: notebook 06,
-          section 7.
+          valid adjustment sets.
     \item Overlay 3, estimation: \texttt{CausalInference.query(do=...)} on
           the fitted network, or scikit-learn-style regressors that take the
           adjustment set (\texttt{NaiveAdjustmentRegressor},
@@ -117,7 +121,7 @@
 % decision guide: which route to a causal answer (promised in the proposal)
 \begin{frame}{Choosing an Approach}
 \centering
-\begin{tikzpicture}[q/.style={font=\small\bfseries,align=center,text width=4.4cm},
+\begin{tikzpicture}[q/.style={font=\small\bfseries,align=center},
     a/.style={font=\small,align=left,anchor=west},
     ex/.style={font=\footnotesize,text=black!55,anchor=west},
     lab/.style={font=\footnotesize,text=black!55}]
@@ -126,15 +130,15 @@
   \node[ex] at (a1.east) {(marketing)};
   \draw[cause] (q1) -- node[lab,above]{yes} (a1);
   \begin{scope}[visible on=<2->]
-    \node[q] (q2) at (0,1.5) {Few variables, a clear time order?};
+    \node[q] (q2) at (0,1.5) {Few variables,\\a clear time order?};
     \node[a] (a2) at (3.4,1.5) {Draw the graph, test its claims};
     \node[ex] at (a2.east) {(income)};
     \draw[cause] (q1) -- node[lab,right]{no} (q2);
     \draw[cause] (q2) -- node[lab,above]{yes} (a2);
   \end{scope}
   \begin{scope}[visible on=<3->]
-    \node[q] (q3) at (0,0) {Many variables};
-    \node[a] (a3) at (3.4,0) {Learn the graph with knowledge, check it};
+    \node[q] (q3) at (0,0) {Otherwise};
+    \node[a] (a3) at (3.4,0) {Learn the graph, check it on interventions};
     \node[ex] at (a3.east) {(genes)};
     \draw[cause] (q2) -- node[lab,right]{no} (q3);
     \draw[cause] (q3) -- (a3);
@@ -142,7 +146,7 @@
 \end{tikzpicture}
 
 \vspace{1.2em}
-\visible<4->{\takeaway{With a graph: identify, estimate, then bound a hidden cause}}
+\visible<4->{\takeaway{Then identify, estimate, bound a hidden cause; if not identified, get better data}}
 
 \note{
   \begin{itemize}
@@ -152,38 +156,44 @@
     \item Overlay 2. If not, and the problem has a few variables with a
           clear time order, draw the graph from what you know, and test the
           independences it claims (income).
-    \item Overlay 3. With many variables, learn the graph, adding every
-          piece of knowledge you have (time order, which variables were
-          intervened on), and check it against interventions where you can
-          (genes).
+    \item Overlay 3. Otherwise, learn the graph, adding every piece of
+          knowledge you have (time order, which variables were intervened
+          on), and check its predictions against interventions where you can.
+          With the genes, that check showed the learned graph failing: 40\%
+          of its predicted responses happened, against 53\% for correlation.
     \item Overlay 4. Either graph then goes through the same steps:
           identification, estimation, and a sensitivity analysis for the
-          hidden causes the graph may have missed.
+          hidden causes the graph may have missed. If the effect is not
+          identified, no estimator can fix it: record the missing confounder,
+          run an experiment, or report how strong a hidden cause would have to
+          be.
   \end{itemize}
 }
 \end{frame}
 
+% pitfall 1 rests on the mediator/collider rule of "Which Variables Should We Adjust
+% For?" (9_identification.tex); the 30-38% are notebook 06, section 6
 \begin{frame}{Common Pitfalls}
 \centering
-\begin{tikzpicture}[pit/.style={draw=mred!50,fill=mred!4,rounded corners=5pt,thick,
-                                text width=5.9cm,minimum height=1.85cm,align=left,
-                                inner sep=7pt,font=\footnotesize}]
-  \node[pit] at (0,1.35) {%
-    {\small\bfseries\color{mred} 1. Bad controls}\\[3pt]
-    Controlling for mediators (\texttt{Occupation}) or
-    colliders (\texttt{Low weight}) biases the estimate---income drops 30--38\%.};
-  \node[pit,visible on=<2->] at (6.6,1.35) {%
-    {\small\bfseries\color{mred} 2. Trusting a learned graph blindly}\\[3pt]
-    Discovery assumes faithfulness, acyclicity, and (for PC) no hidden
-    causes---K562 knockdowns confirmed 40\% (PC), 23\% (HC).};
-  \node[pit,visible on=<3->] at (0,-1.05) {%
-    {\small\bfseries\color{mred} 3. Ignoring unmeasured confounding}\\[3pt]
-    Estimators that agree (0.048--0.054) share the same graph. Bound the
-    assumption with sensitivity analysis.};
-  \node[pit,visible on=<4->] at (6.6,-1.05) {%
-    {\small\bfseries\color{mred} 4. Predictive fit $\neq$ causal validity}\\[3pt]
-    High BIC, $R^2$, or AUC measures rung-1 prediction, not rung-2 effects
-    (Akt predicts Erk; K562 BIC vs.\ knockdowns).};
+\begin{tikzpicture}[pit/.style={draw=black!25,rounded corners=4pt,thick,
+                                text width=6.0cm,align=left,
+                                inner sep=6pt,anchor=north}]
+  \node[pit] at (-3.4,2.6) {%
+    {\bfseries\color{mred} 1. Bad controls}\\[3pt]
+    a mediator or collider\\in the adjustment set\\
+    {\color{black!55}notebook 06: effect shrinks 30--38\%}};
+  \node[pit,visible on=<2->] at (3.4,2.6) {%
+    {\bfseries\color{mred} 2. Trusting a learned graph}\\[3pt]
+    assumes faithfulness, no cycles,\\no hidden causes\\
+    {\color{black!55}K562: 40\% of predictions held}};
+  \node[pit,visible on=<3->] at (-3.4,-0.05) {%
+    {\bfseries\color{mred} 3. Ignoring hidden confounding}\\[3pt]
+    estimators that agree\\share one graph\\
+    {\color{black!55}bound it: robustness value}};
+  \node[pit,visible on=<4->] at (3.4,-0.05) {%
+    {\bfseries\color{mred} 4. Predictive fit $\neq$ causal validity}\\[3pt]
+    BIC, $R^2$, AUC measure\\prediction, not effects\\
+    {\color{black!55}Section 1: good fit, bad advice}};
 \end{tikzpicture}
 
 \vspace{0.7em}
@@ -193,18 +203,24 @@
   \begin{itemize}
     \item Four traps that recur in applied work, each tied to an example we
           ran today.
-    \item Bad controls: ``control for everything'' cuts education's estimated
-          effect by 38\%, and comparing only low-weight babies made smoking look
+    \item Bad controls: the rule of ``Which Variables Should We Adjust
+          For?'': never adjust for a mediator or a collider. In notebook 06,
+          section 6, adding occupation (a mediator) shrinks education's
+          estimated effect by 30\%, and ``control for everything'' by 38\%;
+          restricting to low-weight babies (a collider) made smoking look
           protective. Draw the graph before choosing covariates.
-    \item Learned graphs: PC and hill climbing both looked reasonable on
-          observational K562 cells, yet missed cyclic ribosomal biology and
-          turned the hidden cell cycle into false arrows.
+    \item Learned graphs: PC and hill climbing both assume faithfulness, no
+          cycles and no hidden common causes. On the K562 cells both looked
+          reasonable, yet they missed cyclic ribosomal biology and turned the
+          hidden cell cycle into false arrows: 40\% (PC) and 23\% (hill
+          climbing) of their predicted responses happened.
     \item Unmeasured confounding: getting 0.048--0.054 across regression,
           double ML and a fitted network checks estimator sensitivity, not
-          whether ability was left out.
-    \item Predictive fit: hill climbing beat PC on held-out BIC yet lost on
-          knockdowns (23\% vs.\ 40\%). Never pick a causal model by predictive
-          fit alone.
+          whether ability was left out. Bound it with a sensitivity analysis.
+    \item Predictive fit: each model of Section 1 predicted well and advised
+          badly. Hill climbing beat PC on held-out BIC (higher is better in
+          pgmpy) yet lost on knockdowns (23\% vs.\ 40\%). Never pick a causal
+          model by predictive fit alone.
   \end{itemize}
 }
 \end{frame}
@@ -225,8 +241,8 @@
 
 \note{
   \begin{itemize}
-    \item The motivating examples asked why good predictive models gave bad
-          advice. They answered what we would see, and the decision was
+    \item The three opening examples asked why good predictive models gave
+          bad advice. They answered what we would see, and the decision was
           about what happens if we act.
     \item Answering the second question needs assumptions about the causes.
           A causal graph writes them down. Data can reject some of them (each
@@ -248,24 +264,16 @@
 \begin{columns}[T]
 \begin{column}{0.71\textwidth}
   \textbf{In this repository}
-  {\footnotesize
-  \begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}\setlength{\parsep}{0pt}
-    \item \texttt{notebooks/01}--\texttt{06}: worked examples, run end to end
-    \item \texttt{appendix/01}--\texttt{09}: 9 worked case studies (Cage, Whickham,
-          Berkeley, birth weight, hormone therapy, IPL, K562, yeast, pneumonia)
-    \item \texttt{appendix/backup\_slides.tex}: faithfulness, potential
-          outcomes, pipelines, CPDAG identification
-  \end{itemize}}
+  \begin{itemize}
+    \item \texttt{notebooks/01}--\texttt{06}: worked end to end
+    \item \texttt{appendix/01}--\texttt{09}: nine case studies
+  \end{itemize}
   \vspace{0.25em}
   \textbf{Software \& further reading}
-  {\footnotesize
-  \begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}\setlength{\parsep}{0pt}
-    \item \textbf{pgmpy}: \texttt{pgmpy.org} $\;\cdot\;$ \texttt{github.com/pgmpy/pgmpy}
-    \item J. Pearl \& D. Mackenzie, \emph{The Book of Why} (2018)
-    \item J. Pearl, \emph{Causality} (2nd ed., 2009); M. Hern\'an \& J. Robins,
-          \emph{Causal Inference: What If} (free online)
-    \item C. Cinelli \& C. Hazlett, \emph{JRSS-B} 2020 (sensitivity analysis)
-  \end{itemize}}
+  \begin{itemize}
+    \item \href{https://pgmpy.org}{\texttt{pgmpy.org}} $\cdot$ \href{https://github.com/pgmpy/pgmpy}{\texttt{github.com/pgmpy/pgmpy}}
+    \item Hern\'an \& Robins, \emph{What If}; Cinelli \& Hazlett 2020
+  \end{itemize}
 \end{column}
 \begin{column}{0.27\textwidth}
   \centering
@@ -274,12 +282,13 @@
   \vspace{0.35em}
   {\scriptsize\ttfamily github.com/ankurankan/\\\reponame\par}
   \vspace{0.55em}
-  {\large\bfseries\color{mblue} Questions?\par}
+  {\large\bfseries Questions?\par}
 \end{column}
 \end{columns}
 
 % pgmpy's funders: the "Supported By" page of the pgmpy docs (docs/supported_by.rst),
-% in its order; logos from docs/_static/images/funders/ (the SVGs printed to PDF, unchanged)
+% in its order; logos from docs/_static/images/funders/ (the SVGs printed to PDF, unchanged).
+% The acknowledgement line stays in small print, like a \source line: funders ask for it.
 \vspace{0.55em}
 {\color{black!20}\hrule height 0.4pt}
 \vspace{0.35em}
@@ -297,10 +306,18 @@
   \begin{itemize}
     \item Everything from today---slides, worked notebooks,
           datasets, and nine worked case studies in \texttt{appendix/}---is
-          in the workshop repository.
+          in the workshop repository. \texttt{notebooks/requirements.txt}
+          pins the pgmpy commit the notebooks were tested with.
+    \item The case studies: Nicolas Cage films and drownings, Whickham,
+          Berkeley, birth weight, hormone therapy, the IPL coin toss, K562,
+          yeast, pneumonia.
+    \item Further reading: Pearl and Mackenzie, \emph{The Book of Why}
+          (2018); Pearl, \emph{Causality} (2nd ed., 2009); Hern\'an and
+          Robins, \emph{Causal Inference: What If} (free online); Cinelli and
+          Hazlett, JRSS-B 2020.
     \item Point attendees to the \texttt{pgmpy} docs and GitHub (issues,
           PRs, and the upcoming release carrying \texttt{ID}, the generalized
-          adjustment fixes, and future FCI/PAG support).
+          adjustment fixes, and FCI, now on the development branch).
     \item pgmpy is open source and grant-funded. We thank NLnet, through the
           NGI0 Commons Fund of the European Commission's Next Generation
           Internet programme; Open Science NL; FLOSS/fund; the Netherlands

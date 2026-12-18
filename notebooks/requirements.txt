@@ -1,8 +1,19 @@
-# Packages for the workshop notebooks (tested with Python 3.14, pgmpy dev
-# b5a2c5b0 of 2026-12-11, pandas 3.1, statsmodels 0.15).
-# Install: pip install -r requirements.txt
-# The notebooks use pgmpy's development branch (pinned to the tested commit).
-# Once the next release is out, replace the line below with pgmpy>=<that version>.
+# Packages for the workshop notebooks. Install: pip install -r notebooks/requirements.txt
+# The notebooks use pgmpy's development branch, pinned below to commit b5a2c5b0
+# (2026-12-11). Once the next release is out, replace that line with
+# pgmpy>=<that version>.
+# Tested on 2026-12-18:
+# - A fresh install of this file (Python 3.14.2: pgmpy b5a2c5b0, pandas 3.1.2,
+#   statsmodels 0.15.0, numpy 2.5.5, scikit-learn 1.10.0, matplotlib 3.11.2) runs
+#   every cell of all six notebooks. Notebook 06's boosted estimates differ from the
+#   stored outputs in the third decimal (scikit-learn version), and notebook 04,
+#   section 6, skips FCI (added to pgmpy dev after b5a2c5b0).
+# - The stored outputs and the slides come from Python 3.14.2 with pandas 3.0.0,
+#   statsmodels 0.14.6, numpy 2.4.1, scikit-learn 1.8.0 and matplotlib 3.10.8, on
+#   pgmpy b5a2c5b0 plus the FCI commits.
+# The review of 2026-12-17 also ran all notebooks on b5a2c5b0 with Python 3.10.
+# pandas 3 needs Python 3.11 or newer; on 3.10 pip installs pandas 2.
+# nbformat is needed only to rebuild the notebooks (notebooks/build_notebooks.py).
 pgmpy @ git+https://github.com/pgmpy/pgmpy.git@b5a2c5b0
 numpy
 pandas

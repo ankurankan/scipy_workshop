@@ -74,7 +74,7 @@ old numbers map as 01, 02 -> 01; 03, 04 -> 02; 05, 06 -> 03; 07 -> 04; 08 -> 05;
 | 16 | `ExpertKnowledge` docstring uses the old API | docs | yes | fixed | none needed | no: fixed |
 | 17 | `Adjustment` on ADMGs: crashes (1.1.2), wrong sets (dev) | bug, wrong result | crash | **fixed** (#3663) | DAG with `latents=` (still fine) | no: fixed |
 | 18 | `Adjustment` on PDAGs: crashes (1.1.2), wrong sets (dev) | bug, wrong result | crash | **fixed** (#3663) | not used | no: fixed |
-| 19 | Latent-variable discovery: FCI and a `PAG` class | new algorithm | missing | missing | none yet (see 19) | **yes**: FCI slide placeholder |
+| 19 | Latent-variable discovery: FCI and a `PAG` class | new algorithm | missing | **added** (#3786, `2d97196e`, 2026-12-16) | notebook 04 §6 runs FCI only if installed (the pin `b5a2c5b0` predates it) | notebook only: the FCI slide was cut |
 | 20 | Identification from CPDAGs, MAGs, PAGs (generalized adjustment) | new algorithm | missing | **mostly done** (#3663; PAGs wait on 19) | none needed | appendix slide only (PAGs) |
 | 21 | ID algorithm (do-calculus) not released | new algorithm | missing | present | front door only (1.1.2) | **yes**: ID slide, nb 06 §7 |
 | 22 | Efficient adjustment set (`variant="minimal_variance"`) | new algorithm | missing | missing | none needed | no: one valid set now |
@@ -97,7 +97,7 @@ old numbers map as 01, 02 -> 01; 03, 04 -> 02; 05, 06 -> 03; 07 -> 04; 08 -> 05;
 | 39 | `with_role` adds instead of replacing; empty `Independencies` prints blank | API surprises | | **fixed** (#3776: docstring; prints `Independencies()`) | `without_role` (the documented way); `get_assertions()` (kept, one line) | no: fixed |
 | 40 | No IDA (possible effects from a CPDAG) | new algorithm | missing | missing | local IDA by hand (appendix 08) | appendix only (08) |
 | 41 | No inverse propensity weighting estimator | missing feature | missing | missing | logistic regression and weights by hand (nb 06 §9) | **yes**: nb 06 §9, "Estimators", "Estimates With and Without a Ground Truth" |
-| 42 | GES, `ExhaustiveSearch` and `SP` take no expert knowledge | missing feature | n/a | missing | the material uses PC, hill climbing and `ExpertInLoop` | **yes**: note of "Expert Knowledge Narrows the Search", nb 04 §3 |
+| 42 | GES, `ExhaustiveSearch` and `SP` take no expert knowledge | missing feature | n/a | missing | the material uses PC, hill climbing and `ExpertInLoop` | **yes**: nb 04 §3 (the slide "Expert Knowledge Narrows the Search" was cut 2026-12-17) |
 | 43 | `is_dconnected(include_latents=)` removed without a deprecation | API, breaking change | no | yes (#3775) | argument dropped (appendix 04, 05) | no: material updated; matters for the release |
 | 44 | CI tests ignore missing values: `PillaiTrace` crashes, `Pearsonr` says "dependent" | bug, crash / wrong result | | yes | unknown occupations labelled `unknown` (nb 03, 06) | **yes**: census code, nb 03 §5 |
 | 45 | `PDAG.edges()` loses direction: `C -> A` listed as `('A', 'C')` | bug, wrong result |  | yes (`a00c37ed`) | read `directed_edges` / `undirected_edges` | no: the material reads `directed_edges` or uses `return_type="dag"` |
@@ -120,8 +120,8 @@ notebook 08 became fitting and simulating).
   of 14; confirm 28. (1, 10, 17, 18, 33 and 35 fixed on 2026-12-11.)
 - Break the obvious first attempt: 44 (`adult` now has missing values) and the open
   part of 11 (11's default metric and 15 fixed on dev).
-- Feature work the workshop needs: 19 (latent discovery; the FCI slide has a
-  placeholder), then 21. 20's PAG part matters only for an appendix slide. Items 7
+- Feature work the workshop needs: 21. (19, latent discovery, was added on dev
+  on 2026-12-16; its slide had already been cut.) 20's PAG part matters only for an appendix slide. Items 7
   and 8 are also feature work.
 - Not needed by the workshop (2026-12-11 review): 22, 23, 25 and 43 (release only),
   31.
@@ -352,9 +352,8 @@ covariates, for `NaiveAdjustmentRegressor` and `DoubleMLRegressor` estimates.
 
 ### 8. No causal discovery from interventional data
 
-**Relevance (2026-12-11): still relevant.** The slide "Expert Knowledge Narrows the
-Search" (`7_causal_discovery.tex`, proteins row) and notebook 04 §4 use the JCI
-construction by hand.
+**Relevance (2026-12-11): still relevant.** Notebook 04 §4 uses the JCI construction by hand (the slide "Expert Knowledge
+Narrows the Search", which showed it, was cut 2026-12-17).
 
 Interventional datasets can be loaded (`sachs_mixed`, `causalbench_*`, and the
 `is_interventional` tag), but no discovery algorithm takes intervention
@@ -436,10 +435,9 @@ does not use it.
 
 ### 11. Discovery estimators cannot score their own default output
 
-**Relevance (2026-12-11): still relevant (minor).** Every PC call in notebook 04 and
-on the slide "Continuous Variables: One Regression per Node"
-(`8_fitting_and_simulating.tex`) passes `return_type="dag"`; the slide needs a DAG
-to fit a network anyway. Mostly fixed on `b5a2c5b0` (see the status line).
+**Relevance (2026-12-11): still relevant (minor).** Every PC call in notebook 04 and in
+notebook 05 §3 (the slide "Continuous Variables: One Regression per Node" was cut
+2026-12-17) passes `return_type="dag"`; fitting a network needs a DAG anyway. Mostly fixed on `b5a2c5b0` (see the status line).
 
 ```python
 from pgmpy.causal_discovery import PC
@@ -689,10 +687,28 @@ answer for both of its panels (`[['Age']]`; not amenable, `found = False`).
 
 ### 19. Latent-variable causal discovery: FCI and a `PAG` class
 
-**Relevance (2026-12-11): still relevant.** The slide "FCI: Discovery That Allows
-Hidden Causes" (`7_causal_discovery.tex`) has a placeholder for pgmpy's FCI code and
-output, and notebook 04 §6 describes what FCI would return. Re-checked: no FCI, no
-`PAG`.
+**Status (2026-12-18): added on dev.** Upstream `dev` gained
+`pgmpy.causal_discovery.FCI` and `pgmpy.base.PAG` in #3786 (*Adds the FCI
+algorithm*, `2d97196e`, 2026-12-16; the local branch `feature/fci` at `a00c37ed`
+carries the same files). Re-checked on the local branch: on the TPX2/NUF2 knockdown
+data of item 27 (`kd_pair` in notebook 04 §6), `FCI(ci_test="pearsonr",
+significance_level=0.01).fit(kd_pair).causal_graph_` is a `PAG` with
+`TPX2 <-> NUF2`, `silence_TPX2 o-> TPX2` and `silence_NUF2 o-> NUF2` (with or
+without the knockdowns in a first tier), the answer notebook 04 used to describe
+as "what FCI would return". Edge marks come from `pag.edges(data=True)`, one mark
+per end node. The workshop pin `b5a2c5b0` (2026-12-11) predates FCI, so notebook
+04 §6 imports it inside `try`/`except ImportError` and prints a note otherwise;
+moving the pin to `2d97196e` or later would need a re-run of every notebook.
+
+**Relevance (2026-12-18): notebook only.** The slide "FCI: Discovery That Allows
+Hidden Causes" was cut with the other latent-variable slides (2026-12-17); the deck
+shows no FCI or PAG. Notebook 04 §6 runs FCI when it is installed. The open part is
+PAG identification (item 20).
+
+**Relevance (2026-12-11, before #3786): still relevant.** The slide "FCI: Discovery
+That Allows Hidden Causes" (`7_causal_discovery.tex`) had a placeholder for pgmpy's
+FCI code and output, and notebook 04 §6 described what FCI would return.
+Re-checked then: no FCI, no `PAG`.
 
 **Need.** PC and GES assume every common cause is measured. Without latent
 discovery, identification looks trivial: in a fully observed DAG the parents of
@@ -700,7 +716,7 @@ the exposure are always a valid adjustment set (Pearl 2009, Theorem 3.2.2). The
 workshop wants to show discovery when common causes may be missing, and then
 identification from its output.
 
-**Status.** Neither 1.1.2 nor dev has FCI or a PAG class. Groundwork exists:
+**Status (2026-12-11, superseded above).** Neither 1.1.2 nor dev had FCI or a PAG class. Groundwork existed:
 `MAG` and `AncestralBase` in `pgmpy.base`; the dagitty parser maps circle marks
 for PAGs (`utils/parser.py`); dev's edge-typed graph API could carry `o` marks.
 
@@ -913,8 +929,9 @@ variables, `tpx2_nuf2.py`):
 
 The first pair makes TPX2 a collider (NUF2 → TPX2), the second makes NUF2 one
 (TPX2 → NUF2). PC (`ExpertKnowledge` with the knockdowns in the first tier)
-returns NUF2 → TPX2 without a warning; the NUF2 knockdown refutes it. FCI would
-return TPX2 ↔ NUF2 (item 19). The workshop uses the example to motivate FCI.
+returns NUF2 → TPX2 without a warning; the NUF2 knockdown gives that arrow no
+support. FCI returns TPX2 ↔ NUF2 (item 19; on dev since 2026-12-16, checked
+2026-12-18). Notebook 04 §6 uses the example to motivate FCI and runs it when installed.
 
 **Proposal.**
 - Record conflicting orientations during v-structure detection and emit a
@@ -1509,9 +1526,9 @@ in anywhere. Fixed or documented so far: 1-5, 10, 15-18, 29, 33, 35-39.
 
 | Step | Items | Needs | Unblocks in the workshop / tutorial |
 |---|---|---|---|
-| 1 | `PAG` class (part of 19) | dev's `_CoreGraph` (already stores circle marks) | FCI output; identification from PAGs |
+| 1 | `PAG` class (part of 19) | dev's `_CoreGraph` (already stores circle marks) | **done on dev (#3786, 2026-12-16)**: FCI output; identification from PAGs still open (20) |
 | 2 | Generalized adjustment, amenability (20); fixes 1, 17, 18 | step 1 for PAGs | **done on dev for DAG/PDAG/ADMG/MAG (2026-12-11)**; PAGs follow step 1 |
-| 3 | FCI (rest of 19) and PAG metrics | step 1 | "FCI: Discovery That Allows Hidden Causes" placeholder; notebook 04 §6 |
+| 3 | FCI (rest of 19) and PAG metrics | step 1 | **FCI done on dev (#3786, 2026-12-16)**; PAG metrics not checked; notebook 04 §6 runs FCI when installed (the slide was cut) |
 | 4 | Discovery API: `scoring` parameter (13), PDAG/PAG scoring for the other metrics (11), node mismatch (12), conditional tests in `CorrelationScore` (14), JCI wrapper (8), conflict reporting in PC (27), expert knowledge in GES (42). **Done on dev (2026-12-11):** Sachs expert knowledge (15), CPDAGs in the default metric (11), the F1 class in `CorrelationScore` (14) | steps 1, 3 for PAGs | validation slides; the pipeline slide (appendix); interventional discovery; the TPX2/NUF2 slide |
 | 5 | Front-door estimator (23), sensitivity analysis (7), IPW estimator (41) | none | notebook 06 §12-13 without hand-written code (7); §9 without hand-written IPW (41); 23 is not needed: the material never estimates the front door |
 | 6 | ID return shape and IDC (21), efficient adjustment (22), instruments (24) | step 2 for a shared result type | the ID slide (21); 22 and 24 are not needed by the workshop |

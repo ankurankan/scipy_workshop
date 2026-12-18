@@ -1,7 +1,8 @@
 % ============================================================ FITTING AND SIMULATING
 % Part 1, last two steps: the graph gets its parameters (pgmpy.parameter_estimator:
-% counting and a regression per node; priors, EM and simulate(do=...) were cut for
-% length on 2026-12-17 and stay in notebook 05), and the fitted model is simulated. Numbers: notebook 05 and
+% counting; priors, EM and simulate(do=...) were cut for length on 2026-12-17, and the
+% regression per node, "Continuous Variables: One Regression per Node", in the second
+% timing round; all stay in notebook 05), and the fitted model is simulated. Numbers: notebook 05 and
 % docs/superpowers/specs/2026-12-09-spike-results.md. Since 2026-12-16 the discrete
 % examples use the census network (decision B), no longer the kidney stones.
 
@@ -15,7 +16,6 @@
 import pandas as pd
 from pgmpy.datasets import load_dataset
 from pgmpy.models import DiscreteBayesianNetwork
-
 a = load_dataset("adult").data.dropna(subset=["occup"])
 age = pd.cut(a.age, [16, 29, 44, 59, 90], labels=["17-29", "30-44", "45-59", "60-90"])
 census = pd.DataFrame({"Age": age.astype(str), "Sex": a.sex.astype(str),
@@ -46,8 +46,9 @@ P(Education = 13 | Age = 30-44) = 0.193
   \begin{itemize}
     \item Part 1 so far gave us graphs. A graph says which tables exist; the
           data fill them in. Here the census graph drawn by hand earlier in
-          Part~1, with the arrow Age $\to$ Occupation that its tests added:
-          30,718 people with a recorded occupation, age in four groups.
+          Part~1 (\texttt{income\_graph}, from ``By Hand: Encoding Domain
+          Knowledge''), with the arrow Age $\to$ Occupation that its tests
+          added: 30,718 people with a recorded occupation, age in four groups.
     \item For discrete variables the maximum-likelihood table is counting:
           each entry is the share of rows with that parent combination that
           have that value. Of the 12,198 people aged 30--44, 2,359 have
@@ -56,53 +57,13 @@ P(Education = 13 | Age = 30-44) = 0.193
           (\texttt{DiscreteMLE}). When each row stands for many people (a
           table of counts), pass the counts as \texttt{sample\_weight}.
     \item Parent combinations with few or no people need a prior
-          (pseudo-counts): notebook 05, section 2. A hidden variable can be
-          fitted with EM: section 4.
-  \end{itemize}
-}
-\end{frame}
-
-% a regression per node: the K562 network learned by PC in section 7
-% output checked by check_snippets.py (namespace fit)
-\begin{frame}[fragile]{Continuous Variables: One Regression per Node}
-\begin{lstlisting}[name=fit]
-from pgmpy.causal_discovery import PC
-from pgmpy.models import LinearGaussianBayesianNetwork
-from pgmpy.parameter_estimator import LinearGaussianMLE
-
-cells = pd.read_csv("data/k562_genes.csv")
-control = cells[cells.knockdown == "none"].drop(columns="knockdown")
-pc = PC(ci_test="pearsonr", significance_level=0.001, max_cond_vars=3,
-        return_type="dag", show_progress=False)
-dag = pc.fit(control.sample(3000, random_state=0)).causal_graph_
-genes = LinearGaussianBayesianNetwork(sorted(dag.edges()))
-genes.fit(control, estimator=LinearGaussianMLE())
-print(genes.get_cpds("NUF2"))
-\end{lstlisting}
-\begin{lstlisting}[style=output]
-P(NUF2 | CDK1, TPX2) = N(0.09*CDK1 + 0.152*TPX2 + 0.122; 0.428)
-\end{lstlisting}
-\note{
-  \begin{itemize}
-    \item Continuous variables: a linear Gaussian network. Each node's
-          table becomes a linear regression on its parents plus Gaussian
-          noise, and \texttt{LinearGaussianMLE} fits each one by least
-          squares.
-    \item The graph is the one PC learned from 3,000 control cells in
-          causal discovery (19 genes, 59 edges); the regressions use all 10,691
-          control cells. Structure and parameters are now both learned
-          from data.
-    \item NUF2 has two parents in this graph, CDK1 and TPX2: one more unit
-          of TPX2 adds 0.152 to NUF2, with residual standard deviation
-          0.428 (note pgmpy prints SD, not variance; single-cell log-counts are
-          zero-inflated, so Gaussian noise is an approximation). This graph has TPX2 $\to$ NUF2, an arrow the TPX2 knockdown
-          refuted (``Correlated Genes Without a Causal Link''): PC had to
-          pick a direction. The regression still describes the unperturbed
-          cells; whether its arrows are causal, the last slide of this
-          section tests with knockdowns.
-    \item Why \texttt{sorted}: PC returns the edges in a different order in
-          each Python session, and \texttt{simulate} draws in node order.
-          Sorting makes \texttt{rng=0} repeat exactly.
+          (pseudo-counts): notebook 05, section 2. Income has 1,792 parent
+          combinations (age group, sex, education, occupation), and 674 of
+          them have nobody; maximum likelihood leaves those at 0.5 (uniform).
+          A hidden variable can be fitted with EM: section 4.
+    \item Continuous variables work the same way: each node's table becomes
+          a linear regression on its parents (a linear Gaussian network,
+          \texttt{LinearGaussianMLE}): notebook 05, section 3, on the genes.
   \end{itemize}
 }
 \end{frame}
@@ -127,13 +88,13 @@ Education 13: simulated 0.403, real 0.420
 \end{column}
 \begin{column}{0.44\textwidth}
   \centering
-  {\footnotesize share earning over \$50K}\\[0.2em]
+  {\color{black!55}share earning over \$50K}\\[0.2em]
   \begin{tabular}{@{}lcc@{}}
     \toprule
     & Simulated & Real \\
     \midrule
     high school (9) & .163 & .163 \\
-    bachelor's (13) & .403 & \alert{.420} \\
+    bachelor's (13) & \alert{.403} & .420 \\
     \bottomrule
   \end{tabular}\\[0.3em]
   {\color{black!55}arrows left out: a match is not guaranteed}
@@ -174,15 +135,18 @@ Education 13: simulated 0.403, real 0.420
           known occupation (age in four groups). Simulate a million people, so
           Monte Carlo noise is tiny, and compare the share of high earners by
           education.
-    \item Up to level 14 the curves agree. At levels 15 and 16
-          (professional school, doctorate) the model predicts 0.68 and 0.72
-          against 0.74 and 0.74.
+    \item Most levels agree within 0.01. The model falls short at levels 13,
+          15 and 16, worst at 15 (professional school): 0.68 against 0.74.
+          Level 16 (doctorate): 0.72 against 0.74; level 13: 0.40 against
+          0.42, the gap of the previous slide.
     \item The graph implies Sex $\ci$ Education (marginally and given age). In
           the data women are 32\% overall but 16\% of level 15. Notebook 03's
           marginal test rejected it only weakly: with numeric encoding it
-          compared means (10.1 for both sexes); the simulation over 16 discrete levels
-          shows where it hides. From here on, the census graph has this arrow.
-    \item With Sex $\to$ Education the simulated curve matches within 0.01.
+          compared means (10.04 for women, 10.10 for men, in all 32,561
+          people); the simulation over 16 discrete levels shows where it
+          hides. From here on, the census graph has this arrow.
+    \item Overlay 2. With Sex $\to$ Education the simulated curve matches
+          within 0.01 at every level (largest gap 0.010, level 14).
           The effect of education (Part 2) is unchanged, 0.048 either way:
           its do-query never uses education's own table. The adjustment
           sets do change: with this arrow only \{Age, Sex\} is valid, the set
@@ -199,13 +163,17 @@ Education 13: simulated 0.403, real 0.420
 
 \vspace{0.1em}
 \visible<3->{\takeaway{A fitted model inherits its graph's mistakes}}
-\source{K562 Perturb-seq: Replogle et al., \emph{Cell} 2022. Predicted: \texttt{simulate(do=...)} on the fitted network of the PC graph from causal discovery.}
+\source{K562: Replogle et al., \emph{Cell} 2022. Predicted: \texttt{simulate(do=...)} on the PC graph, fitted as a linear Gaussian network (notebook 05, section 3).}
 
 \note{
   \begin{itemize}
     \item The same PC graph as in Validating the Graph, where 40\% of its
           predictions of which genes respond were right. Fitted, it also
           predicts how much.
+    \item Fitting genes works as counting did, with a regression in place of
+          a table: each gene is a linear regression on its parents plus
+          Gaussian noise (a linear Gaussian network, fitted on the 10,691
+          control cells; notebook 05, section 3).
     \item The fitted gene network makes quantitative predictions: set a gene
           to its level in the knockdown cells with \texttt{simulate(do=...)}
           and read off every other gene. The knockdown cells check them.
@@ -217,9 +185,10 @@ Education 13: simulated 0.403, real 0.420
           RPL31, which are not descendants of RPS12 in the learned graph,
           and overshoots the other four (also reflecting linear extrapolation
           on zero-bounded log-counts under a large $-2.9$ knockdown).
-    \item Cell cycle (right): the model predicts drops that do not happen
-          (NUF2: $-0.18$ predicted, $-0.02$ observed on log scale). PC turned
-          the hidden phase's correlations into arrows, and the fitted model
+    \item Overlay 2. Cell cycle (right): the model predicts drops that do
+          not happen (NUF2: $-0.18$ predicted, $-0.02$ observed on log scale).
+          PC oriented TPX2 $\to$ NUF2 from its tests, forced by its rules: the
+          hidden phase's correlations became arrows, and the fitted model
           inherits them. RPS19, a sink in the learned DAG, is predicted to
           affect nothing, yet its knockdown lowers every ribosomal gene---all
           five small-subunit genes mutually lower one another, a cyclic
@@ -241,7 +210,7 @@ Education 13: simulated 0.403, real 0.420
 \centering
 \handson{05\_fitting\_and\_simulating.ipynb}{
   \item Now (\S1): count the census tables
-  \item Now (\S5--6): simulate the census; find the missing arrow
+  \item Now (\S5--6): simulate the census; refit with Sex $\to$ Education
   \item At home (\S2--4): priors, gene regressions, EM
   \item At home (\S7--8): simulate with do; predict knockdowns
 }
@@ -251,12 +220,14 @@ Education 13: simulated 0.403, real 0.420
     \item Live (about 8 minutes). Counting by hand with pandas: 2,359 of
           the 12,198 people aged 30--44 have education 13, 0.193, the table
           entry. A million simulated people: 0.163 of high-school graduates
-          earn over \$50K, as in the census; at levels 15--16 the model falls
-          short, and Sex $\to$ Education closes the gap.
+          earn over \$50K, as in the census; at levels 13, 15 and 16 the
+          model falls short, and Sex $\to$ Education closes the gap (largest
+          gap 0.067 at level 15, then 0.010 at level 14).
     \item At home: sparse cells and priors (BDeu with equivalent sample size
           500 gives the one-person cell 0.109 and the effect 0.046; 5,000
-          gives 0.368 and 0.035); the gene network as regressions; EM finds
-          the same hidden phase from every start (r = 0.49); simulating with
+          gives 0.368 and 0.035); the gene network as regressions; EM learns
+          a two-state hidden factor consistent with the phase, the same from
+          every start; simulating with
           \texttt{do}, 0.160 vs.\ 0.394; and the knockdown predictions:
           RPS19 has no children in the learned graph, so the fitted model
           predicts no change, yet every ribosomal gene drops.
