@@ -25,6 +25,12 @@ tests and missing values, which crashed notebook 03 once `adult` had missing val
 The workshop code now runs on `b5a2c5b0`. The workarounds for 33, 35, 36 and 38 were
 removed, and the census code handles `adult`'s missing values (29).
 
+**Moved to `dev` (2026-12-18).** `notebooks/requirements.txt` now installs the `dev`
+branch instead of the pin `b5a2c5b0`; on 2026-12-18 that was `2d97196e`, which adds
+#3777 (front-door validation) and #3786 (FCI, item 19). Every notebook, appendix
+notebook and slide snippet was re-run on it: no failures, and the stored outputs are
+unchanged apart from the version line. The statuses below still hold.
+
 **Relevance review (2026-12-11).** Every item was checked against the current
 material: the deck (`sections/`, and the backup slides now in
 `appendix/backup_slides.tex`), the six workshop notebooks and the appendix
@@ -62,7 +68,7 @@ old numbers map as 01, 02 -> 01; 03, 04 -> 02; 05, 06 -> 03; 07 -> 04; 08 -> 05;
 | 4 | `Adjustment(variant="all")` is not all sets; ignores extra exposures | inconsistency | yes | **fixed** (#3663, #3776) | none needed | no: fixed |
 | 5 | `sachs_mixed` indicator columns are `category` dtype | rough edge | yes | yes, now documented (#3776) | `.astype(int)`, now the documented usage | no: documented |
 | 6 | `causalbench_k562` loader not released | release | missing | present | `data/k562_genes.csv` extract (19 genes) | release check only |
-| 7 | No sensitivity analysis | missing feature |  |  | by hand: E-value, Cinelli-Hazlett (nb 06 §12-13) | **yes**: `10_estimation…`, nb 06 §12-13 |
+| 7 | No sensitivity analysis | missing feature |  |  | by hand: E-values in appendix 02 and 06 | appendix only: the slides and nb 06 §12-13 were removed (2026-12-18) |
 | 8 | No interventional causal discovery | missing feature |  |  | JCI via `ExpertKnowledge` tiers (nb 04 §4) | **yes**: `7_causal…`, nb 04 §4 |
 | 9 | No Hillstrom dataset | missing dataset |  |  | `data/hillstrom.csv` (licence unconfirmed) | **yes**: licence |
 | 10 | `DAG.from_dagitty` mis-parses three-member groups | bug, wrong result | yes | **fixed** (#3774) | not used in the workshop | no: fixed, unused |
@@ -74,7 +80,7 @@ old numbers map as 01, 02 -> 01; 03, 04 -> 02; 05, 06 -> 03; 07 -> 04; 08 -> 05;
 | 16 | `ExpertKnowledge` docstring uses the old API | docs | yes | fixed | none needed | no: fixed |
 | 17 | `Adjustment` on ADMGs: crashes (1.1.2), wrong sets (dev) | bug, wrong result | crash | **fixed** (#3663) | DAG with `latents=` (still fine) | no: fixed |
 | 18 | `Adjustment` on PDAGs: crashes (1.1.2), wrong sets (dev) | bug, wrong result | crash | **fixed** (#3663) | not used | no: fixed |
-| 19 | Latent-variable discovery: FCI and a `PAG` class | new algorithm | missing | **added** (#3786, `2d97196e`, 2026-12-16) | notebook 04 §6 runs FCI only if installed (the pin `b5a2c5b0` predates it) | notebook only: the FCI slide was cut |
+| 19 | Latent-variable discovery: FCI and a `PAG` class | new algorithm | missing | **added** (#3786, `2d97196e`, 2026-12-16) | notebook 04 §6 runs FCI (requirements.txt installs `dev`; the import is guarded for releases) | notebook only: the FCI slide was cut |
 | 20 | Identification from CPDAGs, MAGs, PAGs (generalized adjustment) | new algorithm | missing | **mostly done** (#3663; PAGs wait on 19) | none needed | appendix slide only (PAGs) |
 | 21 | ID algorithm (do-calculus) not released | new algorithm | missing | present | front door only (1.1.2) | **yes**: ID slide, nb 06 §7 |
 | 22 | Efficient adjustment set (`variant="minimal_variance"`) | new algorithm | missing | missing | none needed | no: one valid set now |
@@ -335,9 +341,11 @@ notebooks can use `load_dataset("causalbench_k562")` instead.
 
 ### 7. No sensitivity analysis for unobserved confounding
 
-**Relevance (2026-12-11): still relevant.** `10_estimation_sensitivity.tex` and
-notebook 06 §12 (E-value) and §13 (robustness value, benchmarks) compute it by hand,
-as do appendix 02 and 06 (E-values).
+**Relevance (2026-12-18): appendix only.** The two sensitivity slides
+(`10_estimation_sensitivity.tex`, now in `cut_for_length.tex`) and notebook 06 §12
+(E-value) and §13 (robustness value, benchmarks) were removed at the user's request.
+Appendix 02 and 06 still compute E-values by hand. (2026-12-11: still relevant; the
+deck and notebook 06 computed it by hand.)
 
 Nothing in pgmpy answers "how strong would a hidden confounder have to be?" The
 workshop implements it by hand:
@@ -696,9 +704,10 @@ significance_level=0.01).fit(kd_pair).causal_graph_` is a `PAG` with
 `TPX2 <-> NUF2`, `silence_TPX2 o-> TPX2` and `silence_NUF2 o-> NUF2` (with or
 without the knockdowns in a first tier), the answer notebook 04 used to describe
 as "what FCI would return". Edge marks come from `pag.edges(data=True)`, one mark
-per end node. The workshop pin `b5a2c5b0` (2026-12-11) predates FCI, so notebook
-04 §6 imports it inside `try`/`except ImportError` and prints a note otherwise;
-moving the pin to `2d97196e` or later would need a re-run of every notebook.
+per end node. Since 2026-12-18 `notebooks/requirements.txt` installs pgmpy from the
+`dev` branch (then at `2d97196e`) instead of the pin `b5a2c5b0`, and every notebook
+was re-run on it. Notebook 04 §6 still imports FCI inside `try`/`except ImportError`
+and prints a note otherwise, for a released pgmpy.
 
 **Relevance (2026-12-18): notebook only.** The slide "FCI: Discovery That Allows
 Hidden Causes" was cut with the other latent-variable slides (2026-12-17); the deck
@@ -1110,6 +1119,15 @@ Optionally, have `simulate` draw in a canonical order.
 
 **Test.** Run PC on the same data in two subprocesses with different
 `PYTHONHASHSEED` values: `list(causal_graph_.edges())` should be identical.
+
+**Also seen (2026-12-18, dev `2d97196e`).** A model built from a fixed edge list
+shows a milder form. The kidney-stone network of the slide "In pgmpy, Each Table Is
+a TabularCPD" (`3_causal_graphs.tex`) gives the same drawn values for hash seeds 1,
+2 and 3, but `simulate` returns the columns as `treatment, success, size`,
+`treatment, size, success` or `size, success, treatment`. The slide "A Causal Graph
+Is a Simulator" selects the columns by name before printing. A canonical column
+order (topological, or the order the nodes were added) would make printed
+simulations repeat.
 
 ---
 
@@ -1530,7 +1548,7 @@ in anywhere. Fixed or documented so far: 1-5, 10, 15-18, 29, 33, 35-39.
 | 2 | Generalized adjustment, amenability (20); fixes 1, 17, 18 | step 1 for PAGs | **done on dev for DAG/PDAG/ADMG/MAG (2026-12-11)**; PAGs follow step 1 |
 | 3 | FCI (rest of 19) and PAG metrics | step 1 | **FCI done on dev (#3786, 2026-12-16)**; PAG metrics not checked; notebook 04 §6 runs FCI when installed (the slide was cut) |
 | 4 | Discovery API: `scoring` parameter (13), PDAG/PAG scoring for the other metrics (11), node mismatch (12), conditional tests in `CorrelationScore` (14), JCI wrapper (8), conflict reporting in PC (27), expert knowledge in GES (42). **Done on dev (2026-12-11):** Sachs expert knowledge (15), CPDAGs in the default metric (11), the F1 class in `CorrelationScore` (14) | steps 1, 3 for PAGs | validation slides; the pipeline slide (appendix); interventional discovery; the TPX2/NUF2 slide |
-| 5 | Front-door estimator (23), sensitivity analysis (7), IPW estimator (41) | none | notebook 06 §12-13 without hand-written code (7); §9 without hand-written IPW (41); 23 is not needed: the material never estimates the front door |
+| 5 | Front-door estimator (23), sensitivity analysis (7), IPW estimator (41) | none | appendix 02 and 06 E-values without hand-written code (7); §9 without hand-written IPW (41); 23 is not needed: the material never estimates the front door |
 | 6 | ID return shape and IDC (21), efficient adjustment (22), instruments (24) | step 2 for a shared result type | the ID slide (21); 22 and 24 are not needed by the workshop |
 | 7 | Constructor shims (25) | none | needed for the release, not for the material |
 

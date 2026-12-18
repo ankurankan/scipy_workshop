@@ -479,7 +479,7 @@ CELLS = [
         have detected it with 90% probability. The data are not too few; they come
         from the wrong design.
 
-        ## 5. Take-home
+        ## 5. Summary
 
         * **The toss is randomized**, so its effect is identified with an empty
           adjustment set: toss winners won 51.6% of the matches with an outright

@@ -452,7 +452,7 @@ CELLS = [
     """),
 
     md("""
-        ## 5. Take-home
+        ## 5. Summary
 
         - **The naive comparison answered a different question.** The smokers did die
           less often (23.9% against 31.4%), because they were younger. That is seeing;

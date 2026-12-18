@@ -441,7 +441,7 @@ CELLS = [
         departments with low admission rates. Why they did is a question about the arrow
         Gender → Department, which these data do not explain.
 
-        ## Take-home
+        ## Summary
 
         * The same reversal as in the Whickham survey calls for a different reading.
           There, age is a confounder and the within-age table answers the causal

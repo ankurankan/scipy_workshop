@@ -301,7 +301,7 @@
                    wf#1/.style={wfon,very thick}}\fi
     \node[wf1] (w1) {\textbf{1. Causal model}\\[1pt]graph, then parameters};
     \node[wf2,right=of w1] (w2) {\textbf{2. Identification}\\[1pt]can the data answer it?};
-    \node[wf3,right=of w2] (w3) {\textbf{3. Estimation}\\[1pt]a number, and how robust};
+    \node[wf3,right=of w2] (w3) {\textbf{3. Estimation}\\[1pt]the number, from data};
     \draw[->,very thick,black!30] (w1) -- (w2);
     \draw[->,very thick,black!30] (w2) -- (w3);
   \end{tikzpicture}}
@@ -328,8 +328,9 @@
     % 2026-12-18 (second timing round, 180-minute slot): rows follow the speaker-script
     % estimate at 130 words a minute after Examples 4-5 and six lecture frames were cut
     % (speaker_script.md, spoken + hands-on: Section 1 with the opening 18 min, Section 2
-    % 23, Part 1 64, Part 2 42, wrap-up 8; 170 in all with the break), rounded up to
-    % 5 minutes. The section files' header comments use the same times.
+    % 23, Part 1 64, Part 2 38 since the sensitivity slides were removed, wrap-up 8; 166
+    % in all with the break), rounded up to 5 minutes. The section files' header comments
+    % use the same times.
     \foreach \a/\b/\l/\s [count=\i] in {0/20/{When Prediction Misleads}/1,
                                         20/45/{Answering ``What If?'' with Causal Graphs}/2,
                                         45/110/{Part 1: Building the Causal Model}/3,

@@ -15,7 +15,8 @@ plot(...) cells; the notebook ends with a summary.
 TPX2 Lower NUF2?" without its code, so section 0 carries that code as a plain cell; the
 slide "Expert Knowledge Narrows the Search" was cut, and sections 3-4 stay as at-home
 material. FCI is on pgmpy's development branch since
-2026-12-16 (after the pinned commit), so section 6 runs it only when it is installed.
+2026-12-16, which requirements.txt now installs; section 6 still guards the import, so
+a released pgmpy (no FCI yet) prints a note instead.
 """
 from _cells import code, md, plot, slide, worked
 
@@ -584,9 +585,9 @@ CELLS = [
         does not: it returns a partial ancestral graph (PAG) whose edge ends say
         what the data can tell, an arrowhead (`>`), a tail, or a circle (`o`,
         undecided). `TPX2 <-> NUF2` reads "a hidden common cause, and neither
-        causes the other". pgmpy's development branch has `FCI` since 2026-12-16,
-        after the version pinned for this workshop; with an older pgmpy the cell
-        below says so and does nothing.
+        causes the other". pgmpy has `FCI` on its development branch since
+        2026-12-16 (the version this workshop installs), not yet in a release;
+        with an older pgmpy the cell below says so and does nothing.
     """),
     code('''
         try:

@@ -1,20 +1,21 @@
 # Packages for the workshop notebooks. Install: pip install -r notebooks/requirements.txt
-# The notebooks use pgmpy's development branch, pinned below to commit b5a2c5b0
-# (2026-12-11). Once the next release is out, replace that line with
-# pgmpy>=<that version>.
-# Tested on 2026-12-18:
-# - A fresh install of this file (Python 3.14.2: pgmpy b5a2c5b0, pandas 3.1.2,
-#   statsmodels 0.15.0, numpy 2.5.5, scikit-learn 1.10.0, matplotlib 3.11.2) runs
-#   every cell of all six notebooks. Notebook 06's boosted estimates differ from the
-#   stored outputs in the third decimal (scikit-learn version), and notebook 04,
-#   section 6, skips FCI (added to pgmpy dev after b5a2c5b0).
+# The notebooks use pgmpy's development branch: the line below installs the latest
+# commit of `dev` from GitHub, so it moves when new work is merged. Once the next
+# release is out, replace that line with pgmpy>=<that version>.
+# Tested on 2026-12-18 with dev at 2d97196e (FCI, #3786):
+# - A fresh install of this file (Python 3.14.2: pandas 3.1.2, statsmodels 0.15.0,
+#   numpy 2.5.5, scikit-learn 1.10.0, matplotlib 3.11.2, scipy 1.18.1) runs every
+#   cell of all six notebooks and of the nine appendix notebooks. Notebook 06's
+#   boosted estimates differ from the stored outputs in the third decimal
+#   (scikit-learn version).
 # - The stored outputs and the slides come from Python 3.14.2 with pandas 3.0.0,
-#   statsmodels 0.14.6, numpy 2.4.1, scikit-learn 1.8.0 and matplotlib 3.10.8, on
-#   pgmpy b5a2c5b0 plus the FCI commits.
-# The review of 2026-12-17 also ran all notebooks on b5a2c5b0 with Python 3.10.
+#   statsmodels 0.14.6, numpy 2.4.1, scikit-learn 1.8.0, matplotlib 3.10.8 and
+#   scipy 1.17.0.
+# The review of 2026-12-17 also ran all notebooks with Python 3.10, on an earlier dev
+# commit (b5a2c5b0).
 # pandas 3 needs Python 3.11 or newer; on 3.10 pip installs pandas 2.
 # nbformat is needed only to rebuild the notebooks (notebooks/build_notebooks.py).
-pgmpy @ git+https://github.com/pgmpy/pgmpy.git@b5a2c5b0
+pgmpy @ git+https://github.com/pgmpy/pgmpy.git@dev
 numpy
 pandas
 scipy

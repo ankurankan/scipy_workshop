@@ -296,8 +296,8 @@ CELLS = [
     md("""
         ## 5. The learned model is a simulator
 
-        `simulate` runs the tables in causal order, parents first, exactly what the
-        hand-written simulator of notebook 02 did, but with learned tables.
+        `simulate` runs the tables in causal order, parents first, as it did for the
+        kidney-stone model of notebook 02, but now with learned tables.
     """),
     slide("8_", "The Learned Model Is a Simulator"),
     md("""

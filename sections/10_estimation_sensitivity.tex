@@ -1,5 +1,6 @@
-% 10_estimation_sensitivity.tex -- Part 2: Inference, estimation and sensitivity (block 2:25-2:50)
-% Included from main.tex via \input.
+% 10_estimation_sensitivity.tex -- Part 2: Inference, estimation (block 2:25-2:50)
+% Included from main.tex via \input. The sensitivity analysis (subsection Sensitivity,
+% two frames) was removed on 2026-12-18 at the user's request (cut_for_length.tex).
 
 \subsection{Estimation}
 
@@ -22,11 +23,11 @@
   \draw[->,thick,mblue!70,visible on=<3->] ([yshift=-0.7cm,xshift=0.5cm]b.south) -- (b.south);
   % a caption for the whole formula, under both labels
   \node[lab,text=mred,visible on=<4->] at ([yshift=-1.65cm]$(l.south west)!0.5!(b.south east)$)
-    {and if the graph misses a hidden common cause?};
+    {biased if the graph misses a hidden common cause};
 \end{tikzpicture}
 
 \vspace{1.2em}
-\visible<5->{\takeaway{Estimate the formula from data, then ask how robust the number is}}
+\visible<5->{\takeaway{Estimate the formula from data; the number is only as good as the graph}}
 
 \note{
   \begin{itemize}
@@ -40,8 +41,7 @@
           $z$ in the population.
     \item Overlay 4, the caption under the whole formula: it is only as good
           as the graph. If the graph misses a hidden common cause, $z$ no
-          longer shuts every back door and the number is biased. The second
-          half of this section asks how strong such a cause would have to be.
+          longer shuts every back door and the number is biased.
   \end{itemize}
 }
 \end{frame}
@@ -101,8 +101,7 @@
           from double ML (notebook 06). (Double ML
           supports valid confidence intervals in theory; pgmpy's estimator
           returns the point estimate only.)
-    \item Both fail if the graph misses a hidden common cause: that is where
-          sensitivity analysis comes in, at the end of this section.
+    \item Both fail if the graph misses a hidden common cause.
   \end{itemize}
 }
 \end{frame}
@@ -253,110 +252,12 @@ P(Income = 1 | do(Education = 13)) = 0.394
 }
 \end{frame}
 
-\subsection{Sensitivity}
-
-% Cinelli & Hazlett (2020) on the known-answer test (marketing, recency hidden):
-% figs/out/17_sensitivity_contours_{1,2}.pdf
-\begin{frame}{How Strong Would a Hidden Cause Have to Be?}
-\begin{columns}[c]
-\begin{column}{0.53\textwidth}
-  \centering
-  \only<1>{\includegraphics[width=\linewidth,height=5.35cm,keepaspectratio]{figs/out/17_sensitivity_contours_1.pdf}}%
-  \only<2->{\includegraphics[width=\linewidth,height=5.35cm,keepaspectratio]{figs/out/17_sensitivity_contours_2.pdf}}
-\end{column}
-\begin{column}{0.44\textwidth}
-  \begin{itemize}
-    \item Hidden $U$: partial $R^2$ with $X$, $Y$
-    \item Contours: estimate given $U$
-    \item RV: equal $R^2$ that erases it
-    \item<2-> Recency hidden: RV $= 0.09$
-  \end{itemize}
-\end{column}
-\end{columns}
-
-\vspace{0.3em}
-\visible<3->{\takeaway{Sensitivity analysis turns ``there may be confounding'' into a concrete threshold}}
-\source{C. Cinelli and C. Hazlett, \emph{Making sense of sensitivity}, JRSS-B 82(1):39--67, 2020. Data: Hillstrom email experiment, targeted subsample.}
-
-\note{
-  \begin{itemize}
-    \item Every estimate so far rests on the graph. What if a common cause
-          is missing from it? Fisher asked this of smoking and lung cancer;
-          Cornfield (1959) answered by asking how strong the hidden cause
-          would have to be (notebook 06, section 12).
-    \item Cinelli and Hazlett (2020) ask that question for linear
-          regression. A hidden cause $U$ is summarized by two partial $R^2$
-          values: the share of the treatment's residual variance it explains,
-          $R^2_{X \sim U \mid Z}$ (horizontal axis), and the share of the
-          outcome's, $R^2_{Y \sim U \mid X, Z}$ (vertical axis).
-    \item Each contour is the estimate adjusted for such a $U$, in the
-          direction that shrinks it; the dashed red curve is where it reaches
-          zero. The \emph{robustness value} (RV) is the point on that curve
-          where the two strengths are equal. A hidden cause weaker than the RV
-          on both axes cannot erase the estimate; a lopsided one can, with
-          less than the RV on one axis and more on the other.
-    \item Overlay 2, a test where we know the answer: hide \texttt{recency}
-          in the targeted campaign. Without it the estimate is 0.084, 39\%
-          above the experiment's 0.061; RV = 0.09. Benchmark: a hidden cause
-          as strong as \texttt{log\_history} (blue diamond) gives 0.043; the
-          actual recency (green dot) gives 0.060. The benchmarks bracket the
-          truth.
-    \item Caveats: this is the linear-regression version, for the point
-          estimate, assuming the worst direction of bias.
-  \end{itemize}
-}
-\end{frame}
-
-% the income estimate against the benchmark of the linear age term:
-% figs/out/21_income_sensitivity.pdf (numbers: notebook 06, section 13)
-\begin{frame}{Erasing the Education Effect Takes a Cause Far Stronger Than Age}
-\begin{columns}[c]
-\begin{column}{0.53\textwidth}
-  \centering
-  \only<1>{\includegraphics[width=\linewidth,height=5.35cm,keepaspectratio]{figs/out/21_income_sensitivity_1.pdf}}%
-  \only<2->{\includegraphics[width=\linewidth,height=5.35cm,keepaspectratio]{figs/out/21_income_sensitivity.pdf}}
-\end{column}
-\begin{column}{0.44\textwidth}
-  \begin{itemize}
-    \item Adjusted for \{Age, Sex\}: 0.054
-    \item RV $= 0.30$
-    \item<2-> 1$\times$ linear age term: 0.053
-  \end{itemize}
-\end{column}
-\end{columns}
-
-\vspace{0.3em}
-\visible<3->{\takeaway{Whether ability is that strong is a domain judgment, not a statistical one}}
-\source{C. Cinelli and C. Hazlett, JRSS-B 2020. Data: UCI Adult census extract, 1994 (32,561 people); notebook 06, section 13.}
-
-\note{
-  \begin{itemize}
-    \item Income has no experiment. Adjusted for \{Age, Sex\}, one more
-          education level raises the chance of earning over \$50K by 0.054.
-    \item RV = 0.30: a hidden cause explaining 30\% of the residual variance
-          of both education and income would erase the effect. One weaker
-          than that on both axes cannot; a lopsided one can, e.g.\ 50\% of
-          education's residual variance with 13\% of income's.
-    \item Overlay 2, the benchmark: a hidden cause as strong as the linear
-          age term moves the estimate only from 0.054 to 0.053, because age
-          explains 0.13\% of education's variance. To erase the effect, a
-          hidden cause would have to explain at least 12\% of education's
-          residual variance, about 90 times what age explains.
-    \item Ability and family background predict education far better than
-          age does. Whether they are that strong is a domain judgment, not a
-          statistical one.
-  \end{itemize}
-}
-\end{frame}
-
-% notebook: notebooks/src/06_inference.py, sections 8-13
-\begin{frame}{Hands-On: Estimation and Sensitivity}
+% notebook: notebooks/src/06_inference.py, sections 8-11
+\begin{frame}{Hands-On: Estimation}
 \centering
 \handson{06\_inference.ipynb}{
   \item Now (\S8--10): five estimators vs.\ the experiment; education
-  \item Now (\S13): robustness value and benchmarks for both
   \item At home: the ten-seed check (\S10), the effect per level (\S11)
-  \item At home (\S12): Cornfield's question as an E-value
 }
 
 \note{
@@ -365,14 +266,8 @@ P(Income = 1 | do(Education = 13)) = 0.394
           naive 0.106, regression 0.060, IPW 0.058, g-computation with
           boosting 0.052 (on this subsample), double ML 0.060, fitted network
           0.057 (8 bins; 0.051--0.059 for 4 to 32 bins).
-    \item Hiding recency: estimate 0.084 (0.0845), robustness value 0.09; a
-          hidden cause as strong as past spending gives 0.043, recency's
-          actual strength gives 0.060.
     \item Education (\{Age, Sex\}): 0.054 per level (double ML 0.051, fitted
-          network 0.048), robustness value 0.30; observed covariates explain
-          under 1\% of education.
-    \item Run the collapsed plotting cells too: section 13's income plot
-          reuses the plotting function defined in the marketing plot's cell.
+          network 0.048).
   \end{itemize}
 }
 \end{frame}

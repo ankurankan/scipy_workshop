@@ -438,7 +438,7 @@ CELLS = [
     """),
 
     md("""
-        ## Take-home
+        ## Summary
 
         * The low-weight comparison (RR 0.80) is no evidence that smoking protects
           small babies. Low birth weight is a common effect (a **collider**) of

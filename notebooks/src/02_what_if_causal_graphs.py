@@ -1,8 +1,9 @@
 """Notebook 02 (sections 3_ and 4_, Answering "What If?" with Causal Graphs).
 
 In the order of the slides: the claim of the Berkeley graph (Example 2); the
-kidney-stone tables written into pgmpy, the tables as a simulator (from the slide),
-seeing versus doing (from the slide), graph surgery with pgmpy (answering Example 1);
+kidney-stone tables written into pgmpy (from the slide), the model as a simulator with
+`simulate` (from the slide), seeing versus doing (from the slide), graph surgery with
+pgmpy (answering Example 1);
 why adjusting for stone size was right (a fork / back door) and restricting to small
 babies wrong (Example 3: a collider, simulated and in 1991 births); one rule
 (d-separation) on the three graphs. Sections 9-10 are at-home material since their
@@ -12,6 +13,9 @@ not shut the back door in hormone therapy (Example 4: NHANES vs. WHI RCT), and t
 direction of an arrow (Example 5).
 2026-12-17: paper details, session markers and the take-home removed; plotting code in
 plot(...) cells; the notebook ends with a summary.
+2026-12-18: the simulator slides use pgmpy's `simulate` instead of a numpy program; the
+model of section 2 is the code of the slide "In pgmpy, Each Table Is a TabularCPD", and
+sections 3-5 (do-queries, the randomized trial) run on it.
 """
 from _cells import code, md, plot, slide, worked
 
@@ -19,8 +23,8 @@ TITLE = 'Answering "What If?" with Causal Graphs'
 ABOUT = """
 A causal graph is a model of how the data were generated. In the order of the slides,
 this notebook lists the claim of the Berkeley graph (Example 2), gives each arrow of the
-kidney-stone graph its strength with one table per node, runs the tables as a program,
-and intervenes, in the program and with pgmpy's do-operator, answering Example 1. Then
+kidney-stone graph its strength with one table per node, runs the model as a simulator,
+and intervenes, in the simulation and with pgmpy's do-operator, answering Example 1. Then
 it shows why adjusting for stone size was right and restricting to small babies wrong
 (a back door and a collider), and applies one rule ($d$-separation) to the three
 graphs. Two at-home sections, not on the slides, end with what observational data
@@ -90,24 +94,16 @@ CELLS = [
         Stone size $\\rightarrow$ Success, Treatment $\\rightarrow$ Success), from the
         700 patients of Example 1 (notebook 01, section 1):
         for example 263 of the 343 large-stone patients got open surgery `A`, so
-        $P(T{=}A \\mid \\text{large}) = .767$. Here we write them into pgmpy by hand;
-        notebook 05 learns tables like these from data (the census network).
+        $P(T{=}A \\mid \\text{large}) = .767$. Here we write them into pgmpy by hand,
+        one `TabularCPD` per node (the code of the slide): the variable, its number of
+        states, the probabilities, then its parents (`evidence`) and their numbers of
+        states. Each column is one state of the parents and sums to 1; for success the
+        columns are (small, A), (small, B), (large, A), (large, B). Notebook 05 learns
+        tables like these from data (the census network).
     """),
+    slide("3_", "In pgmpy, Each Table Is a TabularCPD"),
+    md("pgmpy prints each table with its states named:"),
     code('''
-        sizes = {"size": ["small", "large"]}
-        p_size = TabularCPD("size", 2, [[0.510], [0.490]], state_names=sizes)
-        p_treat = TabularCPD("treatment", 2, [[0.244, 0.767],    # A (open surgery)
-                                              [0.756, 0.233]],   # B (small puncture)
-                             evidence=["size"], evidence_card=[2],
-                             state_names={"treatment": ["A", "B"], **sizes})
-        p_succ = TabularCPD("success", 2, [[0.069, 0.133, 0.270, 0.312],   # success = 0
-                                           [0.931, 0.867, 0.730, 0.688]],  # success = 1
-                            evidence=["size", "treatment"], evidence_card=[2, 2],
-                            state_names={"success": [0, 1], "treatment": ["A", "B"], **sizes})
-
-        kidney = DiscreteBayesianNetwork(
-            [("size", "treatment"), ("size", "success"), ("treatment", "success")])
-        kidney.add_cpds(p_size, p_treat, p_succ)
         for node in ["size", "treatment", "success"]:
             print(kidney.get_cpds(node).to_dataframe(), end="\\n\\n")
     '''),
@@ -133,15 +129,16 @@ CELLS = [
     md("""
         ## 3. A causal graph is a simulator
 
-        The graph with its tables is a recipe: one line per node, parents first, with
-        the probabilities of the tables above. The formula for `ok` reproduces the
-        four success rates of the last table. The code is the slide's:
+        The graph with its tables is a recipe. `simulate` runs it one node at a time,
+        parents first: a stone size from $P(Z)$, a treatment from $P(T \\mid Z)$ for
+        that size, a success from $P(R \\mid Z, T)$. A million simulated patients
+        (the code of the slide):
     """),
     slide("3_", "A Causal Graph Is a Simulator"),
     md("""
         Simpson's paradox comes back: open surgery (A) succeeds less often overall
         (0.78 vs 0.83), although it beats puncture (B) for both small and large
-        stones. Nothing in the code is paradoxical: open surgery got mostly large
+        stones. Nothing in the model is paradoxical: open surgery got mostly large
         stones.
     """),
 
@@ -149,17 +146,17 @@ CELLS = [
         ## 4. Seeing filters, doing rewrites
 
         *Seeing* keeps the rows of patients who actually received open surgery.
-        *Doing* replaces the treatment line, so everyone gets open surgery, and
-        reruns the rest unchanged (the code on the slide):
+        *Doing* replaces the treatment table, so everyone gets open surgery, and
+        reruns the rest unchanged: `simulate(do=...)` (the code on the slide):
     """),
     slide("3_", "Seeing Filters, Doing Rewrites"),
     worked(
-        """Intervene the other way: everyone gets small puncture (`open_do = False`).
+        """Intervene the other way: everyone gets small puncture (`do={"treatment": "B"}`).
         Which procedure has the higher success rate under intervention, and by how much?""",
         '''
-        open_do = np.full(n, False)  # do(T = B)
-        ok_do = coin(p_ok[large*1, open_do*1])
-        print(f"doing:  {ok_do.mean():.2f}")
+        all_B = kidney.simulate(1_000_000, rng=0, do={"treatment": "B"},
+                                show_progress=False)
+        print(f"doing:  {(all_B.success == 1).mean():.2f}")
         ''',
         """$P(R \\mid do(B)) \\approx 0.78$ against $P(R \\mid do(A)) \\approx 0.83$:
         open surgery beats puncture by about 5 points, roughly a mirror flip of seeing
@@ -172,7 +169,7 @@ CELLS = [
         Assigning treatment ourselves cuts every arrow into it; stone sizes and
         clinical response stay as they were. `DAG.do` performs the surgery on the
         graph, and `CausalInference` answers do-queries from the tables of section 2
-        (run sections 2-3 first):
+        (run section 2 first):
     """),
     code('''
         print("observed:     ", sorted(kidney.edges()))
@@ -200,6 +197,7 @@ CELLS = [
         factorization: drop the table for treatment and average
         $P(R{=}1 \\mid Z, T{=}t)$ over $P(Z)$ for `t = "A"` and `t = "B"`.""",
         '''
+        p_size, p_succ = kidney.get_cpds("size"), kidney.get_cpds("success")
         for t in ["A", "B"]:
             by_hand = sum(p_size.get_value(size=z) * p_succ.get_value(success=1, size=z, treatment=t)
                           for z in ["small", "large"])
@@ -210,16 +208,20 @@ CELLS = [
         0.78 of section 4, without Monte Carlo noise."""),
     md("""
         A randomized trial does the same surgery with a coin: the coin becomes the
-        only parent of treatment.
+        only parent of treatment. In `simulate`, `virtual_intervention` replaces a
+        node's table with a given one.
     """),
     worked(
         """Make treatment ignore stone size (a fair coin assigns A vs B)
         and rerun the simulator. Does open surgery still look worse overall?""",
         '''
-        open_rct = coin(0.5)  # a fair coin decides, whatever the stone size
-        ok_rct = coin(p_ok[large*1, open_rct*1])
-        print(f"open (A):     {ok_rct[open_rct].mean():.2f}")
-        print(f"puncture (B): {ok_rct[~open_rct].mean():.2f}")
+        coin = TabularCPD("treatment", 2, [[0.5], [0.5]],  # whatever the stone size
+                          state_names={"treatment": ["A", "B"]})
+        rct = kidney.simulate(1_000_000, rng=0, virtual_intervention=[coin],
+                              show_progress=False)
+        ok_rct, got_A_rct = rct.success == 1, rct.treatment == "A"
+        print(f"open (A):     {ok_rct[got_A_rct].mean():.2f}")
+        print(f"puncture (B): {ok_rct[~got_A_rct].mean():.2f}")
         ''',
         """Now open surgery wins (0.83 vs 0.78), matching the do-queries above.
         Randomization cuts the arrow from stone size to treatment so both arms receive
@@ -389,9 +391,7 @@ CELLS = [
         enough to compare directions, not decimals.) Conditioning on noisy proxies
         of unmeasured health-seeking behavior weakens
         the back door, but cannot shut it. Notebook 06, section 7, draws such a
-        hidden common cause as a bidirected edge $\\leftrightarrow$; how strong one
-        would have to be to overturn an estimate is the sensitivity analysis of
-        notebook 06, section 13."""),
+        hidden common cause as a bidirected edge $\\leftrightarrow$."""),
     plot('''
         # Plot: the four estimates with their 95% CIs, against no effect (1.0)
         fig, ax = plt.subplots(figsize=(6.2, 2.5))

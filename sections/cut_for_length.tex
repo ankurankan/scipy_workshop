@@ -3712,3 +3712,101 @@ P(NUF2 | CDK1, TPX2) = N(0.09*CDK1 + 0.152*TPX2 + 0.122; 0.428)
   \end{itemize}
 }
 \end{frame}
+
+% ---------------------------------------------------------------------------
+% CUT 2026-12-18 (sensitivity analysis removed at the user's request) from sections/10_estimation_sensitivity.tex: How Strong Would a Hidden Cause Have to Be?
+% Cinelli & Hazlett (2020) on the known-answer test (marketing, recency hidden):
+% figs/out/17_sensitivity_contours_{1,2}.pdf
+\begin{frame}{How Strong Would a Hidden Cause Have to Be?}
+\begin{columns}[c]
+\begin{column}{0.53\textwidth}
+  \centering
+  \only<1>{\includegraphics[width=\linewidth,height=5.35cm,keepaspectratio]{figs/out/17_sensitivity_contours_1.pdf}}%
+  \only<2->{\includegraphics[width=\linewidth,height=5.35cm,keepaspectratio]{figs/out/17_sensitivity_contours_2.pdf}}
+\end{column}
+\begin{column}{0.44\textwidth}
+  \begin{itemize}
+    \item Hidden $U$: partial $R^2$ with $X$, $Y$
+    \item Contours: estimate given $U$
+    \item RV: equal $R^2$ that erases it
+    \item<2-> Recency hidden: RV $= 0.09$
+  \end{itemize}
+\end{column}
+\end{columns}
+
+\vspace{0.3em}
+\visible<3->{\takeaway{Sensitivity analysis turns ``there may be confounding'' into a concrete threshold}}
+\source{C. Cinelli and C. Hazlett, \emph{Making sense of sensitivity}, JRSS-B 82(1):39--67, 2020. Data: Hillstrom email experiment, targeted subsample.}
+
+\note{
+  \begin{itemize}
+    \item Every estimate so far rests on the graph. What if a common cause
+          is missing from it? Fisher asked this of smoking and lung cancer;
+          Cornfield (1959) answered by asking how strong the hidden cause
+          would have to be (notebook 06, section 12).
+    \item Cinelli and Hazlett (2020) ask that question for linear
+          regression. A hidden cause $U$ is summarized by two partial $R^2$
+          values: the share of the treatment's residual variance it explains,
+          $R^2_{X \sim U \mid Z}$ (horizontal axis), and the share of the
+          outcome's, $R^2_{Y \sim U \mid X, Z}$ (vertical axis).
+    \item Each contour is the estimate adjusted for such a $U$, in the
+          direction that shrinks it; the dashed red curve is where it reaches
+          zero. The \emph{robustness value} (RV) is the point on that curve
+          where the two strengths are equal. A hidden cause weaker than the RV
+          on both axes cannot erase the estimate; a lopsided one can, with
+          less than the RV on one axis and more on the other.
+    \item Overlay 2, a test where we know the answer: hide \texttt{recency}
+          in the targeted campaign. Without it the estimate is 0.084, 39\%
+          above the experiment's 0.061; RV = 0.09. Benchmark: a hidden cause
+          as strong as \texttt{log\_history} (blue diamond) gives 0.043; the
+          actual recency (green dot) gives 0.060. The benchmarks bracket the
+          truth.
+    \item Caveats: this is the linear-regression version, for the point
+          estimate, assuming the worst direction of bias.
+  \end{itemize}
+}
+\end{frame}
+
+% ---------------------------------------------------------------------------
+% CUT 2026-12-18 (sensitivity analysis removed at the user's request) from sections/10_estimation_sensitivity.tex: Erasing the Education Effect Takes a Cause Far Stronger Than Age
+% the income estimate against the benchmark of the linear age term:
+% figs/out/21_income_sensitivity.pdf (numbers: notebook 06, section 13)
+\begin{frame}{Erasing the Education Effect Takes a Cause Far Stronger Than Age}
+\begin{columns}[c]
+\begin{column}{0.53\textwidth}
+  \centering
+  \only<1>{\includegraphics[width=\linewidth,height=5.35cm,keepaspectratio]{figs/out/21_income_sensitivity_1.pdf}}%
+  \only<2->{\includegraphics[width=\linewidth,height=5.35cm,keepaspectratio]{figs/out/21_income_sensitivity.pdf}}
+\end{column}
+\begin{column}{0.44\textwidth}
+  \begin{itemize}
+    \item Adjusted for \{Age, Sex\}: 0.054
+    \item RV $= 0.30$
+    \item<2-> 1$\times$ linear age term: 0.053
+  \end{itemize}
+\end{column}
+\end{columns}
+
+\vspace{0.3em}
+\visible<3->{\takeaway{Whether ability is that strong is a domain judgment, not a statistical one}}
+\source{C. Cinelli and C. Hazlett, JRSS-B 2020. Data: UCI Adult census extract, 1994 (32,561 people); notebook 06, section 13.}
+
+\note{
+  \begin{itemize}
+    \item Income has no experiment. Adjusted for \{Age, Sex\}, one more
+          education level raises the chance of earning over \$50K by 0.054.
+    \item RV = 0.30: a hidden cause explaining 30\% of the residual variance
+          of both education and income would erase the effect. One weaker
+          than that on both axes cannot; a lopsided one can, e.g.\ 50\% of
+          education's residual variance with 13\% of income's.
+    \item Overlay 2, the benchmark: a hidden cause as strong as the linear
+          age term moves the estimate only from 0.054 to 0.053, because age
+          explains 0.13\% of education's variance. To erase the effect, a
+          hidden cause would have to explain at least 12\% of education's
+          residual variance, about 90 times what age explains.
+    \item Ability and family background predict education far better than
+          age does. Whether they are that strong is a domain judgment, not a
+          statistical one.
+  \end{itemize}
+}
+\end{frame}

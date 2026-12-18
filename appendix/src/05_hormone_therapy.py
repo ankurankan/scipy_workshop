@@ -515,7 +515,7 @@ CELLS = [
     """),
 
     md("""
-        ## 7. Take-home
+        ## 7. Summary
 
         - **Users were not like non-users.** Women taking hormones were better
           educated, better off, healthier, and long-term users. Comparing them with

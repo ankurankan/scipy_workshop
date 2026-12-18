@@ -452,7 +452,7 @@ CELLS = [
         (*t* = −3.1), a small effect below the cut that the graph does not explain.
     """),
     md("""
-        ## 5. Take-home
+        ## 5. Summary
 
         - **Seeing is not doing.** In unperturbed cells, a cell without TPX2 has 45%
           less NUF2; knocking TPX2 down changes NUF2 by −2%. The decision "target TPX2

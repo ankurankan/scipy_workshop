@@ -514,7 +514,7 @@ CELLS = [
     """),
 
     md("""
-        ## 5. Take-home
+        ## 5. Summary
 
         * **The pooled score measured the hospital.** When hospitals with
           different pneumonia rates are mixed, the path Site markers ← Hospital →

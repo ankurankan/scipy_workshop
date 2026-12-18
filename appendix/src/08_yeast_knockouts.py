@@ -452,7 +452,7 @@ CELLS = [
         fitted to small fluctuations is extrapolated a long way.
     """),
     md("""
-        ## 6. Take-home
+        ## 6. Summary
 
         - **Good predictors are not good guides to interventions.** Lasso predicts a
           gene with a median cross-validated $R^2$ of 0.70 (a tuning estimate), yet only

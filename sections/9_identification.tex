@@ -3,7 +3,7 @@
 % Why identification is needed (seeing data, doing question), what it is, the
 % adjustment idea on the census (seeing vs. doing for education); with everything observed,
 % adjust for the parents; then the back-door rules, the two datasets, and the hands-on.
-% Hidden causes are assumed away here and bounded by the sensitivity analysis; the slides
+% Hidden causes are assumed away here (the sensitivity analysis was removed on 2026-12-18); the slides
 % on what to do when no adjustment set exists (front door, ID) were cut on 2026-12-17
 % (cut_for_length.tex; notebook 06, section 7). Identification from a learned graph is
 % in appendix/backup_slides.tex. "Income: Good and Bad Controls" was cut on 2026-12-17
@@ -29,7 +29,7 @@
   \begin{scope}[visible on=<2->]
     \node[latvar,minimum width=1.2cm] (Ab) at (0,-1.6) {Ability};
     \draw[latcause] (Ab) -- (E); \draw[latcause] (Ab) -- (I);
-    \node[ann,font=\footnotesize,text=mpurp,anchor=west] at (0.75,-1.6) {not recorded: assumed away, then bounded};
+    \node[ann,font=\footnotesize,text=mpurp,anchor=west] at (0.75,-1.6) {not recorded: assumed away};
   \end{scope}
   \node[cond,visible on=<2->] at (6.2,1.2)
     {\textbf{answerable from what we recorded?}\\[1pt]$\rightarrow$ \textcolor{mblue}{2. identification}};
@@ -60,8 +60,7 @@
     \item Identification checks the first, from the graph alone: can the
           recorded variables answer the question, and by which formula? It
           takes the graph as given. We assume ability away, as the census
-          graph does, and at the end of Part 2 a sensitivity analysis asks
-          how strong it would have to be to change the answer. Estimation handles the second: use
+          graph does. Estimation handles the second: use
           the whole fitted model, or estimate only the terms the formula
           needs.
     \item The running question: how much would income change if we changed
@@ -196,7 +195,7 @@
           different answers, no amount of data can decide between them.
           Identifiable means that cannot happen.
     \item If the answer is no, collecting more of the same data will not help;
-          we need more assumptions, an experiment, or a sensitivity analysis.
+          we need more assumptions or an experiment.
   \end{itemize}
 }
 \end{frame}
@@ -263,8 +262,8 @@
     \item So with everything observed there is nothing left to identify;
           the question is which set to use. The parents are one valid set,
           not the only one: which recorded variables may we use, and which
-          not? (A parent that is never recorded, such as ability: the
-          sensitivity analysis at the end of Part 2.)
+          not? (A parent that is never recorded, such as ability, is assumed
+          away by the census graph.)
   \end{itemize}
 }
 \end{frame}
@@ -468,8 +467,6 @@ print([s.get_role("adjustment") for s in sets])
           placed them after education.
     \item Valid under this graph, which has no node for ability: \{Age,
           Sex\} assumes no hidden common cause of education and income.
-          The sensitivity analysis at the end of Part 2 asks how strong one
-          would have to be to matter.
   \end{itemize}
 }
 \end{frame}

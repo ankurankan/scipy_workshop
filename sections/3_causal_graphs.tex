@@ -4,8 +4,9 @@
 % Opening: Pearl's ladder of causation and the data-generating mechanism; the
 % workshop's scope is rung 2. Subsection Causal Graphs: what a causal
 % graph is (Kidney stones), what its missing arrows claim (Berkeley), one table per node,
-% the tables as a simulator, seeing versus doing, graph surgery (Example 1 confirmed).
-% The code of the seeing-versus-doing slide continues the simulator (listing name=sim).
+% the tables in pgmpy, the model as a simulator, seeing versus doing, graph surgery
+% (Example 1 confirmed). The simulator and seeing-versus-doing code continues the
+% TabularCPD slide (listing name=sim); notebook 02, sections 2-4, runs the same code.
 
 \section{Answering ``What If?'' with Causal Graphs}
 
@@ -319,33 +320,71 @@
     \item Overlay 2: multiplying the tables gives back the whole joint
           distribution (the causal Markov condition): given its parents $\mathsf{Pa}(V_i)$,
           each variable is independent of everything that is not its
-          descendant. Next: the same tables as a program we can run. (In
-          notebook~02 these tables go into pgmpy by hand; in Part~1, pgmpy
+          descendant. Next: the same tables in pgmpy. (In Part~1, pgmpy
           learns tables like these from the census data.)
   \end{itemize}
 }
 \end{frame}
 
-% the graph as a data-generating program; output checked by check_snippets.py
+% the kidney-stone model written into pgmpy; the numbers of the previous slide.
+% Checked by check_snippets.py (namespace sim; it builds the model the next slides run).
+\begin{frame}[fragile]{In pgmpy, Each Table Is a TabularCPD}
+\begin{lstlisting}[name=sim]
+from pgmpy.factors.discrete import TabularCPD
+from pgmpy.models import DiscreteBayesianNetwork
+
+kidney = DiscreteBayesianNetwork(
+    [("size", "treatment"), ("size", "success"), ("treatment", "success")])
+names = {"size": ["small", "large"], "treatment": ["A", "B"], "success": [0, 1]}
+kidney.add_cpds(
+    TabularCPD("size", 2, [[.510], [.490]], state_names=names),
+    TabularCPD("treatment", 2, [[.244, .767], [.756, .233]],
+               evidence=["size"], evidence_card=[2], state_names=names),
+    TabularCPD("success", 2, [[.069, .133, .270, .312], [.931, .867, .730, .688]],
+               evidence=["size", "treatment"], evidence_card=[2, 2], state_names=names))
+\end{lstlisting}
+\vspace{0.4em}
+{\centering\color{black!55}one column per state of the parents: for success, (small, A), (small, B), (large, A), (large, B)\par}
+\vspace{0pt plus 1filll}
+\source{Data: C.\,R. Charig et al., \emph{BMJ} 1986, Tables I--II; as a Simpson's paradox in S.\,A. Julious and M.\,A. Mullee, \emph{BMJ} 1994 ($n = 700$).}
+
+\note{
+  \begin{itemize}
+    \item The graph and the tables of the previous slide, in pgmpy. The
+          graph is its list of arrows. Each table is a \texttt{TabularCPD}:
+          the variable, its number of states, the probabilities, then its
+          parents (\texttt{evidence}) and their numbers of states.
+    \item Each column is one state of the parents and sums to 1. For
+          success the columns are (small, A), (small, B), (large, A),
+          (large, B), so the second row is the .931, .867, .730, .688 of the
+          previous slide.
+    \item \texttt{state\_names} names the states (small and large, A and B,
+          0 and 1), so later code can ask for \texttt{treatment == "A"}.
+    \item In Part~1 nobody types these numbers: pgmpy counts them from the
+          census. Next: run the model.
+  \end{itemize}
+}
+\end{frame}
+
+% the model as a data-generating program; output checked by check_snippets.py
 \begin{frame}[fragile]{A Causal Graph Is a Simulator}
 \vspace{-0.2em}
 \begin{columns}[T]
 \begin{column}{0.63\textwidth}
 \begin{lstlisting}[name=sim]
-import numpy as np
-rng = np.random.default_rng(0)
-n = 1_000_000
-coin = lambda p: rng.random(n) < p  # True w.p. p
-
-# one line per node, parents first
-large = coin(0.490)                          # Z
-open_s = coin(np.where(large, 0.767, 0.244)) # T | Z
-p_ok = np.array([[.867, .931], [.688, .730]])  # B, A
-ok = coin(p_ok[large*1, open_s*1])           # R | Z, T
-print(f"open surgery (A): {ok[open_s].mean():.2f}")
-print(f"puncture (B):     {ok[~open_s].mean():.2f}")
+sim = kidney.simulate(1_000_000, rng=0,
+                      show_progress=False)
+print(sim[["size", "treatment", "success"]].head(3))
+ok = sim.success == 1
+got_A = sim.treatment == "A"
+print(f"open surgery (A): {ok[got_A].mean():.2f}")
+print(f"puncture (B):     {ok[~got_A].mean():.2f}")
 \end{lstlisting}
 \begin{lstlisting}[style=output]
+    size treatment success
+0  large         A       1
+1  small         B       1
+2  small         B       1
 open surgery (A): 0.78
 puncture (B):     0.83
 \end{lstlisting}
@@ -376,20 +415,17 @@ puncture (B):     0.83
 
 \note{
   \begin{itemize}
-    \item The graph with its tables is a recipe: run the mechanisms in
-          causal order, each line reading only its parents. Three lines, one
-          per node, one per table of the previous slide.
-    \item The probabilities are the kidney-stone tables: 49.0\% large stones;
-          76.7\% of large vs.\ 24.4\% of small stones received open surgery A;
-          success .867/.931 (B/A) for small stones and .688/.730 (B/A) for
-          large stones. \texttt{p\_ok} is that success table: rows small and
-          large stones, columns puncture B and open surgery A.
+    \item The graph with its tables is a recipe. \texttt{simulate} runs the
+          tables in causal order, parents first: a stone size from
+          $P(Z)$, then a treatment from $P(T \mid Z)$ for that size, then a
+          success from $P(R \mid Z, T)$. A million simulated patients; the
+          first three are printed.
     \item Run it and Simpson's paradox comes back: open surgery succeeds less
           often overall (78\% vs.\ 83\%) even though it beats puncture for
-          both small and large stones. Nothing in the code is paradoxical: A
+          both small and large stones. Nothing in the model is paradoxical: A
           got mostly large stones.
     \item We come back to this simulator when we intervene: an intervention
-          is a change to one line. In Part~1, pgmpy fits a model like this
+          replaces one table. In Part~1, pgmpy fits a model like this
           one from data (the census) and simulates from it.
   \end{itemize}
 }
@@ -400,13 +436,14 @@ puncture (B):     0.83
 \begin{columns}[T]
 \begin{column}{0.6\textwidth}
 \begin{lstlisting}[name=sim]
-# seeing: keep the rows where T = open surgery
-print(f"seeing: {ok[open_s].mean():.2f}")
+# seeing: keep the rows where treatment = A
+print(f"seeing: {ok[got_A].mean():.2f}")
 
-# doing: replace the line for T, rerun the rest
-open_do = np.full(n, True)  # do(T=A)
-ok_do = coin(p_ok[large*1, open_do*1])
-print(f"doing:  {ok_do.mean():.2f}")
+# doing: replace the treatment table, rerun the rest
+all_A = kidney.simulate(1_000_000, rng=0,
+                        do={"treatment": "A"},
+                        show_progress=False)
+print(f"doing:  {(all_A.success == 1).mean():.2f}")
 \end{lstlisting}
 \begin{lstlisting}[style=output]
 seeing: 0.78
@@ -446,8 +483,9 @@ doing:  0.83
     \item Seeing: ``how did the patients who \emph{got} open surgery do?'' We
           filter the rows. 78\% succeeded.
     \item Doing: ``how would patients do if \emph{everyone} got open
-          surgery?'' We do not filter anything: we rewrite the treatment line
-          and rerun the rest of the program unchanged. 83\% succeed.
+          surgery?'' We do not filter anything: \texttt{do} replaces the
+          treatment table with ``A for everyone'', and the rest of the model
+          runs unchanged. 83\% succeed.
     \item Why they differ: the filter picks a biased case mix. 75\% of the
           patients who actually received open surgery had large stones,
           against 49\% of all patients. Under the intervention the stone-size

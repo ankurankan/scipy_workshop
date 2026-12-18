@@ -407,7 +407,7 @@ CELLS = [
         would still need a mechanism, and a causal graph under which doing equals
         seeing.
 
-        ## 5. Take-home
+        ## 5. Summary
 
         - **A good fit says what we saw, not what happens if we act.** $R^2 = 0.44$
           and $p = 0.025$ describe 11 years. Doing equals seeing only under a graph

@@ -4,26 +4,26 @@ Two hands-on blocks. Identification (sections 1-7): the experiment, the
 adjustment formula on the census records, the parents rule and hidden causes, the
 back-door criterion, adjustment sets for the randomized and the targeted email
 campaign and for education and income, good and bad controls, the front door and
-the ID algorithm. Estimation and sensitivity (sections 8-13): querying a fitted
-network, several estimators with the same adjustment set against the experiment,
-the education effect and its do-curve, Cornfield's question as an E-value, and a
-sensitivity analysis for both.
+the ID algorithm. Estimation (sections 8-11): querying a fitted network, several
+estimators with the same adjustment set against the experiment, and the education
+effect and its do-curve.
 2026-12-17: paper details, session markers and the take-home removed; plotting code in
 plot(...) cells; the notebook ends with a summary.
 2026-12-18: the slides "Income: Good and Bad Controls" and "The Fitted Model Gives the
-Whole Curve" were cut; sections 6 and 11 stay as at-home material. The hidden
-confounder of section 13 is U (Z is an adjustment set elsewhere).
+Whole Curve" were cut; sections 6 and 11 stay as at-home material.
+2026-12-18 (later): the sensitivity analysis was removed at the user's request, with
+its slides: sections 12 (Cornfield's question as an E-value) and 13 (Cinelli-Hazlett
+robustness value and benchmarks).
 """
 from _cells import code, md, plot, slide, worked
 
-TITLE = "Inference: Identification, Estimation, Sensitivity"
+TITLE = "Inference: Identification and Estimation"
 ABOUT = """
 Part 2 of the workflow **causal model → identification → estimation**. Part 1
 built the causal model; here we read off the graph which variables to adjust for
-(identification), turn the resulting formula into a number (estimation), and ask
-how strong a hidden common cause would need to be to change the conclusion
-(sensitivity). The targeted email campaign has a known answer, the experiment it
-was carved from; education and income do not.
+(identification) and turn the resulting formula into a number (estimation). The
+targeted email campaign has a known answer, the experiment it was carved from;
+education and income do not.
 """
 SLIDE_SECTIONS = ["9_", "10_"]
 
@@ -432,14 +432,12 @@ CELLS = [
         Through a test score, education's only parent is recorded, and adjusting for
         it shuts the back door through ability. Acting directly, ability is a hidden
         parent of education: no recorded variable works, and no adjustment set
-        exists. Three ways on:
+        exists. Two ways on:
 
         * **a recorded mediator** that carries the whole effect: the front door, or
           in general the ID algorithm (below);
         * **an instrument**, something that shifts education and affects income in no
-          other way; not covered here;
-        * **sensitivity analysis**: estimate anyway and ask how strong the hidden
-          cause would have to be (section 13).
+          other way; not covered here.
     """),
     worked(
         """Fisher's hypothetical genotype causes both smoking and cancer and was never
@@ -485,7 +483,7 @@ CELLS = [
         For smoking, `ID` returns the front-door formula (the inner `Smoking` is a
         summation index, $s'$ above). For education with ability acting directly, no
         formula exists: more data on these variables cannot answer the question,
-        only an experiment, an instrument, or a sensitivity analysis can.
+        only an experiment or an instrument can.
     """),
 
     # ------------------------------------------------------------------ estimation
@@ -753,193 +751,14 @@ CELLS = [
 
         The estimators agree because they share the same assumption: no common
         cause of education and income outside the adjustment set. Ability and
-        family background are obvious candidates. How strong would they need to be?
+        family background are obvious candidates; these data cannot rule them out.
     """),
-
-    # ------------------------------------------------------------------ sensitivity
-    md("""
-        ## 12. How strong would the gene have to be?
-
-        We can ask how strong Fisher's gene would have to be without measuring it.
-        Smokers had about nine times the lung-cancer risk of non-smokers. If a binary
-        hidden factor $U$ fully explains an observed relative risk $RR$ of $X$ on $Y$,
-        then
-        $P(U{=}1 \\mid X{=}1) / P(U{=}1 \\mid X{=}0) \\geq RR$ (Cornfield's condition):
-        the gene would have to be at least nine times more common in smokers. No
-        known factor comes close.
-
-        A modern version is the *E-value*: the minimum strength, as a risk ratio with
-        both treatment and outcome, that a hidden common cause needs to fully explain
-        an observed risk ratio $RR \\ge 1$: $E = RR + \\sqrt{RR\\,(RR - 1)}$ (for
-        protective ratios $0 < RR < 1$, invert to $1/RR$ first).
-        `../appendix/06_ipl_toss.ipynb` uses it on real data.
-    """),
-    worked(
-        """Compute the E-value for smoking and lung cancer ($RR \\approx 9$) and for
-        smoking and infant death across all births (notebook 01, section 3:
-        $RR = 1.54$).""",
-        '''
-        def e_value(rr):
-            """Minimum confounder strength (risk-ratio scale) that explains rr away."""
-            rr = max(rr, 1 / rr)  # handle protective risk ratios (0 < rr < 1)
-            return rr + np.sqrt(rr * (rr - 1))
-
-
-        for label, rr in [("lung cancer", 9), ("infant death", 1.54)]:
-            print(f"{label}: RR = {rr}, E-value = {e_value(rr):.1f}")
-        ''',
-        """Fisher's gene would need risk ratios of 17.5 with both smoking and lung
-        cancer, more than Cornfield's 9 because it must be linked to both: no known
-        factor comes close, so the conclusion is robust. For infant death a hidden
-        cause with risk ratios of 2.5 would suffice, a far weaker requirement. The
-        next section does the same for our own estimates, which are differences,
-        not risk ratios."""),
-
-    md("""
-        ## 13. Sensitivity analysis
-
-        The sensitivity analysis of Cinelli and Hazlett describes a hidden confounder
-        $U$ by two numbers: the share of the treatment's residual variance it explains,
-        $R^2_{D \\sim U \\mid X}$, and the share of the outcome's residual variance,
-        $R^2_{Y \\sim U \\mid D, X}$ (here $D$ is the treatment and $X$ the observed
-        covariates). For a linear regression, the bias it causes is
-
-        $$|\\text{bias}| = \\text{se}(\\hat\\beta)\\,\\sqrt{\\text{df}}\\,
-          \\sqrt{\\frac{R^2_{Y \\sim U \\mid D,X}\\; R^2_{D \\sim U \\mid X}}{1 - R^2_{D \\sim U \\mid X}}}.$$
-
-        The two strengths trade off: a weaker link to one side can be made up by a
-        stronger link to the other. The **robustness value** (RV) is the point on
-        that trade-off where both are equal: the equal-strength confounder that would
-        bring the estimate to zero. To judge whether that is plausible, compare it
-        with the observed covariates (**benchmarking**): a confounder $k$ times as
-        strong as covariate $X_j$.
-    """),
-    code('''
-        def partial_r2(fit, var):
-            t = fit.tvalues[var]
-            return t**2 / (t**2 + fit.df_resid)
-
-
-        def robustness_value(fit, d):
-            f = abs(fit.tvalues[d]) / np.sqrt(fit.df_resid)  # partial Cohen's f of the treatment
-            return 0.5 * (np.sqrt(f**4 + 4 * f**2) - f**2)
-
-
-        def adjusted_estimate(fit, d, r2_d, r2_y):
-            bias = fit.bse[d] * np.sqrt(fit.df_resid) * np.sqrt(r2_y * r2_d / (1 - r2_d))
-            return np.sign(fit.params[d]) * (abs(fit.params[d]) - bias)
-
-
-        def benchmark(outcome_fit, treatment_fit, xj, k=1.0):
-            """(R2_D, R2_Y) of a confounder k times as strong as covariate xj."""
-            r2dx, r2yx = partial_r2(treatment_fit, xj), partial_r2(outcome_fit, xj)
-            r2_d = min(k * r2dx / (1 - r2dx), 1.0 - 1e-12)
-            if k * r2dx >= 1.0:
-                return r2_d, 1.0
-            r2zx = k * r2dx**2 / ((1 - k * r2dx) * (1 - r2dx))
-            if r2zx >= 1.0:
-                return r2_d, 1.0
-            r2_y = ((np.sqrt(k) + np.sqrt(r2zx)) / np.sqrt(1 - r2zx))**2 * r2yx / (1 - r2yx)
-            return r2_d, min(r2_y, 1.0)
-    '''),
-    md("""
-        **A test where we know the answer.** Pretend recency was never recorded and
-        adjust for history only. Recency is then a real hidden confounder, and we can
-        check the sensitivity analysis against it.
-    """),
-    code('''
-        short = smf.ols("visit ~ email + log_history", data=obs).fit()        # recency "unobserved"
-        short_d = smf.ols("email ~ log_history", data=obs).fit()
-        full = smf.ols("visit ~ email + log_history + recency", data=obs).fit()
-        full_d = smf.ols("email ~ log_history + recency", data=obs).fit()
-        print(f"estimate without recency: {short.params['email']:.4f} (truth {truth:.4f})")
-        print(f"robustness value: {robustness_value(short, 'email'):.3f}")
-
-        points = {"1x history": benchmark(short, short_d, "log_history"),
-                  "recency (actual)": (partial_r2(full_d, "recency"), partial_r2(full, "recency"))}
-        for label, (r2d, r2y) in points.items():
-            print(f"{label:17s} R2_D = {r2d:.3f}, R2_Y = {r2y:.4f}, "
-                  f"adjusted estimate = {adjusted_estimate(short, 'email', r2d, r2y):.4f}")
-    '''),
-    plot('''
-        # Plot: the adjusted estimate for every confounder strength (contours), with the benchmarks
-        def contour_plot(fit, d, points, r2_max=(0.5, 0.5), rv=None):
-            """Adjusted estimate for every confounder strength, with labelled points
-            and, if it lies inside the plot, the robustness value rv."""
-            r2_d, r2_y = np.meshgrid(np.linspace(0, r2_max[0], 200), np.linspace(0, r2_max[1], 200))
-            est = adjusted_estimate(fit, d, r2_d, r2_y)
-            fig, ax = plt.subplots(figsize=(5.5, 4.5))
-            lines = ax.contour(r2_d, r2_y, est, levels=8, colors="grey", linewidths=0.8)
-            ax.clabel(lines, fontsize=8)
-            ax.contour(r2_d, r2_y, est, levels=[0], colors=RED, linestyles="--")
-            box = dict(boxstyle="round,pad=0.15", fc="white", ec="none", alpha=0.9)
-            for label, (x, y) in points.items():
-                ax.scatter(x, y, color="black", zorder=3, clip_on=False)
-                ax.annotate(f"{label}: {adjusted_estimate(fit, d, x, y):.3f}", (x, y), zorder=4,
-                            textcoords="offset points", xytext=(6, 6), fontsize=9, bbox=box)
-            if rv is not None and rv <= min(r2_max):
-                ax.scatter(rv, rv, marker="D", facecolor="white", edgecolor=RED, zorder=3)
-                ax.annotate(f"RV {rv:.2f} (equal strengths)", (rv, rv), zorder=4, color=RED,
-                            textcoords="offset points", xytext=(-8, -14), ha="right", fontsize=9, bbox=box)
-            ax.set_xlabel("$R^2$ of the confounder with the treatment")
-            ax.set_ylabel("$R^2$ of the confounder with the outcome")
-            return ax
-
-
-        contour_plot(short, "email", points, r2_max=(0.4, 0.02))  # RV (0.092, 0.092) lies above this range
-    '''),
-    md("""
-        Without recency the estimate is 0.0845, 39% above the experiment's 0.061. The
-        robustness value is 0.09: a confounder explaining 9% of the residual variance
-        of both email and visits would remove the effect, and so would any other
-        point on the red zero contour (more of one, less of the other). A confounder
-        as strong as the linear term in purchase history would lower it to 0.043.
-        (The equal-strength point, 0.092 on both axes, lies above this plot: recency
-        is strong on the treatment side and weak on the outcome side.) The real hidden confounder, recency, is somewhat
-        weaker; correcting for its actual strength gives 0.060, the estimate with
-        recency included, close to the true 0.061. The benchmark bracketed the truth.
-    """),
-    worked(
-        """Now the income estimate, where nothing is known. Compute
-        the robustness value of the education coefficient, and benchmark a confounder
-        as strong as each observed covariate. Would a confounder like age overturn
-        the conclusion? Would ability?""",
-        '''
-        outcome_fit = smf.ols("Income ~ Education + Age + Sex", data=census).fit()
-        treatment_fit = smf.ols("Education ~ Age + Sex", data=census).fit()
-        print(f"estimate {outcome_fit.params['Education']:.4f}, "
-              f"robustness value {robustness_value(outcome_fit, 'Education'):.3f}")
-        f2 = outcome_fit.tvalues["Education"] ** 2 / outcome_fit.df_resid  # zero when R2_Y R2_D / (1 - R2_D) = f2
-        r2d = 0.5
-        print(f"also zero: R2_D = {r2d}, R2_Y = {f2 * (1 - r2d) / r2d:.3f}, adjusted = "
-              f"{adjusted_estimate(outcome_fit, 'Education', r2d, f2 * (1 - r2d) / r2d):.4f}")
-        points = {f"1x {xj}": benchmark(outcome_fit, treatment_fit, xj) for xj in confounders}
-        for label, (r2d, r2y) in points.items():
-            print(f"{label:10s} R2_D = {r2d:.4f}, R2_Y = {r2y:.4f}, "
-                  f"adjusted = {adjusted_estimate(outcome_fit, 'Education', r2d, r2y):.4f}")
-        ''',
-        """The robustness value is 0.30: a hidden confounder that explains 30% of
-        the residual variance of both education and income would remove the effect.
-        The two strengths trade off: one that explains 50% of education's residual
-        variance needs only 13% of income's. Each observed covariate explains under
-        1% of education, so a confounder as strong as the linear age term, or as
-        sex, barely moves the estimate (0.054 → 0.053 for age). But that comparison
-        is reassuring only if the hidden confounder resembles the observed ones.
-        Ability and family background predict education far better than age does;
-        whether they reach such strengths is a substantive question, not a
-        statistical one. Sensitivity analysis
-        turns "there may be confounding" into a number that experts can argue about."""),
-    plot('''
-        # Plot: the income estimate for every confounder strength, with a confounder as strong as age
-        contour_plot(outcome_fit, "Education", {"1x Age": points["1x Age"]},
-                     rv=robustness_value(outcome_fit, "Education"))
-    '''),
 
     md("""
         ## Summary
 
         Every what-if answer takes three steps, **causal model → identification →
-        estimation**, and a sensitivity check of the result:
+        estimation**:
 
         1. **Identification:** the graph decides what to adjust for: {log_history,
            recency} for the campaign, {Age, Sex} for education. Mediators and colliders
@@ -950,10 +769,8 @@ CELLS = [
            (0.058–0.060) move from the naive 0.106 to the experiment's 0.061.
         4. **Education:** one more level raises the chance of earning over \\$50K by
            about 5 points; the do-curve rises on average 0.015 per level from level 1
-           to 8 and 0.061 per level from high school (9) to 16.
-        5. **Sensitivity:** a hidden cause explaining 30% of the residual variance of
-           both education and income would remove its effect (robustness value 0.30);
-           a weaker link to one side would need a stronger link to the other.
+           to 8 and 0.061 per level from high school (9) to 16. It rests on the graph
+           having no hidden common cause, such as ability, of education and income.
 
         The case studies in `../appendix/` apply the same workflow to more real data.
     """),
