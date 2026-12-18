@@ -181,8 +181,9 @@ CELLS = [
           size for surgery): adjust; it shuts a back door;
         * a **mediator** ($X \\rightarrow Z \\rightarrow Y$, like occupation for
           education): do not adjust; it removes part of the effect;
-        * a **collider** (common effect, $X \\rightarrow Z \\leftarrow Y$, like low
-          birth weight): do not adjust; it opens a path that was shut.
+        * a **collider** on a path (two arrows in, $X \\rightarrow Z \\leftarrow W
+          \\rightarrow Y$, like low birth weight between smoking and its other causes):
+          do not adjust; it opens a path that was shut.
 
         **Back-door criterion**: if $Z$ blocks every back-door path from $X$ to $Y$
         (a path that starts with an arrow *into* $X$) and contains no descendant of
@@ -548,16 +549,25 @@ CELLS = [
     '''),
     worked(
         """The fitted network trusts every table, including how past spending was
-        binned. Try 4, 16 and 32 bins.""",
+        binned. Try 4, 16 and 32 bins, and count the spending-and-recency groups in
+        which every customer got the same treatment (all emailed, or none).""",
         '''
         for bins in [4, 16, 32]:
-            print(f"{bins} bins: {fitted_network_effect(bins):.4f}")
+            d = obs.assign(history_bin=pd.qcut(obs.log_history, bins, labels=False, duplicates="drop"))
+            arms = d.groupby(["history_bin", "recency"]).email.agg(["min", "max"])
+            one_arm = int((arms["min"] == arms["max"]).sum())
+            print(f"{bins} bins: {fitted_network_effect(bins):.4f} "
+                  f"({d.history_bin.nunique()} used, {one_arm} groups with one arm)")
         ''',
-        """Between 0.051 and 0.059: coarse 4-bin discretization (0.051) under-adjusts
-        and falls outside the experiment's interval, while finer bins approach 0.059.
-        The flexible estimators of the next section never bin anything; the fitted
-        network has to, and every such choice is part of the model it trusts. In return
-        it answers any query from one fit."""),
+        """Coarse 4-bin discretization (0.051) under-adjusts and falls outside the
+        experiment's interval; 8 and 16 bins give 0.057 and 0.056. Finer is not simply
+        better: at 32 bins (29 after tied edges merge), 6 groups contain only emailed or
+        only non-emailed customers. The data say nothing about the other arm there, so
+        pgmpy fills those columns of the visit table with 0.5, and that fill moves the
+        estimate to 0.059. Adjustment needs both arms in every group (positivity). The
+        flexible estimators of the next section do not need us to choose bins; the
+        fitted network does, and every such choice is part of the model it trusts. In
+        return it answers any query from one fit."""),
 
     md("""
         ## 9. Same adjustment set, different estimators

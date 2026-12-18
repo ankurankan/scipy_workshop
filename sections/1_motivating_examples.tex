@@ -65,9 +65,9 @@
           subtitle, and fills in this pipeline: the world its data came from,
           and the new world its decision acts in. A decision does not just
           meet new inputs; it sets $X$. So the red question mark at the
-          crossing asks a sharper question, ``same $P(Y \mid X)$ when we
-          act?'': does the conditional the model learned from \emph{seeing}
-          $X$ still hold once we \emph{set} $X$? Each twist slide answers it.
+          crossing asks a sharper question, ``same answer when we act?'':
+          does the answer the model learned from \emph{seeing} $X$ still hold
+          once we \emph{set} $X$? Each twist slide answers it.
     \item For spam filtering, weather forecasting, or next-token prediction,
           this works brilliantly---because reading the prediction does not
           rewrite the world. What happens the moment it does?
@@ -200,7 +200,7 @@
           Simpson's paradox. The graph (informal for now; Section~2 makes it
           precise): stone size affects both which treatment a patient got and
           whether it succeeded.
-    \item Overlay 3, the answer to ``same $P(Y \mid X)$ when we act?'': no.
+    \item Overlay 3, the answer to ``same answer when we act?'': no.
           In the data world the case mix followed the procedure: seeing B
           mostly meant a small stone. If we assign the procedure, both arms
           get the whole population's mix, 49\% large stones (343 of 700). If
@@ -302,7 +302,7 @@
     \item Overlay 2: read as a verdict on admissions committees: the panels
           discriminate directly against women. That verdict is about a new
           world: the same applicant to the same department, with only the
-          gender changed. Same $P(Y \mid X)$ when we act? Do they?
+          gender changed. Same answer when we act? Do they?
   \end{itemize}
 }
 \end{frame}
@@ -350,9 +350,10 @@
           departments C--F ($\leq 37\%$ admitted; men 49\%). That is the data
           world: the department followed gender. The question's new world holds
           the department fixed and changes only gender, so that link is gone.
-          The answer to ``same $P(Y \mid X)$ when we act?'' is no: seeing an
+          The answer to ``same answer when we act?'' is no: seeing an
           applicant's gender also tells us where she likely applied; changing
-          only the gender does not move the application.
+          only the gender does not move the application, so the gap shrinks
+          from $-14.2$ to $+1.8$.
     \item Overlay 3, the graph: gender affects which department women apply
           to, and the department affects admission. The arrow labelled
           ``direct?'' is the question: does gender affect admission
@@ -449,9 +450,9 @@
           shown.
     \item Overlay 2: read as an answer to the question, smoking does not
           harm low-weight babies; it protects them. That is a claim about a
-          new world: what if these mothers quit smoking? Same $P(Y \mid X)$
-          when we act? Their babies would be heavier, and a different set of
-          babies would be small.
+          new world: what if these mothers quit smoking? Same answer when we
+          act? Their babies would be heavier, and a different set of babies
+          would be small.
   \end{itemize}
 }
 \end{frame}
@@ -515,11 +516,12 @@
           malnutrition, infection, mostly not recorded. A small baby needs a
           reason: if the mother did not smoke, another cause becomes
           likelier, and these causes are often deadlier.
-    \item The answer to ``same $P(Y \mid X)$ when we act?'': no. The data
+    \item The answer to ``same answer when we act?'': no. The data
           world is the small babies, a group defined by a consequence of
           smoking. If mothers quit, fewer of their babies are small, and the
           small ones are small for other reasons: the group itself changes,
-          so the death rates seen within it do not carry over.
+          so comparing smokers' small babies with non-smokers' small babies
+          does not measure what quitting does.
     \item Defects are one of these causes that the birth records do
           capture (the 2.87M births with anomalies recorded; Section~2's
           collider slide shows them). They show the mechanism: among low-weight babies they are
@@ -533,7 +535,7 @@
     \item Overlay 4, the answer to ``does smoking harm babies?'': yes;
           across all babies, smokers' infants die more often. That yes does
           not rest on the crude 1.54 alone: analyses that adjust for the
-          mother's age, education and income agree, and the US Surgeon
+          mother's age, education and other risk factors agree, and the US Surgeon
           General's 2004 report judges smoking in pregnancy a cause of low
           birth weight and of sudden infant death. Restricting to small
           babies, the habit of comparing like with like, created the

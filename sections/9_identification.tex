@@ -1,4 +1,4 @@
-% 9_identification.tex -- Part 2: Inference, identification (block 2:05-2:25)
+% 9_identification.tex -- Part 2: Inference, identification (block 2:10-2:31)
 % Included from main.tex via \input.
 % Why identification is needed (seeing data, doing question), what it is, the
 % adjustment idea on the census (seeing vs. doing for education); with everything observed,
@@ -28,8 +28,11 @@
   \draw[cause] (A) -- (O); \draw[cause] (S) -- (E);
   \begin{scope}[visible on=<2->]
     \node[latvar,minimum width=1.2cm] (Ab) at (0,-1.6) {Ability};
-    \draw[latcause] (Ab) -- (E); \draw[latcause] (Ab) -- (I);
-    \node[ann,font=\footnotesize,text=mpurp,anchor=west] at (0.75,-1.6) {not recorded: assumed away};
+    % overlay 4: assumed away for the working model, so the arrows fade to grey
+    \draw[latcause,alt=<4->{black!30}{}] (Ab) -- (E);
+    \draw[latcause,alt=<4->{black!30}{}] (Ab) -- (I);
+    \node[ann,font=\footnotesize,anchor=west,alt=<4->{text=black!55}{text=mpurp}] at (0.75,-1.6)
+      {\alt<4->{not recorded: assumed away}{not recorded}};
   \end{scope}
   \node[cond,visible on=<2->] at (6.2,1.2)
     {\textbf{answerable from what we recorded?}\\[1pt]$\rightarrow$ \textcolor{mblue}{2. identification}};
@@ -56,15 +59,17 @@
           recorded can answer the question at all. Overlay 2: suppose ability
           drives both education and income. The census has no ability column,
           so the model has no table for it; the fitted network silently
-          assumes it does not exist. Second, that every table is right.
+          assumes it does not exist. With these two arrows, no formula in
+          the recorded variables gives the effect of education: it is not
+          identified. Second, that every table is right.
     \item Identification checks the first, from the graph alone: can the
           recorded variables answer the question, and by which formula? It
-          takes the graph as given. We assume ability away, as the census
-          graph does. Estimation handles the second: use
+          takes the graph as given. Estimation handles the second: use
           the whole fitted model, or estimate only the terms the formula
           needs.
-    \item The running question: how much would income change if we changed
-          someone's education? The answer travels along every causal path,
+    \item Overlay 4: from here on we assume ability away, as the census
+          graph does, so its arrows fade to grey. The running question: how
+          much would income change if we changed someone's education? The answer travels along every causal path,
           the direct arrow and the path through occupation (the total
           effect, not the direct effect).
   \end{itemize}
@@ -186,10 +191,11 @@
           ``Querying the Fitted Model'', in Estimation). Seeing, in the
           records, is 0.420 (shown before the break): fewer people with a
           degree are under 30, and slightly fewer are women, than among
-          everyone, and both go with higher incomes. (Averaging the census
-          strata directly gives 0.399: the network also assumes age and sex
-          independent. Both numbers use the 30,718 people with a recorded
-          occupation.)
+          everyone, and both go with higher incomes. That mix accounts for
+          about 2 of the 2.6 points: averaging the census strata directly
+          gives 0.399 (notebook 06, section 2). The last half point is the
+          network's assumption that age and sex are independent. All three
+          numbers use the 30,718 people with a recorded occupation.
     \item Overlay 4: the definition says why it works: if two different
           worlds with the same graph produce exactly the same data but
           different answers, no amount of data can decide between them.

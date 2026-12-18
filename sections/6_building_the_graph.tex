@@ -1,5 +1,5 @@
 % 6_building_the_graph.tex -- Part 1: Building the Causal Model: the graph by hand, and
-% checking it (0:50-1:05). Part 1 opens in 5_three_questions.tex; no \section here. Continues in 7_causal_discovery.tex and 8_fitting_and_simulating.tex.
+% checking it (0:50-1:07). Part 1 opens in 5_three_questions.tex; no \section here. Continues in 7_causal_discovery.tex and 8_fitting_and_simulating.tex.
 % Included from main.tex via \input.
 
 % bridge: the models so far were given; Part 1 builds one: a graph by one of three
@@ -125,7 +125,7 @@ income_graph = DAG([
           purple node of ``Three Causal Questions'', is not in it: we assume
           nothing unrecorded drives two of these variables. The tests on the
           next slides cannot detect a hidden cause of education and income;
-          Part~2 asks how strong one would have to be.
+          only knowledge or an experiment can rule it out.
     \item Overlay 3. In code, a pgmpy \texttt{DAG} is the list of its edges.
           Notebook 03 builds this graph, and the marketing graph the same way.
     \item Overlay 4, the rule. Then the arrows we leave out: they are claims,

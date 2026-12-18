@@ -978,7 +978,7 @@ def fig_10_k562_knockdown_pred():
             xb, tick = 0.07, 0.035
             ax.plot([xb - tick, xb, xb, xb - tick], [y3 + 0.25, y3 + 0.25, y31 - 0.25, y31 - 0.25],
                     color=S.MRED, lw=0.9, zorder=3)
-            ax.text(xb + 0.05, (y3 + y31) / 2, "no path:\npredicts 0", ha="left",
+            ax.text(xb + 0.05, (y3 + y31) / 2, "no directed\npath:\npredicts 0", ha="left",
                     va="center", fontsize=8.5, fontweight="bold", color=S.CORAL,
                     linespacing=1.05)
 

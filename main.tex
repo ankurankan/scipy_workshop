@@ -255,8 +255,10 @@
 % \examplepipe{data}{model}{model detail}{prediction}{decision}{data world}{new world}
 % The model labels the arrow (detail below it, may be empty). Overlay 2 adds the
 % boundary, the decision, the new world, and the question mark on the crossing arrow,
-% labelled with the question each decision depends on ("same P(Y | X) when we act?":
-% does the conditional the model learned still hold once we set X?); each twist answers it.
+% labelled with the question each decision depends on ("same answer when we act?":
+% does the model's answer still hold once we set X?); each twist answers it.
+% (Not "same P(Y | X)": in Examples 2 and 3 the exposure has no parents, so P(Y | X)
+% does carry over; what fails is that the model's comparison answers another question.)
 \newcommand{\examplepipe}[7]{%
   \begin{tikzpicture}[
       eb/.style={var,text width=3.1cm,minimum height=1.75cm,align=center,font=\normalsize},
@@ -278,7 +280,7 @@
       \node[circle,fill=mred,text=white,font=\large\bfseries,inner sep=0pt,
             minimum size=0.65cm] at (9.76,0) {?};
       \node[font=\footnotesize,text=mred,anchor=south,inner sep=2pt]
-        at (9.76,1.7) {same $P(Y \mid X)$ when we act?};
+        at (9.76,1.7) {same answer when we act?};
       \node[wl,mred] at (12.25,-1.5) {\textbf{New world}\\#7};
     \end{scope}
   \end{tikzpicture}}
@@ -325,17 +327,18 @@
 % #1 = section to highlight (0: none). Rows must match the \section titles.
 \newcommand{\workshopschedule}[1]{%
   \begin{tikzpicture}[x=0.04cm,y=0.6cm]
-    % 2026-12-18 (second timing round, 180-minute slot): rows follow the speaker-script
-    % estimate at 130 words a minute after Examples 4-5 and six lecture frames were cut
-    % (speaker_script.md, spoken + hands-on: Section 1 with the opening 18 min, Section 2
-    % 23, Part 1 64, Part 2 38 since the sensitivity slides were removed, wrap-up 8; 166
-    % in all with the break), rounded up to 5 minutes. The section files' header comments
+    % 2026-12-18 (third timing round, 180-minute slot): rows follow the speaker-script
+    % estimate after Examples 4-5, six lecture frames and the sensitivity slides were cut
+    % (speaker_script.md, spoken + hands-on + debriefs at 130 words a minute: Section 1
+    % with the opening 18 min, Section 2 24, Part 1 63, Part 2 39, wrap-up 8). At 120
+    % words a minute Part 1 needs about 65, so the break moved 5 minutes later
+    % (1:55-2:10) to give Part 1 70 and Part 2 40. The section files' header comments
     % use the same times.
     \foreach \a/\b/\l/\s [count=\i] in {0/20/{When Prediction Misleads}/1,
                                         20/45/{Answering ``What If?'' with Causal Graphs}/2,
-                                        45/110/{Part 1: Building the Causal Model}/3,
-                                        110/125/{Break}/-1,
-                                        125/170/{Part 2: Inference}/4,
+                                        45/115/{Part 1: Building the Causal Model}/3,
+                                        115/130/{Break}/-1,
+                                        130/170/{Part 2: Inference}/4,
                                         170/180/{Wrap-up}/5} {
       \ifnum\s=-1 \def\tc{black!55}\def\bc{black!20}%
       \else\ifnum#1=0 \def\tc{black}\def\bc{black!45}%

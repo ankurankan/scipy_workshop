@@ -28,15 +28,19 @@
   \node[var] (G4) at (8.4,0.6) {Gene D};
   \draw[cause] (G1) -- (G2);
   \draw[cause] (G2) -- (G4);
-  \draw[cause,black!30,dashed] (G1) -- node[right,alt=<3->{black}{mred}]{\alt<3->{\bfseries 40\%}{\large\bfseries ?}} (G3);
-  % society: an estimate under the graph, not a ground truth, so mblue
+  % the answer goes in the caption: 40% on the arrow would read as an edge probability
+  \draw[cause,black!30,dashed] (G1) -- node[right,text=mred,visible on=<-2>]{\large\bfseries ?} (G3);
+  % society: with Ability the effect is not identified; the answer assumes it away
+  % (arrows fade on overlay 4), and the number goes in the caption, not on the
+  % arrow: it is a total effect, not the direct arrow
   \node[ann,font=\footnotesize] at (12.3,3.5) {Does education raise income,\\or do graduates differ\\in other ways?};
   \node[var] (Ed) at (11.1,1.5) {Education};
   \node[var] (In) at (13.5,1.5) {Income};
   \node[latvar] (Ab) at (12.3,0.45) {Ability};
-  \draw[cause] (Ed) -- node[above,alt=<4->{mblue}{mred}]{\alt<4->{$\mathbf{+5}$}{\large\bfseries ?}} (In);
-  \draw[latcause] (Ab) -- (Ed);
-  \draw[latcause] (Ab) -- (In);
+  \draw[cause] (Ed) -- node[above,text=mred,visible on=<-3>]{\large\bfseries ?} (In);
+  \draw[latcause,alt=<4->{black!30}{}] (Ab) -- (Ed);
+  \draw[latcause,alt=<4->{black!30}{}] (Ab) -- (In);
+  \node[ann,font=\footnotesize,text=black!55,anchor=west,visible on=<4->] at (13.0,0.3) {assumed\\away};
   % the answers
   \node[font=\footnotesize,align=center,anchor=north,visible on=<2->] at (2.3,-0.12)
     {\textbf{Yes}: $+6.1$ points\\in the trial; targeted data,\\adjusted: $+6.0$};
@@ -62,10 +66,13 @@
           correlation does better (53\%). The hidden cell cycle misled
           discovery, and only the knockdowns could tell us. It rests on
           interventions.
-    \item Overlay 4, society. Under our graph, one more education level
-          raises the chance of earning over \$50K by about 5 points (0.048 to
-          0.054 across estimators). It rests on the graph having no hidden
-          cause such as ability, which the census data cannot check.
+    \item Overlay 4, society. With ability in the graph, the census cannot
+          answer the question (not identified), so we assume ability away:
+          its arrows fade. Under that graph, one more education level raises
+          the chance of earning over \$50K by about 5 points (0.048 to 0.054
+          across estimators), along every path, not only the direct arrow.
+          It rests on the graph having no hidden cause such as ability,
+          which the census data cannot check.
   \end{itemize}
 }
 \end{frame}
@@ -135,7 +142,7 @@
   \end{scope}
   \begin{scope}[visible on=<3->]
     \node[q] (q3) at (0,0) {Otherwise};
-    \node[a] (a3) at (3.4,0) {Learn the graph, check it on interventions};
+    \node[a] (a3) at (3.4,0) {Learn the graph; check where interventions exist};
     \node[ex] at (a3.east) {(genes)};
     \draw[cause] (q2) -- node[lab,right]{no} (q3);
     \draw[cause] (q3) -- (a3);
@@ -196,11 +203,11 @@
 
 \note{
   \begin{itemize}
-    \item Four traps that recur in applied work, each tied to an example we
-          ran today.
+    \item Four traps that recur in applied work, each tied to an example
+          from today.
     \item Bad controls: the rule of ``Which Variables Should We Adjust
           For?'': never adjust for a mediator or a collider. In notebook 06,
-          section 6, adding occupation (a mediator) shrinks education's
+          section 6 (at home), adding occupation (a mediator) shrinks education's
           estimated effect by 30\%, and ``control for everything'' by 38\%;
           restricting to low-weight babies (a collider) made smoking look
           protective. Draw the graph before choosing covariates.

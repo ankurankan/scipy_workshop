@@ -1,4 +1,4 @@
-% 10_estimation_sensitivity.tex -- Part 2: Inference, estimation (block 2:25-2:50)
+% 10_estimation_sensitivity.tex -- Part 2: Inference, estimation (block 2:31-2:50)
 % Included from main.tex via \input. The sensitivity analysis (subsection Sensitivity,
 % two frames) was removed on 2026-12-18 at the user's request (cut_for_length.tex).
 
@@ -56,9 +56,19 @@
 % Occupation and Income (the intervention drops Education's own table); Route 2
 % needs only the adjustment set {Age, Sex}.
 \begin{tikzpicture}[lab/.style={font=\footnotesize,align=center}]
+  % \incomegraphsmall written out, so that the arrows into Education are grey and
+  % dashed: do(Education) cuts them, and the query never uses them
   \begin{scope}[xscale=0.85,yscale=1.1,var/.append style={draw=mblue,very thick},cause/.append style={mblue}]
-    \incomegraphsmall
-    \draw[cause] (A) -- (O); \draw[cause] (S) -- (E);
+    \node[var,minimum width=1.2cm] (A) at (0,1.7) {Age};
+    \node[var,minimum width=1.2cm] (S) at (3.6,1.7) {Sex};
+    \node[var,minimum width=1.2cm] (E) at (0,0.6) {Education};
+    \node[var,minimum width=1.2cm] (O) at (3.6,0.6) {Occupation};
+    \node[var,minimum width=1.2cm] (I) at (1.8,-0.45) {Income};
+    \draw[cause,black!30,dashed] (A) -- (E); \draw[cause,black!30,dashed] (S) -- (E);
+    \draw[cause] (S) -- (O); \draw[cause] (A) -- (O);
+    \draw[cause] (E) -- (O); \draw[cause] (E) -- (I); \draw[cause] (O) -- (I);
+    \draw[cause] (A.west) .. controls (-1.8,1.4) and (-1.8,-0.45) .. (I.west);
+    \draw[cause] (S.east) .. controls (5.4,1.4) and (5.4,-0.45) .. (I.east);
   \end{scope}
   \node[lab] at (1.53,-1.4) {\textbf{Query the fitted model}};
   \node[lab] at (1.53,-1.95) {trusts the whole fitted model};
@@ -83,7 +93,8 @@
   \begin{itemize}
     \item Identification is shared: it says whether the effect can be computed
           and by which formula. Then there are two routes to a number. Blue
-          marks what each route relies on.
+          marks what each route relies on; in Route 1 the two arrows into
+          Education are grey and dashed, because the do-query cuts them.
     \item Route 1, Part 1's fitted model: \texttt{CausalInference.query(do=...)}
           computes the answer from the fitted tables, and
           \texttt{simulate(do=...)} produces what-if data. One fit answers many
@@ -97,7 +108,8 @@
           they need only a valid adjustment set from the graph (here
           \{Age, Sex\}) and learn the rest from the data, flexibly with
           machine-learning models. One number per fit. For the education
-          effect: 0.048 per level from the fitted network (Part 1), 0.051
+          effect: 0.048 per level from the fitted network (notebook 06,
+          section 11: its do-curve over all 16 levels as one slope), 0.051
           from double ML (notebook 06). (Double ML
           supports valid confidence intervals in theory; pgmpy's estimator
           returns the point estimate only.)
@@ -220,7 +232,7 @@ P(Income = 1 | do(Education = 13)) = 0.394
 
 \vspace{0.15em}
 \visible<2->{\takeaway{Agreement is not validation: all adjusted estimates assume the same graph}}
-\source{Data: Hillstrom email experiment, targeted subsample (32,034 customers); UCI Adult census extract, 1994 (32,561 people).}
+\source{Data: Hillstrom email experiment, targeted subsample (32,034 customers); UCI Adult census extract, 1994 (32,561 people; fitted network: 30,718).}
 
 \note{
   \begin{itemize}
@@ -240,7 +252,11 @@ P(Income = 1 | do(Education = 13)) = 0.394
           network.
     \item Income (right): using the 5-node graph's valid adjustment set
           \{Age, Sex\} (notebook 06, section 10): naive 0.056, regression
-          0.054, double ML 0.051, fitted network 0.048 per level.
+          0.054, double ML 0.051, fitted network 0.048 per level. The first
+          three use all 32,561 people; the network uses the 30,718 with an
+          occupation, age in 4 groups, and summarises its do-curve over all
+          16 levels by one slope weighted by how common each level is
+          (notebook 06, section 11).
     \item Notice what is missing on the right: the green line. Without an
           experiment, estimators agreeing around 0.05 tells us only that they
           share the same graph (no hidden ability), not that the graph is right.
@@ -265,9 +281,10 @@ P(Income = 1 | do(Education = 13)) = 0.394
     \item Live (about 8 minutes). Experiment 0.061 (95\% CI 0.055--0.066);
           naive 0.106, regression 0.060, IPW 0.058, g-computation with
           boosting 0.052 (on this subsample), double ML 0.060, fitted network
-          0.057 (8 bins; 0.051--0.059 for 4 to 32 bins).
-    \item Education (\{Age, Sex\}): 0.054 per level (double ML 0.051, fitted
-          network 0.048).
+          0.057 (8 bins; 0.051--0.057 for 4 to 16 bins; at 32 bins six
+          groups have only one arm, and the 0.5 that fills them gives 0.059).
+    \item Education (\{Age, Sex\}): 0.054 per level (double ML 0.051).
+          At home: the fitted network's 0.048 (section 11).
   \end{itemize}
 }
 \end{frame}

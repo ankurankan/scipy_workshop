@@ -234,7 +234,7 @@ CELLS = [
         """Crude: 0.55. Adjusting for age and 8 risks moved it to 0.69, towards the
         trial but nowhere near it: when a coin chose who took hormones, deaths did not
         fall (0.98). Two reasons the adjustment falls short: the risks are proxies of
-        a hidden cause (notebook 02, section 9, draws the graph: adjusting for proxies
+        a hidden cause (notebook 06, section 7, draws such a graph: adjusting for proxies
         cannot shut its back door), and they were measured years after most users
         started, among women who stayed on hormones. Full analysis:
         `../appendix/05_hormone_therapy.ipynb`."""),

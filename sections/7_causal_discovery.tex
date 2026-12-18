@@ -1,5 +1,5 @@
 % 7_causal_discovery.tex -- Part 1: Building the Causal Model: the graph from data (causal
-% discovery), and validation (1:05-1:35). No \section of its own.
+% discovery), and validation (1:07-1:38). No \section of its own.
 % Included from main.tex via \input.
 % Numbers: notebooks/src/04_causal_discovery.py, run on pgmpy dev.
 
@@ -88,7 +88,7 @@
 \vspace{0.4em}
 \visible<5->{\centering\textbf{PC assumes:} no hidden common cause, no cycles, faithfulness\par}
 \vspace{0.3em}
-\visible<4->{\takeaway{PC recovers the hand-drawn arrows: Email $\to$ Visit $\leftarrow$ Past spending}}
+\visible<4->{\takeaway{PC recovers the expected arrows: Email $\to$ Visit $\leftarrow$ Past spending}}
 \source{Data: Hillstrom email experiment; partial-correlation tests; notebook 04, section 1. P.~Spirtes and C.~Glymour, \emph{Soc.\ Sci.\ Comput.\ Rev.} 1991 (PC).}
 
 \note{
@@ -108,7 +108,8 @@
           chain or a fork, Visit would be needed to separate them; only a
           collider leaves them independent on their own. So Email $\to$ Visit
           $\leftarrow$ Past spending.
-    \item Overlay 4. These are the arrows we drew by hand. In pgmpy,
+    \item Overlay 4. These are the arrows we expect: the coin set Email,
+          and past spending comes before the visit. In pgmpy,
           \texttt{PC(ci\_test="pearsonr").fit(data)} returns exactly this
           graph (notebook 04, section 1). With many variables PC conditions on
           larger sets, and some edges cannot be oriented.
@@ -552,7 +553,7 @@
     \item Overlay 5, why both graphs do poorly: two of PC's assumptions fail
           (``How PC Learns a Graph''). Cell cycle, a hidden common cause: only
           1 of the 72 cell-cycle pairs responds, yet PC predicts 32 responses
-          there and none holds (hill climbing: 5 of 91). Its arrows there are
+          there and none holds (hill climbing: 1 of 36). Its arrows there are
           the hidden phase's correlations, like TPX2 $\to$ NUF2. Ribosome,
           cycles: 65 of the 90 ordered pairs respond (72\%), at least 20 in
           both directions (cyclic co-dependence in ribosome assembly). A DAG
